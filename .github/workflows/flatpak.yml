@@ -60,18 +60,21 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
+  # The merge queue tests each PR on top of the queue before it merges.
+  merge_group:
+    types: [checks_requested]
   workflow_dispatch:
   schedule:
     - cron: "17 5 * * *" # nightly, matches ci.yml's off-peak slot
 
 # Two publishing runs must never race the gh-pages force-push, so every
 # publishing run shares one group and is never cancelled mid-flight (a
-# half-finished publish is worse than a queued one). PR builds publish
-# nothing, so they get a per-ref group instead -- otherwise a slow PR build
-# would sit in front of a release.
+# half-finished publish is worse than a queued one). PR and merge-queue
+# builds publish nothing, so they get a per-ref group instead -- otherwise a
+# slow PR build would sit in front of a release.
 concurrency:
   group: >-
-    ${{ github.event_name == 'pull_request'
+    ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         && format('flatpak-pr-{0}', github.ref)
         || 'flatpak-publish' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -407,9 +410,10 @@ jobs:
 
   publish:
     needs: build
-    # Pull requests never publish (no secrets on forks) and the matrix has
-    # already built and smoke-tested them, so there is nothing left to do.
-    if: github.event_name != 'pull_request'
+    # Pull requests and merge-queue runs never publish (no secrets on forks;
+    # the queue publishes on its push to main) and the matrix has already built
+    # and smoke-tested them, so there is nothing left to do.
+    if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
