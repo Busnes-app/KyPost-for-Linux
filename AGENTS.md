@@ -1489,3 +1489,7 @@ worse than no comment: the next reader stops looking.
 ## Product icon
 
 App/launcher assets use the Busnes.app-site Systems stamp family. Regenerate platform sizes from the matching master in `../Busnes.app-site`; preserve resource names and adaptive foreground safe margins. This asset update does not change native theme defaults.
+
+## CI merge gate
+
+- Merge gate `build (x86_64, ubuntu-24.04)` requires both Flatpak builds and all native CI suites on pull requests and merge-queue candidates.

@@ -204,7 +204,7 @@ you are required to follow the DOX chain.
 
 ## Every PR Must Pass CI
 
-Two workflows run on every pull request. All jobs must be green before merge. No
+The Flatpak workflow calls the native CI workflow on every pull request and merge-queue candidate. All jobs must be green before merge. No
 exceptions, no admin override, no "flaky, re-run and ignore" — if a job is
 genuinely flaky, that is a bug to fix in the job.
 

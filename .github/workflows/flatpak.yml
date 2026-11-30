@@ -92,6 +92,7 @@ env:
 
 jobs:
   build:
+    name: ${{ matrix.arch == 'x86_64' && 'Flatpak x86_64' || 'build (aarch64, ubuntu-24.04-arm)' }}
     strategy:
       # One arch failing should not hide whether the other is also broken.
       fail-fast: false
@@ -757,3 +758,17 @@ jobs:
             kypost-*.flatpak
             kypost-*.intoto.jsonl
           fail_on_unmatched_files: true
+  native-ci:
+    if: (github.ref_type != 'tag') && github.event.pull_request.draft != true
+    uses: ./.github/workflows/ci.yml
+
+  test:
+    name: build (x86_64, ubuntu-24.04)
+    needs: [build, native-ci]
+    if: (always()) && (github.ref_type != 'tag') && github.event.pull_request.draft != true
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every CI job to succeed
+        run: test "${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}" = true
