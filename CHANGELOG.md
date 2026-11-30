@@ -29,7 +29,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ### Changes
 
 - Wait for both Flatpak builds and every native test suite before a pull request can merge.
-
+- Contributing policy: a security-sensitive *Generated* or *Agentic* change may now also be accepted under the owner-delegated merge policy, when required CI and the merge-queue run pass, the security review is cleared, the Reviewer Guide reports no major issues, and the PR states its trust boundary (`CONTRIBUTING.md`). No code or behaviour change.
 - Flatpak release signing keys now default to a bounded 2-year expiry (`KEY_EXPIRE=2y` in `packaging/flatpak/gen-signing-key.sh`), the publish workflow checks signing-key expiration and supports zero-downtime OSTree dual-key rollover (`FLATPAK_GPG_*_NEXT` + `--gpg-import`), and `docs/DISTRIBUTION.md` documents the rollover runbook.
 - Read OpenPGP v6 and RFC 9980 post-quantum mail and composite signatures through a source-built gopenpgp bridge. Enrollment uses X-Wing HPKE and SAS v2, reads v1/v2 rings, and stores modern keys in the OS Secret Service. QR checks accept complete v4 and v6 fingerprints.
 - Keep classical v4 signing and recipient encryption available after enrolling a certificate with PQC subkeys; retain the full certificate for PQC reads. Converted enrollment requires the complete authenticated ring before acknowledgement. Flatpak builds keep the Go module cache writable for cleanup.
