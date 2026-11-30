@@ -115,29 +115,11 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
-  schedule:
-    - cron: "17 5 * * *" # nightly, arbitrary off-peak time
-
-# The flatpak-build job that used to live here moved to
-# .github/workflows/flatpak.yml when the Flatpak build became the actual
-# distribution channel (signed OSTree repo published to gh-pages, so
-# `flatpak update` works). It was removed rather than kept, so the nightly
-# doesn't download the ~600MB SDK twice. This workflow is now purely the
-# native cmake/ctest build.
 
 permissions:
   contents: read
-
-# Supersede a pull request's older run; every other run gets its own group so none is cancelled.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-test:
