@@ -47,9 +47,9 @@ const char* const kCanary = "canary-plaintext-must-never-be-written";
 
 // One client-protected row: pgpEncrypted, no body, no decrypt error. That
 // exact shape is what PgpMessageState calls ClientProtected.
-QByteArray inboxWithOneEncryptedMessage()
+QByteArray inboxWithOneEncryptedMessage(const QByteArray& subject = "Encrypted")
 {
-    return R"({
+    QByteArray inbox = R"({
       "tabs": ["Uncategorized"],
       "byTab": {
         "Uncategorized": [
@@ -58,7 +58,7 @@ QByteArray inboxWithOneEncryptedMessage()
             "sender": "sender@example.com",
             "sentTo": "me@example.com",
             "cc": "", "bcc": "",
-            "subject": "Encrypted",
+            "subject": "@SUBJECT@",
             "status": "unread",
             "atUtc": "2026-08-23T00:00:00Z",
             "hasAttachments": false,
@@ -68,6 +68,7 @@ QByteArray inboxWithOneEncryptedMessage()
         ]
       }
     })";
+    return inbox.replace("@SUBJECT@", subject);
 }
 
 QByteArray payloadResponse(const QByteArray& armored)
@@ -137,6 +138,8 @@ private slots:
     void forgettingInvalidatesAnInFlightRead();
     void lockingInvalidatesAnInFlightRead();
     void protectedSubjectIsTransient();
+    void eitherOuterPlaceholderShowsTheProtectedSubject_data();
+    void eitherOuterPlaceholderShowsTheProtectedSubject();
     void decryptedAttachmentsStayLocalAndRequireTheCurrentToken();
     void cidImagesAreBoundToTheCurrentUnlockedMessage();
     void duplicateUidsUseTheSelectedFolder();
@@ -1227,6 +1230,36 @@ void MailDecryptionTest::protectedSubjectIsTransient()
     QVERIFY(h.controller->decryptedSubject().isEmpty());
     QVERIFY(!h.controller->decryptedHasSubject());
     QVERIFY(h.controller->decryptedFolder().isEmpty());
+}
+
+// The outer placeholder changed with the rename (old mail keeps the old one).
+// Either way the row lists what the relay sent and opening it shows the
+// protected subject from inside the ciphertext, exactly as before.
+void MailDecryptionTest::eitherOuterPlaceholderShowsTheProtectedSubject_data()
+{
+    QTest::addColumn<QByteArray>("outer");
+    QTest::newRow("legacy") << QByteArray("[Encrypted] Email Sent by KyPost");
+    QTest::newRow("current") << QByteArray("[Encrypted] Email sent by Zentri.me Mail");
+}
+
+void MailDecryptionTest::eitherOuterPlaceholderShowsTheProtectedSubject()
+{
+    QFETCH(QByteArray, outer);
+    const QByteArray armored = m_fixture.encryptToTestKey("Content-Type: text/plain\r\nSubject: Quarterly figures\r\n\r\nbody");
+    QVERIFY(!armored.isEmpty());
+    FakeRelayServer fake(httpResponse(200, "OK", inboxWithOneEncryptedMessage(outer)));
+    DecryptHarness h;
+    QVERIFY(h.build(fake));
+    h.controller->refresh();
+    QTRY_VERIFY(!h.controller->isBusy());
+    QCOMPARE(h.controller->findByMessageId(QStringLiteral("5")).value(QStringLiteral("subject")).toString(),
+             QString::fromUtf8(outer));
+    fake.setResponse(payloadResponse(armored));
+    h.controller->decryptMessage(QStringLiteral("5"));
+    QTRY_VERIFY_WITH_TIMEOUT(!h.controller->decryptBusy(), 15000);
+    QCOMPARE(h.controller->decryptFailure(), QString());
+    QCOMPARE(h.controller->decryptedSubject(), QStringLiteral("Quarterly figures"));
+    QVERIFY(h.controller->decryptedHasSubject());
 }
 
 void MailDecryptionTest::duplicateUidsUseTheSelectedFolder()

@@ -276,7 +276,7 @@ it publishes anything — `scripts/verify-version.sh` runs first in both workflo
 1. Bump `project(KyPost VERSION ...)` in `CMakeLists.txt`. This is the source of
    truth; it reaches C++ as `KYPOST_VERSION` and ends up in the User-Agent header.
 2. Add a matching `<release>` entry, newest first, to
-   `packaging/flatpak/com.kysecurity.mail.metainfo.xml`. This decides what Discover
+   `packaging/flatpak/com.kysecurity.mail.metainfo.xml.in`. This decides what Discover
    shows and whether a user is offered the update at all. `appstreamcli validate`
    runs in CI and is blocking.
 3. Update `CHANGELOG.md`'s Current source section and add an exact

@@ -737,12 +737,16 @@ every message as undecryptable — check that first, it is the cheapest of these
   - `<prefix>/share/knotifications6/KyPost.notifyrc`
   - `<prefix>/share/metainfo/com.kysecurity.mail.metainfo.xml`
     All of these are hardcoded-path-free `install(FILES ...)` rules in
-    `app/CMakeLists.txt` (Tasks 44–46), driven by `GNUInstallDirs`.
-- [ ] **`desktop-file-validate` passes** on
-      `packaging/flatpak/com.kysecurity.mail.desktop`.
-- [ ] **`appstreamcli validate --no-net` reports zero errors** on
-      `packaging/flatpak/com.kysecurity.mail.metainfo.xml` (both the
-      source copy and the installed copy). Task 46's own verification
+    `app/CMakeLists.txt` (Tasks 44–46), driven by `GNUInstallDirs`. The
+    desktop entry, notifyrc and metainfo are configured from the `.in`
+    templates with the display names in `packaging/brand/`; ctest
+    `BrandIdentity` installs into a scratch prefix and pins these names.
+- [ ] **`desktop-file-validate` passes** on the configured
+      `<builddir>/app/packaging/com.kysecurity.mail.desktop`.
+- [ ] **`appstreamcli validate --no-net` reports zero errors** on the
+      configured `<builddir>/app/packaging/com.kysecurity.mail.metainfo.xml`
+      (and the installed copy). `BrandIdentity` runs both validators when
+      they are installed. Task 46's own verification
       pass got a non-zero *exit code* (the tool treats warnings as
       failing) but confirmed, via `--pedantic --format=yaml`, that the
       only findings are one `warning` (missing homepage — explicitly

@@ -49,7 +49,7 @@ QtObject {
             root.selectEmail(id, "INBOX")
             findReader(root, id).invite = inviteCard()
             Invites.confirmation = {token: 7, title: "Send RSVP unencrypted?", sendLabel: "Send unencrypted",
-                text: "KyCalendar is not in use for this mailbox, so your answer goes to maya.chen@example.com as an "
+                text: "Zentri.me Calendar is not in use for this mailbox, so your answer goes to maya.chen@example.com as an "
                     + "unencrypted, unsigned email.\n\nReply \"Accepted\" as sam@kypost-demo.local. The organizer's "
                     + "calendar can't read an encrypted reply. The reply carries your answer, your address and the "
                     + "event's ID."}
@@ -60,7 +60,7 @@ QtObject {
             const id = "<playshot-1@kypost-demo.local>"
             root.selectEmail(id, "INBOX")
             findReader(root, id).invite = inviteCard()
-            Invites.states = {"7": {answerable: false, sending: false, message: "Answered through KyCalendar."}}
+            Invites.states = {"7": {answerable: false, sending: false, message: "Answered through Zentri.me Calendar."}}
         }},
         {name: "invite-update", wait: 1800, setup: function (root) {
             const id = "<playshot-1@kypost-demo.local>"

@@ -50,11 +50,22 @@ struct OutgoingMessage
 
 // What the outer, unencrypted envelope carries in place of the real subject.
 //
-// Byte-identical to the server's pgpmail.OuterPlaceholderSubject. It is not
-// decoration: the real subject travels only inside the ciphertext, as a
-// protected header, and an outer Subject that leaked it would undo the point
-// of encrypting on a path the relay explicitly cannot read.
-inline const QString kOuterPlaceholderSubject = QStringLiteral("[Encrypted] Email Sent by KyPost");
+// It is not decoration: the real subject travels only inside the ciphertext,
+// as a protected header, and an outer Subject that leaked it would undo the
+// point of encrypting on a path the relay explicitly cannot read.
+//
+// New mail carries the brand config's strings.encryptedMailSubject
+// (packaging/brand/brand.cmake), the same string as the server's
+// pgpmail.OuterPlaceholderSubject. Mail written before the rename, and
+// relays not yet updated, carry the legacy one, so recognising the
+// placeholder goes through isOuterPlaceholderSubject(), which accepts both.
+inline const QString kOuterPlaceholderSubject = QStringLiteral(KY_BRAND_ENCRYPTED_SUBJECT);
+inline const QString kLegacyOuterPlaceholderSubject = QStringLiteral("[Encrypted] Email Sent by KyPost");
+
+inline bool isOuterPlaceholderSubject(const QString& subject)
+{
+    return subject == kOuterPlaceholderSubject || subject == kLegacyOuterPlaceholderSubject;
+}
 
 // A header value that cannot inject another header.
 //

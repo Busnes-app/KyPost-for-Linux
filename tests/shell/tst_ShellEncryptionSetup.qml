@@ -50,10 +50,10 @@ TestCase {
         verify(s.visible)
         compare(findChild(s, "encryptionSetupTitle").text, "Finish encryption setup")
         compare(findChild(s, "encryptionSetupBody").text,
-                "Finish email encryption setup in KyPost on the web, then come back.")
+                "Finish email encryption setup in Zentri.me Mail on the web, then come back.")
         const open = findChild(s, "encryptionSetupOpen")
         verify(open.visible)
-        compare(open.text, "Open KyPost on the web")
+        compare(open.text, "Open Zentri.me Mail on the web")
     }
 
     function test_prefers_the_relays_message() {

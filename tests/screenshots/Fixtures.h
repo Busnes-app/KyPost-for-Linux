@@ -2,6 +2,7 @@
 // Fixture singletons shared by the screenshot harness (KyPostScreens) and the
 // shell tests (ShellTests): the QML fakes in fakes/, Android's demo mailbox,
 // and the real ThemeController for the palette.
+#include "Brand.h"
 #include "models/StandardFolder.h"
 #include "theme/MaterialIconProvider.h"
 #include "theme/ThemeController.h"
@@ -83,6 +84,7 @@ inline void loadFonts()
 inline void registerAll(QQmlEngine& engine, ScreenRun& run, ThemeController& theme)
 {
     engine.addImageProvider(QStringLiteral("icon"), new MaterialIconProvider);
+    exposeBrand(&engine);
     qmlRegisterSingletonInstance("KyPostScreens", 1, 0, "ScreenRun", &run);
     qmlRegisterSingletonInstance<ThemeController>("com.kysecurity.mail", 1, 0, "Theme", &theme);
     for (const char* name : {"General", "MailApp", "ProtectedImages", "AppLock", "ContactsApp", "PgpQr",

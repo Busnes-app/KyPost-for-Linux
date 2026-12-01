@@ -165,7 +165,7 @@ jobs:
           # why it reproduced locally as a success and only ever failed here.
           sudo apt-get install -y --no-install-recommends \
             flatpak flatpak-builder ostree appstream desktop-file-utils elfutils \
-            librsvg2-common dbus-bin
+            librsvg2-common dbus-bin cmake
           # Added to both installations deliberately: flatpak-builder runs
           # with --user below, but the pre-existing system-wide remote is
           # what the nightly job has been resolving --install-deps-from
@@ -178,10 +178,13 @@ jobs:
       # actually see, which matters more for a self-hosted remote than it
       # would for a store-reviewed one.
 
+      # The sources are templates for the display names; brand.cmake fills
+      # them in exactly as the build does.
       - name: Validate AppStream and desktop metadata
         run: |
-          appstreamcli validate --no-net packaging/flatpak/com.kysecurity.mail.metainfo.xml
-          desktop-file-validate packaging/flatpak/com.kysecurity.mail.desktop
+          cmake -DKY_BRAND_OUT="$RUNNER_TEMP/brand" -P packaging/brand/brand.cmake
+          appstreamcli validate --no-net "$RUNNER_TEMP/brand/com.kysecurity.mail.metainfo.xml"
+          desktop-file-validate "$RUNNER_TEMP/brand/com.kysecurity.mail.desktop"
 
       # Flathub is not reliable enough to be a single-shot dependency on.
       # Observed twice on 2026-08-24: the aarch64 build died with
@@ -667,18 +670,20 @@ jobs:
         if: steps.mode.outputs.publish == 'true'
         run: |
           set -euo pipefail
+          brand_name=$(jq -r .products.kypost.native.name packaging/brand/brand-build.json)
           {
             echo "[Flatpak Repo]"
-            echo "Title=KyPost"
+            echo "Title=$brand_name"
             echo "Url=$PAGES_URL/repo/"
             echo "Homepage=https://github.com/${{ github.repository }}"
             echo "Comment=Relay-based email client for KDE Plasma and Plasma Mobile"
-            echo "Description=Official self-hosted Flatpak channel for KyPost."
+            echo "Description=Official self-hosted Flatpak channel for $brand_name."
             echo "GPGKey=$(base64 -w0 < _site/kypost.gpg)"
           } > _site/kypost.flatpakrepo
 
-          sed "s|@PAGES_URL@|$PAGES_URL|g; s|@REPOSITORY@|${{ github.repository }}|g" \
-            packaging/flatpak/site/index.html.in > _site/index.html
+          cmake -DKY_BRAND_OUT="$RUNNER_TEMP/site" -DPAGES_URL="$PAGES_URL" \
+            -DREPOSITORY="${{ github.repository }}" -P packaging/brand/brand.cmake
+          cp "$RUNNER_TEMP/site/index.html" _site/index.html
 
           # GitHub Pages runs Jekyll by default, which skips files and
           # directories it considers special. An OSTree repo must be served

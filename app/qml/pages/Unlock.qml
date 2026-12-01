@@ -72,7 +72,8 @@ Item {
 
         Text {
             Layout.fillWidth: true
-            text: i18n("KyPost is locked")
+            textFormat: Text.PlainText
+            text: i18n("%1 is locked", brandName)
             color: Theme.inkStrong
             font.family: Theme.fontUi
             font.pixelSize: Math.round(20 * Theme.fontScale)
@@ -99,9 +100,10 @@ Item {
         Text {
             Layout.fillWidth: true
             visible: AppLock.storeUnavailable
-            text: i18n("KyPost cannot reach your system keyring, so it cannot check your PIN. "
+            textFormat: Text.PlainText
+            text: i18n("%1 cannot reach your system keyring, so it cannot check your PIN. "
                        + "Start a keyring service (GNOME Keyring or KWallet), unlock it, then "
-                       + "restart KyPost.")
+                       + "restart %1.", brandName)
             color: Theme.danger
             font.family: Theme.fontUi
             font.pixelSize: Theme.fontSender

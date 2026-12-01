@@ -7,6 +7,9 @@
 
 #include "../../core/net/FakeRelayServer.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -61,6 +64,8 @@ private slots:
     void presetsAreTheCoreChoices();
     void customTimeKeepsToThePickerWindow();
     void refreshListsWhatTheRelayHolds();
+    void eitherPlaceholderSubjectShowsAsEncrypted_data();
+    void eitherPlaceholderSubjectShowsAsEncrypted();
     void onlyAWaitingMessageIsCancellable();
     void cancelReturnsItAndReloads();
     void aRelayWithoutSchedulingSaysSo();
@@ -108,6 +113,37 @@ void ScheduledControllerTest::refreshListsWhatTheRelayHolds()
     QCOMPARE(returned.value(QStringLiteral("to")).toString(), QStringLiteral("y@example.com, z@example.com"));
     QCOMPARE(returned.value(QStringLiteral("status")).toString(), QStringLiteral("Returned to Drafts"));
     QCOMPARE(returned.value(QStringLiteral("reason")).toString(), QStringLiteral("canceled"));
+}
+
+// A relay from before the rename reports the old placeholder, an updated one
+// the new: both are an encrypted message, never a subject to show.
+void ScheduledControllerTest::eitherPlaceholderSubjectShowsAsEncrypted_data()
+{
+    QTest::addColumn<QString>("subject");
+    QTest::addColumn<QString>("shown");
+    QTest::newRow("legacy") << QStringLiteral("[Encrypted] Email Sent by KyPost") << QStringLiteral("Encrypted message");
+    QTest::newRow("current") << QStringLiteral("[Encrypted] Email sent by Zentri.me Mail")
+                             << QStringLiteral("Encrypted message");
+    QTest::newRow("lookalike") << QStringLiteral("[Encrypted] Email sent by KyPost")
+                               << QStringLiteral("[Encrypted] Email sent by KyPost");
+}
+
+void ScheduledControllerTest::eitherPlaceholderSubjectShowsAsEncrypted()
+{
+    QFETCH(QString, subject);
+    QFETCH(QString, shown);
+    const QJsonObject item{ { QStringLiteral("id"), QStringLiteral("w-1") },
+                            { QStringLiteral("status"), QStringLiteral("scheduled") },
+                            { QStringLiteral("sendAt"), QStringLiteral("2026-10-18T06:00:00Z") },
+                            { QStringLiteral("subject"), subject },
+                            { QStringLiteral("to"), QJsonArray{ QStringLiteral("x@example.com") } } };
+    const QByteArray list = QJsonDocument(QJsonObject{ { QStringLiteral("scheduled"), QJsonArray{ item } } })
+                                .toJson(QJsonDocument::Compact);
+    Harness h(httpResponse(200, "OK", list));
+    QVERIFY(h.saved);
+    h.controller.refresh();
+    QTRY_VERIFY_WITH_TIMEOUT(!h.controller.busy() && h.controller.items().size() == 1, 10000);
+    QCOMPARE(h.controller.items().at(0).toMap().value(QStringLiteral("subject")).toString(), shown);
 }
 
 void ScheduledControllerTest::onlyAWaitingMessageIsCancellable()

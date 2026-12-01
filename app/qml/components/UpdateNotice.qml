@@ -19,7 +19,7 @@ ColumnLayout {
     Text {
         objectName: "updateNoticeInstalledVersion"
         textFormat: Text.PlainText
-        text: i18n("KyPost %1", UpdateCheck.installedVersion)
+        text: i18n("%2 %1", UpdateCheck.installedVersion, brandName)
         color: Theme.inkStrong
         font.family: Theme.fontUi
         font.pixelSize: Theme.fontSender
@@ -75,7 +75,7 @@ ColumnLayout {
         objectName: "updateNoticeSelfUpdateHint"
         Layout.fillWidth: true
         visible: UpdateCheck.updateAvailable
-        text: i18n("KyPost cannot update itself. Download the new version from the "
-                   + "releases page, or update through your package manager.")
+        text: i18n("%1 cannot update itself. Download the new version from the "
+                   + "releases page, or update through your package manager.", brandName)
     }
 }

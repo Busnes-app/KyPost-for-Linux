@@ -42,7 +42,8 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "KyPost" // product name, not translated
+                text: brandName // product name, not translated
+                textFormat: Text.PlainText
                 color: Theme.inkStrong
                 font.family: Theme.fontUi
                 font.pixelSize: Math.round(20 * Theme.fontScale)

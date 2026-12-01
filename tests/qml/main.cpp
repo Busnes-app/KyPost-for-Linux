@@ -17,6 +17,7 @@
 
 #include <KLocalizedQmlContext>
 
+#include "Brand.h"
 #include "FakeSingletons.h"
 #include "theme/MaterialIconProvider.h"
 
@@ -34,6 +35,7 @@ public slots:
         // ReferenceError and never finish constructing. Same call main.cpp
         // makes, for the same reason.
         KLocalization::setupLocalizedContext(engine);
+        exposeBrand(engine);
         engine->addImageProvider(QStringLiteral("icon"), new MaterialIconProvider);
         registerFakeSingletons(engine);
     }

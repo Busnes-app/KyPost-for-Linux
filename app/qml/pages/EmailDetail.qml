@@ -766,8 +766,8 @@ Item {
             visible: root.blockedLinkScheme !== ""
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
-            text: i18n("That link uses an address type KyPost will not open (%1:). It was blocked.",
-                       root.blockedLinkScheme)
+            text: i18n("That link uses an address type %2 will not open (%1:). It was blocked.",
+                       root.blockedLinkScheme, brandName)
         }
 
         MutedHint {
@@ -828,7 +828,8 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: i18n("This message impersonates KyPost")
+                    textFormat: Text.PlainText
+                    text: i18n("This message impersonates %1", brandName)
                     color: Theme.inkStrong
                     font.family: Theme.fontUi
                     font.pixelSize: Theme.fontSender
@@ -837,9 +838,10 @@ Item {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: i18n("Links to KyPost app addresses have been blocked. KyPost will never "
+                    textFormat: Text.PlainText
+                    text: i18n("Links to %1 app addresses have been blocked. %1 will never "
                                + "ask you to confirm a pairing request by email — never approve "
-                               + "one you did not start yourself, on this device.")
+                               + "one you did not start yourself, on this device.", brandName)
                     color: Theme.ink
                     font.family: Theme.fontUi
                     font.pixelSize: Theme.fontSender

@@ -55,7 +55,7 @@ TestCase {
         compare(find(page, "approvalServer").text, "https://mail.example.com")
         compare(find(page, "approvalServer").textFormat, Text.PlainText)
         compare(find(page, "approvalInstructions").text,
-                "Approve this device on the KyPost web page that showed the code. Check the code matches.")
+                "Approve this device on the Zentri.me Mail web page that showed the code. Check the code matches.")
     }
 
     function test_cancel_ends_the_wait() {

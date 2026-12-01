@@ -1,6 +1,6 @@
-# KyPost for Linux manual
+# Zentri.me Mail for Linux manual
 
-A relay-only Qt/Kirigami mail client for KDE Plasma and Plasma Mobile. A separate KyPost HTTPS server provides mail, contacts and notifications; this client does not use IMAP or SMTP.
+Zentri.me Mail is a relay-only Qt/Kirigami mail client for KDE Plasma and Plasma Mobile. A separate KyPost HTTPS server provides mail, contacts and notifications; this client does not use IMAP or SMTP.
 
 Start with [Getting started](getting-started.md), then [Everyday tasks](using.md).
 Use [Troubleshooting](troubleshooting.md) when something fails. [Reference](reference.md)

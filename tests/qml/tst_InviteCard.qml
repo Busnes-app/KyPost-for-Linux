@@ -183,8 +183,8 @@ TestCase {
         inviteCard.invite = cardWith({ notices: [], note: "You accepted." })
         compare(find(inviteCard, "rsvpMessage").text, "You accepted.")
         // The outcome of an answer wins over the note.
-        Invites.states = { "7": { answerable: false, sending: false, message: "Answered through KyCalendar." } }
-        compare(find(inviteCard, "rsvpMessage").text, "Answered through KyCalendar.")
+        Invites.states = { "7": { answerable: false, sending: false, message: "Answered through Zentri.me Calendar." } }
+        compare(find(inviteCard, "rsvpMessage").text, "Answered through Zentri.me Calendar.")
     }
 
     function test_a_conflict_offers_a_reload() {

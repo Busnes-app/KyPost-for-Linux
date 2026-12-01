@@ -25,7 +25,7 @@ Kirigami.ApplicationWindow {
     minimumWidth: 320
     minimumHeight: 480
     visible: true
-    title: "KyPost" // product name -- not translated
+    title: brandName // product name -- not translated
     pageStack.globalToolBar.style: Kirigami.ApplicationHeaderStyle.None
 
     readonly property string layoutMode: Breakpoints.mode(width)
@@ -542,7 +542,8 @@ Kirigami.ApplicationWindow {
                 Layout.fillWidth: true
                 objectName: "repinWarning"
                 visible: Pairing.pendingPairRepins || Pairing.certificateMismatch
-                text: i18n("This server's certificate changed since you paired. Only continue if you just opened this link from your own KyPost web page.")
+                textFormat: Text.PlainText
+                text: i18n("This server's certificate changed since you paired. Only continue if you just opened this link from your own %1 web page.", brandName)
                 color: Theme.danger
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fontDate
@@ -1678,7 +1679,7 @@ Kirigami.ApplicationWindow {
         objectName: "appLockOfferDialog"
         anchors.fill: parent
         z: 900
-        title: i18n("Lock KyPost?")
+        title: i18n("Lock %1?", brandName)
         message: i18n("Your mail now opens without a PIN. An app lock keeps it closed to anyone using this device while you're away. You can set it up later in Settings, Security.")
         acceptText: i18n("Set up app lock")
         rejectText: i18n("Not now")

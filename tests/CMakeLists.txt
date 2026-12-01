@@ -500,6 +500,7 @@ target_link_libraries(QmlTests PRIVATE Qt6::QuickTest Qt6::Quick Qt6::Qml Qt6::S
 # QUICK_TEST_SOURCE_DIR tells the runner where the tst_*.qml files live.
 target_compile_definitions(QmlTests PRIVATE
   QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml"
+  KY_BRAND_NAME="${KY_BRAND_NAME}" # app/Brand.h; QmlTests does not link kypostcore
 )
 
 # offscreen: CI has no display, and these tests only assert on bindings and
@@ -612,3 +613,15 @@ kypost_add_test(GoPgpBackendTest core/pgp/GoPgpBackendTest.cpp)
 target_compile_definitions(GoPgpBackendTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
 add_test(NAME GoCryptoTests COMMAND ${KYPOST_GO} test -count=1 ./...)
 set_tests_properties(GoCryptoTests PROPERTIES WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/core/pgp/gobridge")
+
+# The rename changes display names only. Installs the app into a scratch prefix
+# and checks every identifier users' data, settings, pairings and desktop
+# integration depend on is unchanged, and validates the configured metadata.
+if(NOT KYPOST_CORE_ONLY)
+  find_program(KYPOST_DESKTOP_FILE_VALIDATE desktop-file-validate)
+  find_program(KYPOST_APPSTREAMCLI appstreamcli)
+  add_test(NAME BrandIdentity COMMAND ${CMAKE_COMMAND}
+    -DSRC=${CMAKE_SOURCE_DIR} -DBIN=${CMAKE_BINARY_DIR} -DBRAND_NAME=${KY_BRAND_NAME}
+    -DDESKTOP_FILE_VALIDATE=${KYPOST_DESKTOP_FILE_VALIDATE} -DAPPSTREAMCLI=${KYPOST_APPSTREAMCLI}
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/BrandIdentity.cmake)
+endif()

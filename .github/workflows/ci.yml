@@ -226,6 +226,9 @@ jobs:
       # QT_QPA_PLATFORM=offscreen (set on the ctest test itself in
       # tests/CMakeLists.txt), so this job still needs no display server.
       #
+      # desktop-file-utils and appstream let ctest's BrandIdentity validate the
+      # configured desktop entry and metainfo (it skips a validator it cannot find).
+      #
       # NOTE for whoever edits the list below: it is one shell command with
       # backslash continuations. A `#` comment between the continued lines
       # terminates it and breaks the job -- put notes here instead.
@@ -253,7 +256,9 @@ jobs:
             libargon2-dev \
             libgpgme-dev \
             gnupg \
-            ccache
+            ccache \
+            desktop-file-utils \
+            appstream
 
       # ZXing (zxing-cpp) backs the PGP QR key exchange feature's
       # encode/decode (app/pgp/PgpQrController.cpp, app/pgp/PgpQrScanner.cpp

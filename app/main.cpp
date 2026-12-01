@@ -1,3 +1,4 @@
+#include "Brand.h"
 #include "WindowActivation.h"
 #include "contacts/ContactsController.h"
 #include "general/GeneralController.h"
@@ -200,6 +201,9 @@ int main(int argc, char* argv[])
     app.setApplicationName(QStringLiteral("mail"));
     app.setOrganizationDomain(QStringLiteral("kysecurity.com"));
     app.setDesktopFileName(QStringLiteral("com.kysecurity.mail"));
+    // Display only: the name and domain above pick the data, settings and
+    // D-Bus names, and stay put when the product is renamed.
+    app.setApplicationDisplayName(QStringLiteral(KY_BRAND_NAME));
     // Icon-only buttons need named icons outside a KDE session too.
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
     app.setWindowIcon(bundledAppIcon());
@@ -425,6 +429,7 @@ int main(int argc, char* argv[])
     // exactly one QML engine, so the startup and real windows must share it.
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
+    exposeBrand(&engine);
     engine.addImageProvider(QStringLiteral("icon"), new MaterialIconProvider); // engine owns it
     engine.load(QUrl(QStringLiteral("qrc:/qml/Startup.qml")));
     QPointer<QObject> startupWindow = engine.rootObjects().isEmpty()
@@ -1834,7 +1839,7 @@ int main(int argc, char* argv[])
     // into a file this app has already failed to protect. The polling tier
     // covers the gap.
     if (unifiedPushStatePrivate)
-        pushConnector.registerClient(QStringLiteral("KyPost push notifications"));
+        pushConnector.registerClient(QStringLiteral(KY_BRAND_NAME " push notifications"));
 
     const int exitCode = app.exec();
 

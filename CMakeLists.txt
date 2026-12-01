@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 # as KYPOST_VERSION (a PUBLIC compile definition on kypostcore, set in
 # core/CMakeLists.txt) and is currently consumed by the User-Agent header in
 # core/net/HttpClient.cpp. Keep it in step with the <release> entries in
-# packaging/flatpak/com.kysecurity.mail.metainfo.xml and with the release
+# packaging/flatpak/com.kysecurity.mail.metainfo.xml.in and with the release
 # tag -- scripts/verify-version.sh enforces this in CI.
 project(KyPost VERSION 0.6.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
@@ -122,6 +122,9 @@ else()
   find_package(KF6I18n REQUIRED)
 endif()
 message(STATUS "kypostcore: Qt ${Qt${QT_VERSION_MAJOR}Core_VERSION}")
+
+# Display names (KY_BRAND_*), read from the vendored ky-ui brand config.
+include(packaging/brand/brand.cmake)
 
 add_subdirectory(core)
 # libFuzzer targets for parsers of untrusted input; clang only. See fuzz/CMakeLists.txt.

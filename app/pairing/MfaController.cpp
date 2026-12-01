@@ -136,7 +136,7 @@ void MfaController::respond(const QString& requestedId, bool approve, const QStr
     if (m_inFlight)
         return;
     if (m_appLocked) {
-        setResult(i18n("Unlock KyPost to answer this sign-in request."), true);
+        setResult(i18n("Unlock %1 to answer this sign-in request.", QStringLiteral(KY_BRAND_NAME)), true);
         return;
     }
     // Look up exactly the challenge the user was shown, never "whatever is
