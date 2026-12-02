@@ -1,4 +1,4 @@
-# ctest BrandIdentity: the Zentri.me rename changed display names only.
+# ctest BrandIdentity: the Krotri rename changed display names only.
 # Every identifier below is data: renaming it would orphan users' settings,
 # keyring secrets, notification settings, pairing links or Flatpak updates.
 # Run by tests/CMakeLists.txt with SRC, BIN, BRAND_NAME and the validators.

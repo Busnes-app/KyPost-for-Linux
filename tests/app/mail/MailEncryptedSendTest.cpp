@@ -142,7 +142,7 @@ void MailEncryptedSendTest::theRelayOnlyEverSeesCiphertext()
     QVERIFY2(!raw.contains(kSecret), "the body reached the relay in clear");
     QVERIFY2(!raw.contains("Redundancies"), "the real subject reached the relay in clear");
     QCOMPARE(body.value(QStringLiteral("subject")).toString(),
-             QStringLiteral("[Encrypted] Email sent by Zentri.me Mail"));
+             QStringLiteral("[Encrypted] Email sent by Krotri Mail"));
     QCOMPARE(body.value(QStringLiteral("deliveries")).toArray().size(), 1);
 }
 

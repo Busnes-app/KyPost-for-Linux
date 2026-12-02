@@ -122,7 +122,7 @@ void ScheduledControllerTest::eitherPlaceholderSubjectShowsAsEncrypted_data()
     QTest::addColumn<QString>("subject");
     QTest::addColumn<QString>("shown");
     QTest::newRow("legacy") << QStringLiteral("[Encrypted] Email Sent by KyPost") << QStringLiteral("Encrypted message");
-    QTest::newRow("current") << QStringLiteral("[Encrypted] Email sent by Zentri.me Mail")
+    QTest::newRow("current") << QStringLiteral("[Encrypted] Email sent by Krotri Mail")
                              << QStringLiteral("Encrypted message");
     QTest::newRow("lookalike") << QStringLiteral("[Encrypted] Email sent by KyPost")
                                << QStringLiteral("[Encrypted] Email sent by KyPost");

@@ -1488,7 +1488,7 @@ worse than no comment: the next reader stops looking.
 
 ## Product name
 
-The app shows as **Zentri.me Mail** (owner, 1 Dec 2026). Display names come only
+The app shows as **Krotri Mail** (owner, 2 Dec 2026). Display names come only
 from `packaging/brand/` (vendored ky-ui `brand.json` + `brand-build.json`; refresh
 steps in `brand.cmake`): CMake turns them into `KY_BRAND_*` compile definitions,
 configures the `.in` desktop entry, metainfo, notifyrc and Flatpak page, and QML

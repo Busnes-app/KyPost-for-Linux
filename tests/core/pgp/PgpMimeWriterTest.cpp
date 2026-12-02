@@ -116,7 +116,7 @@ void PgpMimeWriterTest::theRealSubjectNeverAppearsOnTheOuterEnvelope()
 
     QVERIFY2(!delivery.contains("Redundancies"), "the real subject travelled in cleartext");
     // New mail carries the brand config's subject, never the legacy one.
-    QVERIFY2(delivery.contains("Subject: [Encrypted] Email sent by Zentri.me Mail\r\n"),
+    QVERIFY2(delivery.contains("Subject: [Encrypted] Email sent by Krotri Mail\r\n"),
              "the placeholder subject is not byte-identical to the server's");
     QVERIFY(!delivery.contains("Email Sent by KyPost"));
 }
@@ -126,8 +126,8 @@ void PgpMimeWriterTest::theRealSubjectNeverAppearsOnTheOuterEnvelope()
 void PgpMimeWriterTest::bothPlaceholderSubjectsAreRecognised()
 {
     QVERIFY(isOuterPlaceholderSubject(QStringLiteral("[Encrypted] Email Sent by KyPost")));
-    QVERIFY(isOuterPlaceholderSubject(QStringLiteral("[Encrypted] Email sent by Zentri.me Mail")));
-    QCOMPARE(kOuterPlaceholderSubject, QStringLiteral("[Encrypted] Email sent by Zentri.me Mail"));
+    QVERIFY(isOuterPlaceholderSubject(QStringLiteral("[Encrypted] Email sent by Krotri Mail")));
+    QCOMPARE(kOuterPlaceholderSubject, QStringLiteral("[Encrypted] Email sent by Krotri Mail"));
     QVERIFY(!isOuterPlaceholderSubject(QStringLiteral("[Encrypted] Email sent by KyPost")));
     QVERIFY(!isOuterPlaceholderSubject(QStringLiteral("Redundancies confirmed")));
     QVERIFY(!isOuterPlaceholderSubject(QString()));
