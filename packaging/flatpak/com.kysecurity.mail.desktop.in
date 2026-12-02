@@ -1,6 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=KyPost
+Name=@KY_BRAND_NAME@
+GenericName=@KY_BRAND_LAUNCHER_LABEL@
+Comment=Relay-based email client
 Exec=kypost %u
 Icon=com.kysecurity.mail
 Categories=Network;Email;

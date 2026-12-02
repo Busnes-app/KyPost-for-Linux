@@ -49,7 +49,7 @@ Rectangle {
             Layout.fillWidth: true
             textFormat: Text.PlainText
             text: root.message !== "" ? root.message
-                : i18n("Finish email encryption setup in KyPost on the web, then come back.")
+                : i18n("Finish email encryption setup in %1 on the web, then come back.", brandName)
             color: Theme.ink
             font.family: Theme.fontUi
             font.pixelSize: Theme.fontBody
@@ -61,7 +61,7 @@ Rectangle {
             objectName: "encryptionSetupOpen"
             Layout.alignment: Qt.AlignHCenter
             visible: root.setupUrl.toString() !== ""
-            text: i18n("Open KyPost on the web")
+            text: i18n("Open %1 on the web", brandName)
             onClicked: root.openRequested()
         }
 

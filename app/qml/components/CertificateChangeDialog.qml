@@ -124,7 +124,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: i18n("KyPost pinned the certificate authority that vouched for this server when this device was paired, and a different one is vouching for it now. A certificate renewal can do this. So can being sent to a different server, or something intercepting the connection. Every request is being refused until this device is paired again.")
+                text: i18n("%1 pinned the certificate authority that vouched for this server when this device was paired, and a different one is vouching for it now. A certificate renewal can do this. So can being sent to a different server, or something intercepting the connection. Every request is being refused until this device is paired again.", brandName)
                 color: Theme.inkStrong
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fontSender
@@ -164,7 +164,7 @@ Item {
                 Layout.fillWidth: true
                 // The only way on: a link this server's web page minted for
                 // this account, which carries the key it expects.
-                text: i18n("To continue, open a new pairing link from your own KyPost web page on this device. Your mail and contacts stay on this device.")
+                text: i18n("To continue, open a new pairing link from your own %1 web page on this device. Your mail and contacts stay on this device.", brandName)
                 color: Theme.ink
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fontPreview

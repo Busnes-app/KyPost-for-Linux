@@ -1,7 +1,7 @@
 [Global]
 IconName=mail-unread
-Name=KyPost
-Comment=KyPost notifications
+Name=@KY_BRAND_NAME@
+Comment=@KY_BRAND_NAME@ notifications
 
 [Event/newMail]
 Name=New Mail

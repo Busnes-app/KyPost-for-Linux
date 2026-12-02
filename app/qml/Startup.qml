@@ -27,7 +27,7 @@ Window {
     height: 220
     minimumWidth: width
     minimumHeight: height
-    title: qsTr("KyPost")
+    title: brandName // product name -- not translated
     color: Theme.bg
 
     // What main() is currently waiting on, set from C++.
@@ -39,7 +39,8 @@ Window {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("KyPost")
+            text: brandName // product name -- not translated
+            textFormat: Text.PlainText
             color: Theme.inkStrong
             font.family: Theme.fontUi
             font.pixelSize: Math.round(26 * Theme.fontScale)

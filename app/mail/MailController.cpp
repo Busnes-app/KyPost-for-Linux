@@ -501,7 +501,7 @@ void MailController::finishRefresh(const MailRefreshPlan& plan, const InboxFetch
                 // outcome the user cannot act on by waiting, and a blank
                 // detail page said nothing at all.
                 setLastError(i18n("That message could not be found. It may have been moved or "
-                                   "deleted, or it may be in a folder KyPost has not synced."));
+                                   "deleted, or it may be in a folder %1 has not synced.", QStringLiteral(KY_BRAND_NAME)));
             }
             emit notificationEmailResolved(pendingId, found.has_value() ? found->folder : QString());
         }
@@ -1215,7 +1215,7 @@ quint64 MailController::saveDraftInternal(const QString& to, const QString& cc, 
             }
             setLastError(QString());
             if (!thenOpenWebmail.isEmpty() && (m_appLocked || !QDesktopServices::openUrl(thenOpenWebmail))) {
-                setLastError(i18n("Saved to Drafts, but KyPost could not open your browser."));
+                setLastError(i18n("Saved to Drafts, but %1 could not open your browser.", QStringLiteral(KY_BRAND_NAME)));
                 emit draftSaveCompleted(token, false);
                 return;
             }
@@ -1671,8 +1671,8 @@ quint64 MailController::openWebmailDrafts(const QString& to, const QString& cc, 
     // Checked BEFORE saving: a draft saved for a handoff that cannot open
     // leaves the user with a silently duplicated draft and no browser.
     if (url.isEmpty()) {
-        setLastError(i18n("This device is paired over an insecure connection, so KyPost cannot open "
-                           "webmail for you. Open your mail in a browser to send this message."));
+        setLastError(i18n("This device is paired over an insecure connection, so %1 cannot open "
+                           "webmail for you. Open your mail in a browser to send this message.", QStringLiteral(KY_BRAND_NAME)));
         return 0;
     }
     // The browser is opened by the save's completion handler, not here: the
@@ -1819,7 +1819,7 @@ void MailController::downloadAttachment(const QString& mailbox, const QString& m
             // Nor in front of the PIN screen: the app locked while this was
             // downloading, and the ephemeral branch would open it over the lock.
             if (m_appLocked && !result.data.isEmpty()) {
-                setLastError(i18n("KyPost locked before the download finished, so it was not saved. Download it again."));
+                setLastError(i18n("%1 locked before the download finished, so it was not saved. Download it again.", QStringLiteral(KY_BRAND_NAME)));
                 emit attachmentDownloaded(messageId, index, false);
                 return;
             }
@@ -1945,9 +1945,9 @@ bool MailController::openAttachmentEphemerally(const QString& name, const QStrin
     // the filename does not.
     const auto typeEntry = viewableAttachmentTypes().constFind(declaredMimeType.trimmed().toLower());
     if (typeEntry == viewableAttachmentTypes().constEnd()) {
-        setLastError(i18n("KyPost will not open attachments of this type (%1). Turn off Hostile "
+        setLastError(i18n("%2 will not open attachments of this type (%1). Turn off Hostile "
                            "Location Protection to save it and open it yourself.",
-                           declaredMimeType.isEmpty() ? i18n("unknown") : declaredMimeType));
+                           declaredMimeType.isEmpty() ? i18n("unknown") : declaredMimeType, QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
 
@@ -1965,15 +1965,15 @@ bool MailController::openAttachmentEphemerally(const QString& name, const QStrin
     // Symlink first: a link sends the bytes wherever it points, and the
     // permission check below would only ever see the target's mode.
     if (QFileInfo(dir).isSymLink()) {
-        setLastError(i18n("KyPost will not write this attachment: the temporary location (%1) is a link "
+        setLastError(i18n("%2 will not write this attachment: the temporary location (%1) is a link "
                            "to somewhere else.",
-                           dir));
+                           dir, QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
     if (PrivatePath::ensureDirectory(dir) != PrivatePath::Status::Ready) {
-        setLastError(i18n("KyPost will not write this attachment: the temporary location (%1) cannot be "
+        setLastError(i18n("%2 will not write this attachment: the temporary location (%1) cannot be "
                            "made private to you.",
-                           dir));
+                           dir, QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
 
@@ -1999,8 +1999,8 @@ bool MailController::openAttachmentEphemerally(const QString& name, const QStrin
         || !PrivatePath::isPrivate(path)) {
         outFile.close();
         QFile::remove(path);
-        setLastError(i18n("KyPost will not write this attachment: it cannot be kept unreadable to other "
-                           "users of this machine."));
+        setLastError(i18n("%1 will not write this attachment: it cannot be kept unreadable to other "
+                           "users of this machine.", QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
     if (!writeAllOrRemove(outFile, data)) {
@@ -2012,7 +2012,7 @@ bool MailController::openAttachmentEphemerally(const QString& name, const QStrin
     // happened leaves no file for a viewer to read, so it leaves none here.
     if (!m_launchAttachment(QUrl::fromLocalFile(path))) {
         QFile::remove(path);
-        setLastError(i18n("KyPost could not open the attachment with any installed application."));
+        setLastError(i18n("%1 could not open the attachment with any installed application.", QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
     m_ephemeralAttachments.append(path);
@@ -2158,7 +2158,7 @@ QVariantMap MailController::findByMessageId(const QString& messageId, const QStr
         // Without the list's PGP flags an empty body cannot be told apart:
         // say so and offer webmail rather than show a blank message.
         map[QStringLiteral("bodyNotice")] =
-            i18n("KyPost cannot show this message's text here. It may be encrypted; open it in webmail.");
+            i18n("%1 cannot show this message's text here. It may be encrypted; open it in webmail.", QStringLiteral(KY_BRAND_NAME));
         map[QStringLiteral("webmailUrl")] = webmailReadUrl(webmailBaseUrl(), folder, messageId).toString();
     }
     return map;

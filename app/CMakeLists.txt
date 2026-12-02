@@ -291,10 +291,15 @@ install(FILES
   DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
 )
 
+# The desktop entry, notifyrc and metainfo are templates for the display
+# names (packaging/brand/brand.cmake); the configured files keep their
+# installed names.
+ky_brand_configure("${CMAKE_CURRENT_BINARY_DIR}/packaging")
+
 # Install desktop entry (Task 45): app metadata for the application menu and
 # D-Bus service activation.
 install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/com.kysecurity.mail.desktop
+  ${CMAKE_CURRENT_BINARY_DIR}/packaging/com.kysecurity.mail.desktop
   DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
 
@@ -335,7 +340,7 @@ install(FILES
 # Install KNotifications config (Task 45): defines notification event types
 # (newMail popup) that NotificationDispatcher (app/push/) can use.
 install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/KyPost.notifyrc
+  ${CMAKE_CURRENT_BINARY_DIR}/packaging/KyPost.notifyrc
   DESTINATION ${CMAKE_INSTALL_DATADIR}/knotifications6
 )
 
@@ -343,6 +348,6 @@ install(FILES
 # summary, description, categories, release history) consumed by app
 # stores/software centers such as KDE Discover and GNOME Software.
 install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/com.kysecurity.mail.metainfo.xml
+  ${CMAKE_CURRENT_BINARY_DIR}/packaging/com.kysecurity.mail.metainfo.xml
   DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo
 )

@@ -226,7 +226,7 @@ void InviteControllerTest::anAcceptIsConfirmedThenSentPlainToTheOrganizer()
     // NATIVE-RSVP.md: why it is mail, then "your answer goes to <organizer>
     // as an unencrypted, unsigned email".
     QVERIFY(confirmation.value(QStringLiteral("text")).toString().startsWith(
-        QStringLiteral("KyCalendar is not in use for this mailbox, so your answer goes to boss@example.com as an "
+        QStringLiteral("Krotri Calendar is not in use for this mailbox, so your answer goes to boss@example.com as an "
                        "unencrypted, unsigned email.\n\nReply \"Accepted\" as me@example.com.")));
     QCOMPARE(h.requestsTo("POST /api/calendar/rsvp "), 1);
 
@@ -539,7 +539,7 @@ void InviteControllerTest::anAnswerGoesThroughKyCalendarAndMailsNothing()
     h.controller.requestRsvp(token, QStringLiteral("DECLINED"));
     QVERIFY(h.stateOf(token).value(QStringLiteral("sending")).toBool());
     QTRY_COMPARE_WITH_TIMEOUT(h.stateOf(token).value(QStringLiteral("message")).toString(),
-                              QStringLiteral("Answered through KyCalendar."), 10000);
+                              QStringLiteral("Answered through Krotri Calendar."), 10000);
     QVERIFY(!h.stateOf(token).value(QStringLiteral("answerable")).toBool());
     QVERIFY(h.controller.confirmation().isEmpty());
     const QJsonObject body = h.lastBody("POST /api/calendar/rsvp ");
@@ -561,7 +561,7 @@ void InviteControllerTest::aTwoHundredThatIsNotAnsweredIsNotConfirmed()
     const int token = h.loadCard().value(QStringLiteral("token")).toInt();
     h.controller.requestRsvp(token, QStringLiteral("ACCEPTED"));
     QTRY_COMPARE_WITH_TIMEOUT(h.stateOf(token).value(QStringLiteral("message")).toString(),
-                              QStringLiteral("KyCalendar did not confirm the answer; try again."), 10000);
+                              QStringLiteral("Krotri Calendar did not confirm the answer; try again."), 10000);
     QVERIFY(h.stateOf(token).value(QStringLiteral("answerable")).toBool());
     QVERIFY(h.controller.confirmation().isEmpty());
     QCOMPARE(h.lookups(), 0);
@@ -577,7 +577,7 @@ void InviteControllerTest::noEventFallsBackToMailAfterTheConfirmation()
     const int token = h.loadCard().value(QStringLiteral("token")).toInt();
     QVERIFY(h.ask(token));
     QVERIFY(h.controller.confirmation().value(QStringLiteral("text")).toString().startsWith(
-        QStringLiteral("KyCalendar has no event for this invitation, so your answer goes to boss@example.com as an "
+        QStringLiteral("Krotri Calendar has no event for this invitation, so your answer goes to boss@example.com as an "
                        "unencrypted, unsigned email.")));
     QCOMPARE(h.sends(), 0);
     h.controller.confirmRsvp(token);
@@ -606,7 +606,7 @@ void InviteControllerTest::everyOtherRefusalIsShownAndNeverMailed_data()
 {
     QTest::addColumn<QByteArray>("response");
     QTest::addColumn<QString>("message");
-    const QString unreachable = QStringLiteral("KyCalendar could not be reached; try again.");
+    const QString unreachable = QStringLiteral("Krotri Calendar could not be reached; try again.");
     QTest::newRow("bad_request") << refusal(400, "Bad Request", "bad_request", "invalid request")
                                  << QStringLiteral("invalid request");
     QTest::newRow("bad_partstat") << refusal(400, "Bad Request", "bad_partstat", "KyCalendar refused that answer")

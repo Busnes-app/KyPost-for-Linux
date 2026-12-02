@@ -66,7 +66,7 @@ QString NotificationDispatcher::sanitizeTitleForNotification(const QString& text
 QString NotificationDispatcher::displayTitle(const PushNotification& payload, bool contentHidden)
 {
     if (contentHidden)
-        return i18n("KyPost");
+        return QStringLiteral(KY_BRAND_NAME); // product name, not translated
     return sanitizeTitleForNotification(pickTitle(payload));
 }
 
@@ -124,7 +124,7 @@ void NotificationDispatcher::notifySignInRequest()
 {
     auto* notification = new KNotification(QStringLiteral("signInRequest"));
     notification->setTitle(i18n("Approve sign-in"));
-    notification->setText(i18n("Open KyPost to approve or deny a sign-in to your account."));
+    notification->setText(i18n("Open %1 to approve or deny a sign-in to your account.", QStringLiteral(KY_BRAND_NAME)));
     notification->setUrgency(KNotification::HighUrgency);
     KNotificationAction* viewAction = notification->addDefaultAction(i18n("View"));
     connect(viewAction, &KNotificationAction::activated, this, &NotificationDispatcher::signInViewRequested);

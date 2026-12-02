@@ -139,7 +139,7 @@ Item {
                 Layout.fillWidth: true
                 // The seven days and the word "unencrypted" are the security
                 // property this dialog exists to disclose. Do not soften.
-                text: i18n("To make that work, this message's contents are stored on your KyPost server — unencrypted — for up to 7 days or until the link is opened. Everyone else on this message still gets it encrypted.")
+                text: i18n("To make that work, this message's contents are stored on your mail server — unencrypted — for up to 7 days or until the link is opened. Everyone else on this message still gets it encrypted.")
                 color: Theme.ink
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fontPreview

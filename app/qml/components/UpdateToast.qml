@@ -37,7 +37,7 @@ Toast {
 
     function present() {
         shown = true
-        show(i18n("KyPost %1 is available.", UpdateCheck.latestVersion))
+        show(i18n("%2 %1 is available.", UpdateCheck.latestVersion, brandName))
     }
 
     Connections {

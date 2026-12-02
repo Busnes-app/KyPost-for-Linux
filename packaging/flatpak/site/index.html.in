@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <!-- Template for the published Flatpak channel's landing page.
-     .github/workflows/flatpak.yml substitutes @PAGES_URL@ and @REPOSITORY@
-     and writes the result to the gh-pages branch as index.html. Edit this
+     .github/workflows/flatpak.yml configures it with packaging/brand/brand.cmake
+     (the Pages URL, the repository and the display name) and writes the result
+     to the gh-pages branch as index.html. Edit this
      file, never the generated one. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>KyPost — Flatpak channel</title>
+    <title>@KY_BRAND_NAME@ — Flatpak channel</title>
     <style>
       :root { color-scheme: light dark; }
       body {
@@ -30,12 +31,12 @@
     </style>
   </head>
   <body>
-    <h1>KyPost</h1>
+    <h1>@KY_BRAND_NAME@</h1>
     <p class="sub">Relay-based email client for KDE Plasma and Plasma Mobile.</p>
 
     <h2>Install</h2>
     <p>
-      KyPost is distributed from its own Flatpak remote. Adding the remote
+      @KY_BRAND_NAME@ is distributed from its own Flatpak remote. Adding the remote
       (rather than installing a one-off bundle) is what makes
       <code>flatpak update</code> work.
     </p>
@@ -44,7 +45,7 @@ flatpak remote-add --if-not-exists kypost @PAGES_URL@/kypost.flatpakrepo
 flatpak install kypost com.kysecurity.mail</code></pre>
     <p>
       The Flathub remote is needed for the <code>org.kde.Platform</code>
-      runtime KyPost builds against; the app itself is not on Flathub and
+      runtime @KY_BRAND_NAME@ builds against; the app itself is not on Flathub and
       never will be.
     </p>
 

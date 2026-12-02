@@ -532,7 +532,7 @@ HttpClient::HttpResult HttpClient::waitForReply(QNetworkReply* reply, const Redi
     if (weakTls) {
         // Nothing a below-floor server said is handed back.
         result.error = NetworkError::Transport;
-        result.detail = QStringLiteral("The server's TLS certificate chain uses a key below KyPost's minimum "
+        result.detail = QStringLiteral("The server's TLS certificate chain uses a key below " KY_BRAND_NAME "'s minimum "
                                        "(RSA 2048 or EC 224 bits)");
         result.body.clear();
         result.headers.clear();

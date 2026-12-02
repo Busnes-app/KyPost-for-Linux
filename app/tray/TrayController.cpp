@@ -29,7 +29,7 @@ void TrayController::setEnabled(bool enabled)
 
     m_item = std::make_unique<KStatusNotifierItem>(QStringLiteral("com.kysecurity.mail"), this);
     m_item->setIconByName(QStringLiteral("com.kysecurity.mail"));
-    m_item->setTitle(QStringLiteral("KyPost"));
+    m_item->setTitle(QStringLiteral(KY_BRAND_NAME));
     m_item->setCategory(KStatusNotifierItem::Communications);
     m_item->setStatus(KStatusNotifierItem::Active);
     m_item->setAssociatedWindow(m_window);

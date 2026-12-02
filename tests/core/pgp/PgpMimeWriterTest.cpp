@@ -57,6 +57,7 @@ private slots:
     void theDeliveryCarriesEveryHeaderTheRelayRequires();
     void theDeliveryCarriesNoHeaderTheRelayForbids();
     void theRealSubjectNeverAppearsOnTheOuterEnvelope();
+    void bothPlaceholderSubjectsAreRecognised();
     void aSubjectCannotInjectAnotherHeader();
     void anAddressCannotInjectAnotherHeader();
     void thereIsExactlyOneFrom();
@@ -114,8 +115,22 @@ void PgpMimeWriterTest::theRealSubjectNeverAppearsOnTheOuterEnvelope()
     const QByteArray delivery = pgpMimeDelivery(message, kArmor, randomMimeBoundary());
 
     QVERIFY2(!delivery.contains("Redundancies"), "the real subject travelled in cleartext");
-    QVERIFY2(delivery.contains("Subject: [Encrypted] Email Sent by KyPost"),
+    // New mail carries the brand config's subject, never the legacy one.
+    QVERIFY2(delivery.contains("Subject: [Encrypted] Email sent by Krotri Mail\r\n"),
              "the placeholder subject is not byte-identical to the server's");
+    QVERIFY(!delivery.contains("Email Sent by KyPost"));
+}
+
+// Mail and relays from before the rename carry the old placeholder, so it is
+// still recognised; new mail is written with the new one. Neither is a real subject.
+void PgpMimeWriterTest::bothPlaceholderSubjectsAreRecognised()
+{
+    QVERIFY(isOuterPlaceholderSubject(QStringLiteral("[Encrypted] Email Sent by KyPost")));
+    QVERIFY(isOuterPlaceholderSubject(QStringLiteral("[Encrypted] Email sent by Krotri Mail")));
+    QCOMPARE(kOuterPlaceholderSubject, QStringLiteral("[Encrypted] Email sent by Krotri Mail"));
+    QVERIFY(!isOuterPlaceholderSubject(QStringLiteral("[Encrypted] Email sent by KyPost")));
+    QVERIFY(!isOuterPlaceholderSubject(QStringLiteral("Redundancies confirmed")));
+    QVERIFY(!isOuterPlaceholderSubject(QString()));
 }
 
 // A Subject is typed by the user and relayed verbatim, so a newline in it

@@ -56,7 +56,7 @@ void PgpEnrollmentController::start()
     cancel();
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
     if (!pairing.has_value() || pairing->deviceSecret.isEmpty()) {
-        finishWithFailure(i18n("Pair and unlock KyPost before enrolling this device."));
+        finishWithFailure(i18n("Pair and unlock %1 before enrolling this device.", QStringLiteral(KY_BRAND_NAME)));
         return;
     }
     if (!m_crypto.generate()) {
@@ -158,7 +158,7 @@ void PgpEnrollmentController::poll()
             // the delivered snapshot, which must name the identity bootstrap reported.
             const int version = result.version;
             if (version == 2 || version == 3) {
-                finishWithFailure(i18n("The server sent a retired legacy enrollment format, which KyPost no longer accepts. Update the KyPost server, then enroll this device again."));
+                finishWithFailure(i18n("The server sent a retired legacy enrollment format, which %1 no longer accepts. Update the mail server, then enroll this device again.", QStringLiteral(KY_BRAND_NAME)));
                 return;
             }
             const bool ring = version == 5 || (version == 6 && result.keyring.has_value());
@@ -209,7 +209,7 @@ void PgpEnrollmentController::poll()
                             qWarning("PgpEnrollmentController: could not record the enrolled key generation");
                         setState(Enrolled, importResult.enrollmentStateReported
                             ? i18n("This device can now read encrypted mail with your OpenPGP keys.")
-                            : i18n("The key was imported, but KyPost could not update the device status on the server."));
+                            : i18n("The key was imported, but %1 could not update the device status on the server.", QStringLiteral(KY_BRAND_NAME)));
                         emit enrolled();
                     } else {
                         switch (importResult.imported) {
@@ -217,7 +217,7 @@ void PgpEnrollmentController::poll()
                             finishWithFailure(i18n("GnuPG is not available on this computer."));
                             break;
                         case PgpKeyringImportStatus::UnsupportedRevocationCertificate:
-                            finishWithFailure(i18n("Your keyring includes an unpublished revocation certificate, which KyPost cannot import. Nothing was imported."));
+                            finishWithFailure(i18n("Your keyring includes an unpublished revocation certificate, which %1 cannot import. Nothing was imported.", QStringLiteral(KY_BRAND_NAME)));
                             break;
                         case PgpKeyringImportStatus::ImportFailed:
                         case PgpKeyringImportStatus::Cancelled:

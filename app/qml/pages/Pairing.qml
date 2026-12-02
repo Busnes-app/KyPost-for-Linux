@@ -263,7 +263,8 @@ Item {
             Text {
                 Layout.fillWidth: true
                 objectName: "approvalInstructions"
-                text: i18n("Approve this device on the KyPost web page that showed the code. Check the code matches.")
+                textFormat: Text.PlainText
+                text: i18n("Approve this device on the %1 web page that showed the code. Check the code matches.", brandName)
                 color: Theme.ink
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fontSender

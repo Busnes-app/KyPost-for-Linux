@@ -164,9 +164,9 @@ void ScheduledController::applyList(const ScheduledListResult& result)
     m_items.clear();
     for (const ScheduledSend& send : result.items) {
         // An encrypted message's real subject is inside the ciphertext.
-        const QString subject = send.subject == kOuterPlaceholderSubject ? i18n("Encrypted message")
-            : send.subject.isEmpty()                                   ? i18n("(no subject)")
-                                                                       : send.subject;
+        const QString subject = isOuterPlaceholderSubject(send.subject) ? i18n("Encrypted message")
+            : send.subject.isEmpty()                                    ? i18n("(no subject)")
+                                                                        : send.subject;
         m_items.append(QVariantMap{
             { QStringLiteral("id"), send.id },
             { QStringLiteral("subject"), subject },

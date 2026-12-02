@@ -28,6 +28,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 
 ### Changes
 
+- The app is now called **Krotri Mail**: window title, header, startup window, tray, desktop entry, AppStream listing (developer: busnes.app LLC), notification titles and settings, the UnifiedPush name, the Flatpak channel page and every message that named the app. Invitation answers name Krotri Calendar. Names come from the ky-ui brand config vendored in `packaging/brand/`. New encrypted mail carries the outer subject "[Encrypted] Email sent by Krotri Mail"; the old "[Encrypted] Email Sent by KyPost" is still recognised.
 - Wait for both Flatpak builds and every native test suite before a pull request can merge.
 - Contributing policy: a security-sensitive *Generated* or *Agentic* change may now also be accepted under the owner-delegated merge policy, when required CI and the merge-queue run pass, the security review is cleared, the Reviewer Guide reports no major issues, and the PR states its trust boundary (`CONTRIBUTING.md`). No code or behaviour change.
 - Flatpak release signing keys now default to a bounded 2-year expiry (`KEY_EXPIRE=2y` in `packaging/flatpak/gen-signing-key.sh`), the publish workflow checks signing-key expiration and supports zero-downtime OSTree dual-key rollover (`FLATPAK_GPG_*_NEXT` + `--gpg-import`), and `docs/DISTRIBUTION.md` documents the rollover runbook.
@@ -39,6 +40,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 
 ### Upgrade impact
 
+- Only names changed. The app ID `com.kysecurity.mail`, the `kypost` command, D-Bus name, `kypost://` links, Flatpak remote, notification settings file, data and settings paths and keyring entries are unchanged, so settings, pairing and stored mail carry over. Window titles of pop-out windows now end in the app name.
 - A device enrolled with the previous build is recorded as v4-only on the server until it enrolls again; the server keeps a user on v4 while any device is v4-only.
 - Source builds now require Go 1.27+ and CGO. Preserve both the GnuPG keyring and the OS Secret Service entries; modern keys are not stored in the mail database. No account keys are converted automatically. V6 generation/sending remains a later phase.
 - Rebuild or install the updated Flatpak. No data, account, key or configuration migration is required. Older servers never send this answer, so nothing changes against them.

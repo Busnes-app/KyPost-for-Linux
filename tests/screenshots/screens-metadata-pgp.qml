@@ -18,7 +18,7 @@ QtObject {
             subject: "Older protected message", body: state === 4 ? "Readable signed fallback." : "",
             bodyMode: "plain", searchOnly: true, pgpState: 0, canDecryptHere: false,
             pgpBannerTitle: "", pgpBannerBody: "", bodyPending: false,
-            bodyNotice: state === 4 ? "" : "KyPost cannot show this message's text here. It may be encrypted; open it in webmail."})
+            bodyNotice: state === 4 ? "" : "Krotri Mail cannot show this message's text here. It may be encrypted; open it in webmail."})
         root.selectEmail(id, "INBOX")
         Qt.callLater(function () {
             if (MailApp.pgpLookups === 0) return

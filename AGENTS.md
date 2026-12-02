@@ -24,7 +24,7 @@ Terse repository layout map (see `docs/ARCHITECTURE.md` for component boundaries
 core/       — libkypostcore: models/net/db/stores/domain/theme/version, QtCore+Network+Sql only
 app/        — main.cpp, push/ (KUnifiedPush glue, Qt6-only), platform/ (SecureStore backends), qml/ (AppShell root, pages, components, icons/)
 tests/      — QtTest, stubbed HttpClient; ctest-driven. tests/qml/ is the QML suite (QmlTests); tests/guards.tsv is the security-guard manifest (§5a)
-packaging/  — flatpak/ (manifest, desktop file, metainfo, notifyrc, icons), dbus/ (session D-Bus activation .service), click/ (empty .gitkeep placeholder — the Ubuntu Touch app does not exist yet, there is no Clickable manifest)
+packaging/  — brand/ (ky-ui brand config, read by CMake into KY_BRAND_*), flatpak/ (manifest, desktop/metainfo/notifyrc templates, icons), dbus/ (session D-Bus activation .service), click/ (empty .gitkeep placeholder — the Ubuntu Touch app does not exist yet, there is no Clickable manifest)
 fuzz/       — libFuzzer targets (-DKYPOST_FUZZ=ON, clang only) and their seed corpora; CI's `fuzz` job runs them on every non-draft PR
 po/         — gettext catalogs
 scripts/    — build-sqlcipher.sh, verify-guards.sh, verify-version.sh, release-notes.py, verify-pgp-against-relay.sh
@@ -1471,7 +1471,7 @@ worse than no comment: the next reader stops looking.
   set) in `app/qml/icons/` through MaterialIcon/IconButton, never theme icon
   names and never a filled glyph.
 - **The suite shell rules win over Android where they differ (council round
-  1, 2026-11-01).** AppHeader is the logo and an ink "KyPost" wordmark with
+  1, 2026-11-01).** AppHeader is the logo and an ink text wordmark (`brandName`) with
   nothing under it; the page name is a separate sentence-case title
   (`headerPlace`). NavBar sits on `Theme.bg` with a hairline, outline
   `nav-*.svg` icons and an accent-soft pill on the current item. Labels are
@@ -1485,6 +1485,19 @@ worse than no comment: the next reader stops looking.
   mailbox in `tests/screenshots/`, mobile 412x732 and desktop 1920x1080,
   Busnes Light and Dark) and look at `build-shots/compare.html` beside the
   Android shots before calling it done.
+
+## Product name
+
+The app shows as **Krotri Mail** (owner, 2 Dec 2026). Display names come only
+from `packaging/brand/` (vendored ky-ui `brand.json` + `brand-build.json`; refresh
+steps in `brand.cmake`): CMake turns them into `KY_BRAND_*` compile definitions,
+configures the `.in` desktop entry, metainfo, notifyrc and Flatpak page, and QML
+reads `brandName` (`app/Brand.h`). Never write a product name in a string: use a
+`%N` with `KY_BRAND_NAME`/`brandName`. Identifiers stay Ky (`com.kysecurity.mail`,
+`kypost`, `kypost://`, `KyPost.notifyrc`, `setApplicationName("mail")`, PRODID);
+ctest `BrandIdentity` pins them. New encrypted mail uses the brand's outer subject;
+recognise the placeholder with `isOuterPlaceholderSubject()`, which also accepts
+the legacy "[Encrypted] Email Sent by KyPost".
 
 ## Product icon
 

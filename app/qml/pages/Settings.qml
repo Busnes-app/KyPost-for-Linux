@@ -863,16 +863,16 @@ Item {
                     Explain {
                         // Unpaired: any pairing made now registers keys.
                         text: !Pairing.isPaired || Pairing.pushEncrypted
-                            ? i18n("KyPost receives notifications through your system's UnifiedPush "
-                                   + "distributor. Your KyPost server encrypts them to this device, so the "
+                            ? i18n("%1 receives notifications through your system's UnifiedPush "
+                                   + "distributor. Your mail server encrypts them to this device, so the "
                                    + "push server that distributor uses sees only that one arrived. With "
-                                   + "no distributor installed, KyPost instead checks the relay directly "
-                                   + "every 90 seconds.")
-                            : i18n("KyPost receives notifications through your system's UnifiedPush "
+                                   + "no distributor installed, %1 instead checks the relay directly "
+                                   + "every 90 seconds.", brandName)
+                            : i18n("%1 receives notifications through your system's UnifiedPush "
                                    + "distributor. This pairing predates push encryption, so sender names "
                                    + "and subject lines pass through that distributor's push server. Pair "
                                    + "this device again to encrypt them. With no distributor installed, "
-                                   + "KyPost instead checks the relay directly every 90 seconds.")
+                                   + "%1 instead checks the relay directly every 90 seconds.", brandName)
                     }
                 }
             }
@@ -932,7 +932,7 @@ Item {
 
                 Panel {
                     GhostButton {
-                        text: i18n("Support KyPost")
+                        text: i18n("Support %1", brandName)
                         onClicked: Qt.openUrlExternally("https://buymeacoffee.com/yoshiofthewire")
                     }
 
@@ -964,7 +964,7 @@ Item {
                     }
 
                     Explain {
-                        text: i18n("A PIN is required every time KyPost starts, and whenever the window is hidden or minimised. After 10 failed attempts all local data is erased.")
+                        text: i18n("A PIN is required every time %1 starts, and whenever the window is hidden or minimised. After 10 failed attempts all local data is erased.", brandName)
                     }
 
                     // Says plainly what the PIN does not do.
@@ -1000,16 +1000,16 @@ Item {
                         onToggled: securityPrompt.begin(
                             AppLock.hostileLocationEnabled ? "hlpOff" : "hlpOn",
                             AppLock.hostileLocationEnabled
-                                ? i18n("Enter your PIN to turn this off. KyPost will restart.")
-                                : i18n("Enter your PIN. KyPost will erase its local data and restart."))
+                                ? i18n("Enter your PIN to turn this off. %1 will restart.", brandName)
+                                : i18n("Enter your PIN. %1 will erase its local data and restart.", brandName))
                     }
 
                     Explain {
-                        text: i18n("Mail, contacts and folders are held in memory only and are gone when KyPost closes. Turning this on erases what is already stored and restarts the app. Attachments open in a temporary location instead of being saved to Downloads.")
+                        text: i18n("Mail, contacts and folders are held in memory only and are gone when %1 closes. Turning this on erases what is already stored and restarts the app. Attachments open in a temporary location instead of being saved to Downloads.", brandName)
                     }
                 }
 
-                SectionLabel { text: i18n("Lock when KyPost is not in front") }
+                SectionLabel { text: i18n("Lock when %1 is not in front", brandName) }
 
                 Panel {
                     ColumnLayout {
@@ -1046,9 +1046,9 @@ Item {
                                         securityPrompt.begin(
                                             "backgroundGrace",
                                             modelData === 0
-                                                ? i18n("Enter your PIN to lock KyPost as soon as it leaves the front.")
-                                                : i18n("Enter your PIN. KyPost will stay unlocked for this long after "
-                                                       + "it leaves the front."))
+                                                ? i18n("Enter your PIN to lock %1 as soon as it leaves the front.", brandName)
+                                                : i18n("Enter your PIN. %1 will stay unlocked for this long after "
+                                                       + "it leaves the front.", brandName))
                                     }
                                 }
                             }
@@ -1057,8 +1057,8 @@ Item {
 
                     Explain {
                         text: AppLock.backgroundGraceSeconds === 0
-                            ? i18n("KyPost locks the moment its window is minimised, hidden or sent to the background.")
-                            : i18n("KyPost stays unlocked for this long after its window goes away, so switching to another app briefly does not mean typing your PIN again. Anyone who reaches this computer within that time can read your mail. Lock now, from the menu, always locks straight away.")
+                            ? i18n("%1 locks the moment its window is minimised, hidden or sent to the background.", brandName)
+                            : i18n("%1 stays unlocked for this long after its window goes away, so switching to another app briefly does not mean typing your PIN again. Anyone who reaches this computer within that time can read your mail. Lock now, from the menu, always locks straight away.", brandName)
                     }
                 }
 
@@ -1098,8 +1098,8 @@ Item {
                                         securityPrompt.begin(
                                             "eraseAfter",
                                             modelData === 0
-                                                ? i18n("Enter your PIN to stop KyPost erasing this device after "
-                                                       + "repeated failed attempts.")
+                                                ? i18n("Enter your PIN to stop %1 erasing this device after "
+                                                       + "repeated failed attempts.", brandName)
                                                 : i18np("Enter your PIN to erase this device after %1 failed attempt.",
                                                         "Enter your PIN to erase this device after %1 failed attempts.",
                                                         modelData))
@@ -1115,7 +1115,7 @@ Item {
                     // informed choice and a surprise.
                     Explain {
                         text: AppLock.wipeAfterAttempts === 0
-                            ? i18n("KyPost will not erase itself, however many attempts fail. Repeated failures are still slowed down and eventually refused until you restart the app. Anyone who takes this computer can keep guessing.")
+                            ? i18n("%1 will not erase itself, however many attempts fail. Repeated failures are still slowed down and eventually refused until you restart the app. Anyone who takes this computer can keep guessing.", brandName)
                             : i18n("Cached mail, contacts and this device's pairing are erased after this many consecutive failed attempts. Your mail on the server is not affected.")
                     }
                 }
@@ -1124,7 +1124,7 @@ Item {
 
                 Panel {
                     Explain {
-                        text: i18n("Enroll this computer from webmail. KyPost creates a temporary device key, webmail seals your OpenPGP private key to it, and the imported key remains under GnuPG's control.")
+                        text: i18n("Enroll this computer from webmail. %1 creates a temporary device key, webmail seals your OpenPGP private key to it, and the imported key remains under GnuPG's control.", brandName)
                     }
 
                     Rectangle {

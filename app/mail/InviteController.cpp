@@ -367,18 +367,18 @@ void InviteController::answered(const QString& key, const CalendarRsvpResult& re
     using Outcome = CalendarRsvpResult::Outcome;
     if (result.outcome == Outcome::Answered) {
         m_phases.insert(key, Phase::Sent);
-        m_messages.insert(key, i18n("Answered through KyCalendar."));
+        m_messages.insert(key, i18n("Answered through %1.", QStringLiteral(KY_BRAND_CALENDAR_NAME)));
         remember(event, answer);
     } else {
         // Shown, never mailed: the user may try again.
         m_phases.remove(key);
         if (result.outcome == Outcome::Unconfirmed)
-            m_messages.insert(key, i18n("KyCalendar did not confirm the answer; try again."));
+            m_messages.insert(key, i18n("%1 did not confirm the answer; try again.", QStringLiteral(KY_BRAND_CALENDAR_NAME)));
         else if (result.outcome == Outcome::Conflict) {
             m_conflicts.insert(key);
             m_messages.insert(key, i18n("The event changed since this invitation. Reload it and answer again."));
         } else
-            m_messages.insert(key, result.detail.isEmpty() ? i18n("KyCalendar could not be reached; try again.")
+            m_messages.insert(key, result.detail.isEmpty() ? i18n("%1 could not be reached; try again.", QStringLiteral(KY_BRAND_CALENDAR_NAME))
                                                            : result.detail);
     }
     emit changed();
@@ -432,8 +432,8 @@ void InviteController::askByMail(int token, const QString& key, RsvpAnswer answe
             const QString sendAs =
                 attendee.compare(bootstrap.primaryAddress, Qt::CaseInsensitive) == 0 ? QString() : attendee;
             // NATIVE-RSVP.md "Mail fallback": why it is mail, then where it goes.
-            const QString why = noEvent ? i18n("KyCalendar has no event for this invitation")
-                                        : i18n("KyCalendar is not in use for this mailbox");
+            const QString why = noEvent ? i18n("%1 has no event for this invitation", QStringLiteral(KY_BRAND_CALENDAR_NAME))
+                                        : i18n("%1 is not in use for this mailbox", QStringLiteral(KY_BRAND_CALENDAR_NAME));
             QString text = i18nc("%1 is why the answer goes by mail", "%1, so your answer goes to %2 as an "
                                  "unencrypted, unsigned email.", why, asked->event.organizer)
                 + QStringLiteral("\n\n")

@@ -145,7 +145,7 @@ void PgpSendClientTest::theRealSubjectIsNeverSent()
     sendAgainst(fake, builtPlan());
 
     QCOMPARE(fake.receivedJsonBody().value(QStringLiteral("subject")).toString(),
-             QStringLiteral("[Encrypted] Email Sent by KyPost"));
+             QStringLiteral("[Encrypted] Email sent by Krotri Mail"));
 }
 
 void PgpSendClientTest::anEncryptedSentCopyIsClaimedAsSuch()

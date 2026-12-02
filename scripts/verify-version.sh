@@ -26,7 +26,7 @@ cd "$(dirname "$0")/.."
 cmake_version=$(sed -n 's/^project(KyPost VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt)
 [ -n "$cmake_version" ] || { echo "no project(KyPost VERSION ...) in CMakeLists.txt" >&2; exit 1; }
 
-metainfo=packaging/flatpak/com.kysecurity.mail.metainfo.xml
+metainfo=packaging/flatpak/com.kysecurity.mail.metainfo.xml.in
 # Newest first: AppStream requires <releases> in descending version order, so
 # the top entry is the one being released.
 release_version=$(sed -n 's/.*<release version="\([^"]*\)".*/\1/p' "$metainfo" | head -1)

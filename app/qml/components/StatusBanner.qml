@@ -55,11 +55,11 @@ Item {
             // decision itself still belongs in a dialog that names
             // both fingerprints -- see CertificateChangeDialog.qml.
             active: Pairing.certificateMismatch,
-            message: i18n("KyPost stopped trusting this server: a different authority is "
+            message: i18n("%1 stopped trusting this server: a different authority is "
                            + "vouching for its certificate than when this device was "
                            + "paired, so no requests are being sent. Review the change "
                            + "before deciding — if you did not expect it, do not "
-                           + "reconnect until you know why."),
+                           + "reconnect until you know why.", brandName),
             actionLabel: i18n("Review certificate change…")
         },
         {
@@ -74,9 +74,9 @@ Item {
             message: i18n("This device's pairing token is no longer accepted by the server, "
                            + "so new-mail notifications have stopped. Cached mail is "
                            + "unaffected and stays readable. To restore notifications you "
-                           + "need a new pairing link: sign in to KyPost on the web, open "
+                           + "need a new pairing link: sign in to %1 on the web, open "
                            + "the pairing screen there, then pair this device again in "
-                           + "Settings."),
+                           + "Settings.", brandName),
             actionLabel: ""
         },
         {
@@ -93,11 +93,11 @@ Item {
             // Saying so plainly beats a button that fails again.
             actionLabel: "",
             active: AppLock.wipeIncomplete,
-            message: i18n("KyPost tried to erase this device's data and could not finish. "
+            message: i18n("%1 tried to erase this device's data and could not finish. "
                            + "Some cached mail, contacts or sign-in credentials may still be "
                            + "stored here even though they were reported as erased. Check "
                            + "that your system keyring is running and that this device has "
-                           + "free disk space, then restart KyPost to try again.")
+                           + "free disk space, then restart %1 to try again.", brandName)
         },
         {
             // Nothing this session caches is being written to this device at
@@ -107,11 +107,11 @@ Item {
             // the next restart.
             actionLabel: "",
             active: AppLock.databaseMemoryOnly,
-            message: i18n("KyPost cannot reach a keyring, so it has nowhere to store the key that "
+            message: i18n("%1 cannot reach a keyring, so it has nowhere to store the key that "
                            + "encrypts your mail on this computer. Nothing is being saved to this "
-                           + "device: your mail is loaded fresh each time and disappears when KyPost "
+                           + "device: your mail is loaded fresh each time and disappears when %1 "
                            + "closes. Start a keyring service (gnome-keyring or kwallet) and restart "
-                           + "KyPost to keep an encrypted copy here.")
+                           + "%1 to keep an encrypted copy here.", brandName)
         },
         {
             // Memory-only like the row above, but the fix is a chmod rather
@@ -119,10 +119,10 @@ Item {
             // borrowing one that would send the user to the wrong place.
             actionLabel: "",
             active: AppLock.dataDirectoryUnprotected,
-            message: i18n("The folder KyPost keeps your mail and contacts in can be read by other "
-                           + "accounts on this computer, and KyPost could not lock it down. Nothing "
+            message: i18n("The folder %1 keeps your mail and contacts in can be read by other "
+                           + "accounts on this computer, and %1 could not lock it down. Nothing "
                            + "is being saved to this device this session. Make that folder private "
-                           + "to you (chmod 700) and restart KyPost to keep a copy here.")
+                           + "to you (chmod 700) and restart %1 to keep a copy here.", brandName)
         },
         {
             // The database is on disk and readable by anyone with access to
@@ -130,16 +130,16 @@ Item {
             // interchangeable with it.
             actionLabel: "",
             active: AppLock.databaseUnencrypted,
-            message: i18n("The mail and contacts KyPost has stored on this computer are not "
-                           + "encrypted: anyone who can read your files can read them. KyPost will "
-                           + "try again to encrypt them the next time it starts.")
+            message: i18n("The mail and contacts %1 has stored on this computer are not "
+                           + "encrypted: anyone who can read your files can read them. %1 will "
+                           + "try again to encrypt them the next time it starts.", brandName)
         },
         {
             actionLabel: "",
             active: AppLock.credentialsUnavailable,
-            message: i18n("KyPost could not decrypt this device's stored credentials, so "
+            message: i18n("%1 could not decrypt this device's stored credentials, so "
                            + "the server will reject its requests. Check that your system "
-                           + "keyring is unlocked, then lock and unlock KyPost again.")
+                           + "keyring is unlocked, then lock and unlock %1 again.", brandName)
         }
     ]
 

@@ -435,7 +435,7 @@ bool PairingController::pairFromDeepLink(const QUrl& url)
     // confirm.
     if (m_appLocked) {
         m_pendingPair.reset();
-        setPairingState(State::Failed, i18n("Unlock KyPost first, then open the pairing link again."));
+        setPairingState(State::Failed, i18n("Unlock %1 first, then open the pairing link again.", QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
 
@@ -486,7 +486,7 @@ bool PairingController::confirmPendingPair()
     // engaging while a confirm dialog is already open and visible, which is
     // exactly the case the Popup-over-lock-overlay stacking would expose.
     if (m_appLocked) {
-        setPairingState(State::Failed, i18n("Unlock KyPost first, then open the pairing link again."));
+        setPairingState(State::Failed, i18n("Unlock %1 first, then open the pairing link again.", QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
 
@@ -954,9 +954,9 @@ void PairingController::reconnectToServer()
     if (previous.status == PairingStore::LoadStatus::Unreadable) {
         NativeRegistrationResult out;
         out.outcome = RegistrationOutcome::Failure;
-        out.detail = i18n("Could not read this system's secret store, so KyPost cannot tell whether "
+        out.detail = i18n("Could not read this system's secret store, so %1 cannot tell whether "
                            "pairing would replace an existing account. Check that a keyring service "
-                           "(gnome-keyring or kwallet) is running and unlocked, then pair again.");
+                           "(gnome-keyring or kwallet) is running and unlocked, then pair again.", QStringLiteral(KY_BRAND_NAME));
         applyRegistrationResult(out);
         return;
     }
@@ -1043,9 +1043,9 @@ void PairingController::pairFromParsedParams(PairingParams params)
     if (previous.status == PairingStore::LoadStatus::Unreadable) {
         NativeRegistrationResult out;
         out.outcome = RegistrationOutcome::Failure;
-        out.detail = i18n("Could not read this system's secret store, so KyPost cannot tell whether "
+        out.detail = i18n("Could not read this system's secret store, so %1 cannot tell whether "
                            "pairing would replace an existing account. Check that a keyring service "
-                           "(gnome-keyring or kwallet) is running and unlocked, then pair again.");
+                           "(gnome-keyring or kwallet) is running and unlocked, then pair again.", QStringLiteral(KY_BRAND_NAME));
         applyRegistrationResult(out);
         return;
     }
@@ -1125,7 +1125,7 @@ void PairingController::applyRegistrationResult(const NativeRegistrationResult& 
         setPairingState(State::Failed, i18n("The server is not configured for pairing yet."));
         return;
     case RegistrationOutcome::CredentialsLocked:
-        setPairingState(State::Failed, i18n("Unlock KyPost first, then try again."));
+        setPairingState(State::Failed, i18n("Unlock %1 first, then try again.", QStringLiteral(KY_BRAND_NAME)));
         return;
     // The wording for both of these lives here rather than in core/, which
     // owns the error VALUE and never the sentence (AGENTS.md 6c).
