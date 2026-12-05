@@ -1,7 +1,7 @@
 # The product's display names, read from the brand config vendored from ky-ui.
 #
-# brand.json and brand-build.json are byte-for-byte copies of ky-ui 86e6249
-# (src/brand.json and its generator output). Refresh both together:
+# brand.json and brand-build.json are copies of ky-ui 86e6249 (src/brand.json
+# and its generator output), with strings.operatorLine from ky-ui 0.19.1. Refresh both together:
 #   cp <ky-ui>/src/brand.json packaging/brand/brand.json
 #   node <ky-ui>/scripts/brand.mjs packaging/brand/brand.json > packaging/brand/brand-build.json
 #

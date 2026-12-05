@@ -28,6 +28,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 
 ### Changes
 
+- The Krotri brand data now carries the operator line "Krotri, built on Ky Technologies." (ky-ui 0.19.1; Krotri is a registered d/b/a). The app does not display this line, so nothing on screen changes.
 - The app is now called **Krotri Mail**: window title, header, startup window, tray, desktop entry, AppStream listing (developer: busnes.app LLC), notification titles and settings, the UnifiedPush name, the Flatpak channel page and every message that named the app. Invitation answers name Krotri Calendar. Names come from the ky-ui brand config vendored in `packaging/brand/`. New encrypted mail carries the outer subject "[Encrypted] Email sent by Krotri Mail"; the old "[Encrypted] Email Sent by KyPost" is still recognised.
 - Wait for both Flatpak builds and every native test suite before a pull request can merge.
 - Contributing policy: a security-sensitive *Generated* or *Agentic* change may now also be accepted under the owner-delegated merge policy, when required CI and the merge-queue run pass, the security review is cleared, the Reviewer Guide reports no major issues, and the PR states its trust boundary (`CONTRIBUTING.md`). No code or behaviour change.
