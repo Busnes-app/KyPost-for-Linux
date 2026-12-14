@@ -27,6 +27,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- Documentation only: split the detailed agent guidance into indexed `docs/agents/` topics and add a root `CLAUDE.md` import.
 
 - The Krotri brand data now carries the operator line "Krotri, built on Ky Technologies." (ky-ui 0.19.1; Krotri is a registered d/b/a). The app does not display this line, so nothing on screen changes.
 - The app is now called **Krotri Mail**: window title, header, startup window, tray, desktop entry, AppStream listing (developer: busnes.app LLC), notification titles and settings, the UnifiedPush name, the Flatpak channel page and every message that named the app. Invitation answers name Krotri Calendar. Names come from the ky-ui brand config vendored in `packaging/brand/`. New encrypted mail carries the outer subject "[Encrypted] Email sent by Krotri Mail"; the old "[Encrypted] Email Sent by KyPost" is still recognised.
@@ -40,6 +41,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 - When the KyPost server holds an account's mail until email encryption setup is finished on the web (KyPost-Server #666), the mail section shows "Finish encryption setup" with "Open KyPost on the web" and "Check again" instead of a refresh error. Mail sync pauses rather than retrying, and resumes after a successful check or when the app returns to the foreground. The pairing, keys, cached mail and drafts are kept.
 
 ### Upgrade impact
+- None. This changes agent documentation only; product behavior is unchanged.
 
 - Only names changed. The app ID `com.kysecurity.mail`, the `kypost` command, D-Bus name, `kypost://` links, Flatpak remote, notification settings file, data and settings paths and keyring entries are unchanged, so settings, pairing and stored mail carry over. Window titles of pop-out windows now end in the app name.
 - A device enrolled with the previous build is recorded as v4-only on the server until it enrolls again; the server keeps a user on v4 while any device is v4-only.
