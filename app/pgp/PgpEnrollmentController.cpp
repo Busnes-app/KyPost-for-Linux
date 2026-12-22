@@ -6,6 +6,7 @@
 #include "net/NetworkExecutor.h"
 #include "net/PgpBootstrapClient.h"
 #include "net/PgpDeviceEnrollmentClient.h"
+#include "pgp/GoPgpBackend.h"
 #include "pgp/OpenPgpKeyImporter.h"
 
 #include <KLocalizedString>
@@ -33,7 +34,7 @@ bool importSucceeded(PgpKeyringImportStatus status)
 
 QString keyRemovalFailed()
 {
-    return i18n("The mail key could not be removed from GnuPG. The pairing itself is gone.");
+    return i18n("The mail key could not be removed from this computer. The pairing itself is gone.");
 }
 }
 
@@ -190,7 +191,9 @@ void PgpEnrollmentController::poll()
             m_executor.run(
                 this,
                 [key = std::move(privateKey), version, ring, expected, cancelled = m_importCancelled,
-                 url = m_serverBaseUrl, auth = m_auth](HttpClient& http) mutable {
+                 url = m_serverBaseUrl, auth = m_auth,
+                 account = goPgpAccount(m_subscriberId, m_serverBaseText)](HttpClient& http) mutable {
+                    const GoPgpAccountScope scope(account);
                     ImportResult importResult;
                     importResult.imported = importDeviceDelivery(version, key, expected, {},
                                                                  [cancelled] { return !cancelled->load(); }, &importResult.added);
@@ -287,9 +290,19 @@ void PgpEnrollmentController::pairingMayHaveChanged()
     if (m_state != Idle && !m_pairingStore.stillCurrent(m_identity))
         cancel();
     // Whatever is paired now may use the key a failed removal left behind.
-    if (!m_settingsStore.pgpKeysAwaitingRemoval().isEmpty() && m_pairingStore.load().has_value()) {
-        m_settingsStore.setPgpKeysAwaitRemoval(false);
+    const std::optional<DevicePairing> pairing = m_pairingStore.load();
+    if (!pairing.has_value())
+        return;
+    if (m_settingsStore.pgpKeyRemovalRequest()) {
+        m_settingsStore.forgetAddedPgpKeys();
         setKeyRemovalStatus({});
+    }
+    if (m_removeOnceReplaced && *m_removeOnceReplaced != std::pair(pairing->subscriberId, pairing->serverBaseUrl)) {
+        const auto [subscriberId, server] = *std::exchange(m_removeOnceReplaced, std::nullopt);
+        const auto keys = m_settingsStore.addedPgpKeys(subscriberId, server);
+        // Dropped first: whatever the new account enrolls is recorded in its place.
+        m_settingsStore.forgetAddedPgpKeys();
+        removeKeys({subscriberId, server, keys}, /*replaced=*/true);
     }
 }
 
@@ -301,24 +314,38 @@ void PgpEnrollmentController::setKeyRemovalStatus(const QString& status)
 
 bool PgpEnrollmentController::canRetryKeyRemoval() const
 {
-    return !m_removingKey && !m_settingsStore.pgpKeysAwaitingRemoval().isEmpty();
+    return !m_removingKey && m_settingsStore.pgpKeyRemovalRequest().has_value();
 }
 
-bool PgpEnrollmentController::canRemoveAccountKey() const
+bool PgpEnrollmentController::canRemoveAccountKey()
 {
+    m_askedAbout.reset();
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
-    return pairing.has_value()
-        && !m_settingsStore.addedPgpKeys(pairing->subscriberId, pairing->serverBaseUrl).isEmpty();
+    if (!pairing.has_value())
+        return false;
+    const QString account = goPgpAccount(pairing->subscriberId, pairing->serverBaseUrl);
+    if (m_settingsStore.addedPgpKeys(pairing->subscriberId, pairing->serverBaseUrl).isEmpty()
+        && !goPgpAccountHasPrivateKey(account).value_or(false))
+        return false;
+    m_askedAbout = {pairing->subscriberId, pairing->serverBaseUrl};
+    return true;
 }
 
 void PgpEnrollmentController::unpaired(bool removeKey)
 {
-    if (!removeKey) {
+    m_removeOnceReplaced.reset();
+    const auto asked = std::exchange(m_askedAbout, std::nullopt);
+    if (!removeKey || !asked) {
         m_settingsStore.forgetAddedPgpKeys();
         return;
     }
-    m_settingsStore.setPgpKeysAwaitRemoval(true);
+    m_settingsStore.requestPgpKeyRemoval(asked->first, asked->second);
     retryKeyRemoval();
+}
+
+void PgpEnrollmentController::replacing(bool removeKey)
+{
+    m_removeOnceReplaced = removeKey ? m_askedAbout : std::nullopt;
 }
 
 void PgpEnrollmentController::retryKeyRemoval()
@@ -326,15 +353,26 @@ void PgpEnrollmentController::retryKeyRemoval()
     // The pairing check repeats pairingMayHaveChanged()'s: never delete a key in use.
     if (!canRetryKeyRemoval() || m_pairingStore.load().has_value())
         return;
+    removeKeys(*m_settingsStore.pgpKeyRemovalRequest(), /*replaced=*/false);
+}
+
+void PgpEnrollmentController::removeKeys(const SettingsStore::PgpKeyRemovalRequest& request, bool replaced)
+{
     m_removingKey = true;
-    setKeyRemovalStatus(i18n("Removing the mail key from GnuPG…"));
+    setKeyRemovalStatus(i18n("Removing the mail key from this computer…"));
     m_executor.run(
-        this, [keys = m_settingsStore.pgpKeysAwaitingRemoval()](HttpClient&) { return removeAddedKeys(keys); },
-        [this](PgpKeyRemoval removal) {
+        this,
+        [keys = request.keys, account = goPgpAccount(request.subscriberId, request.serverBaseUrl)](HttpClient&) {
+            const PgpKeyRemoval fromGnupg = removeAddedKeys(keys);
+            return removeGoPgpAccountKeys(account) ? fromGnupg : PgpKeyRemoval::Failed;
+        },
+        [this, replaced](PgpKeyRemoval removal) {
             m_removingKey = false;
-            if (removal != PgpKeyRemoval::Failed)
+            if (removal != PgpKeyRemoval::Failed && !replaced)
                 m_settingsStore.forgetAddedPgpKeys();
-            setKeyRemovalStatus(removal == PgpKeyRemoval::Failed ? keyRemovalFailed()
+            setKeyRemovalStatus(removal == PgpKeyRemoval::Failed
+                ? (replaced ? i18n("The previous account's mail key could not be removed, so it stays on this computer.")
+                            : keyRemovalFailed())
                 : removal == PgpKeyRemoval::Kept
                 ? i18n("The mail key was changed after %1 added it, so it stays in GnuPG as your own key.", QStringLiteral(KY_BRAND_NAME))
                 : i18n("The mail key was removed from this computer."));

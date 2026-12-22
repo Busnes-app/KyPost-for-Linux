@@ -2026,11 +2026,15 @@ void PairingControllerTest::aLinkThatRepinsThisAccountSaysSo()
     // A pinless link warns the same way (round-3 objection: it re-pinned silently).
     QVERIFY(f.controller->pairFromDeepLink(QUrl(f.linkFor(QStringLiteral("sub-same")))));
     QVERIFY(f.controller->pendingPairRepins());
+    QVERIFY(!f.controller->pendingPairReplacesAccount());
     f.controller->cancelPendingPair();
 
     // Another account is a replacement, not a re-pin.
     QVERIFY(f.controller->pairFromDeepLink(QUrl(f.linkFor(QStringLiteral("sub-other")) + QStringLiteral("&pin=sha256/") + pin)));
     QVERIFY(!f.controller->pendingPairRepins());
+    QVERIFY(f.controller->pendingPairReplacesAccount());
+    f.controller->cancelPendingPair();
+    QVERIFY(!f.controller->pendingPairReplacesAccount());
 }
 
 // The other half of F29: a same-account link to a server still presenting the

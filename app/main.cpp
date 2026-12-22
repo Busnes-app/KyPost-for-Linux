@@ -832,6 +832,17 @@ int main(int argc, char* argv[])
                    "data the user believes was erased is still on this device");
     }
 
+    // Mail keys stored before they were filed per account go to the one paired
+    // now, before anything reads them. Skipped while the secret store is down,
+    // which would cost a timeout; the next start does it.
+    if (secureStoreWritable) {
+        const PairingStore::LoadResult now = pairingStore.loadChecked();
+        if (now.status == PairingStore::LoadStatus::Unreadable
+            || !fileUnfiledGoPgpKeys(now.pairing ? goPgpAccount(now.pairing->subscriberId, now.pairing->serverBaseUrl)
+                                                 : QString()))
+            qWarning("main: could not file the stored mail keys under their account");
+    }
+
     // This is the ONLY wipeEverything() caller that does not relaunch: the
     // other two hand the user a fresh process. So the profile LocalDataWipe
     // opened in place of the one it unlinked has to be adopted here, before

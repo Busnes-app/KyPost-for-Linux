@@ -7,6 +7,7 @@
 #include "net/PgpBootstrapClient.h"
 #include "net/PgpQrClient.h"
 #include "net/RelayAuth.h"
+#include "pgp/GoPgpBackend.h"
 #include "pgp/OpenPgpEncryptor.h"
 
 #include <QUrl>
@@ -97,6 +98,12 @@ PgpQrTokenOutcome PgpQrRepository::fetchMyToken()
 PairingIdentity PgpQrRepository::currentIdentity() const
 {
     return m_pairingStore.currentIdentity();
+}
+
+QString PgpQrRepository::keyAccount() const
+{
+    const std::optional<DevicePairing> pairing = m_pairingStore.load();
+    return pairing ? goPgpAccount(pairing->subscriberId, pairing->serverBaseUrl) : QString();
 }
 
 bool PgpQrRepository::stillCurrent(const PairingIdentity& identity) const

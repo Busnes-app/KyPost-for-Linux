@@ -27,12 +27,14 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
-- **Remove pairing** can now also remove the account's mail key from this computer's GnuPG keyring: tick **Also remove this account's mail key from this computer**. It is off by default, and is offered only when enrolling this device added that key. A key that was in GnuPG before, or that the app can't tell it added, stays and isn't offered. If the removal fails, the unpairing still completes and Settings offers **Try again**.
+- **Remove pairing** can now also remove the account's mail key from this computer: tick **Also remove this account's mail key from this computer**. It is off by default. A key in GnuPG is offered only when enrolling this device added it; one that was there before, or that the app can't tell it added, stays. If the removal fails, the unpairing still completes and Settings offers **Try again**. Pairing this device with another account asks the same question.
+- OpenPGP v6 and post-quantum keys in the system's secret store now belong to the account they were enrolled for. A key that stays after unpairing isn't used for another account and works again when the same account is paired.
 - Erasing this device after too many wrong PINs now also deletes the OpenPGP v6 and post-quantum keys the app keeps in the system's secret store. A key that could not be deleted is deleted at the next start. Keys in your GnuPG keyring stay.
 
 ### Upgrade impact
-- Keys enrolled with an earlier version were not recorded, so they count as your own and are not offered for removal. Nothing is removed unless you tick the box. No data, account, key or configuration migration is required.
-- None until an erase happens. After one, pair and enroll the device again to read encrypted mail. No data, account, key or configuration migration is required.
+- Keys that an earlier version added to GnuPG were not recorded, so they count as your own and are not offered for removal. Nothing is removed unless you tick the box.
+- Keys already in the secret store go to the account paired when this version first starts. If no account is paired then, they stay unused; enroll the device again after pairing.
+- After an erase, pair and enroll the device again to read encrypted mail.
 
 ## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
 

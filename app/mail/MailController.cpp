@@ -19,6 +19,7 @@
 #include "net/PgpSendClient.h"
 #include "pgp/PgpSendPlanner.h"
 #include "pgp/EncryptedMessageReader.h"
+#include "pgp/GoPgpBackend.h"
 #include "pgp/OpenPgpEncryptor.h"
 #include "pgp/OpenPgpKeyImporter.h"
 #include "pgp/MimeBodyReader.h"
@@ -2538,7 +2539,8 @@ quint64 MailController::sendClientEncrypted(const QString& to, const QString& cc
     m_executor.run(
         this,
         [endpoint, to, cc, bcc, subject, body, date, attachments, sendAt, generation, replyToMessageId,
-         replyToMailbox](HttpClient& http) {
+         replyToMailbox, account = goPgpAccount(pairing->subscriberId, pairing->serverBaseUrl)](HttpClient& http) {
+            const GoPgpAccountScope scope(account);
             return runClientEncryptedSend(http, endpoint, to, cc, bcc, subject, body, date,
                                            attachments, sendAt, generation, replyToMessageId, replyToMailbox);
         },
@@ -2943,7 +2945,9 @@ void MailController::decryptMessage(const QString& messageId, const QString& fol
 
     m_executor.run(
         this,
-        [endpoint, mailbox = email->folder, messageId, signedOnly](HttpClient& http) {
+        [endpoint, mailbox = email->folder, messageId, signedOnly,
+         account = goPgpAccount(pairing->subscriberId, pairing->serverBaseUrl)](HttpClient& http) {
+            const GoPgpAccountScope scope(account);
             // Constructed here, on the executor thread, for the same reason
             // FolderRepository::listWith constructs its client there: the
             // HttpClient belongs to that thread and these are stateless

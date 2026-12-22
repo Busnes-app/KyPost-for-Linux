@@ -2,6 +2,7 @@
 
 #include "contacts/ContactFieldMapping.h"
 #include "domain/PgpQrRepository.h"
+#include "pgp/GoPgpBackend.h"
 #include "net/NetworkError.h"
 #include "net/HttpClient.h"
 #include "net/NetworkExecutor.h"
@@ -131,7 +132,8 @@ void PgpQrController::refreshMyQrCode()
     const PairingIdentity requestedFor = m_repository.currentIdentity();
     m_executor.run(
         this,
-        [serverBaseUrl, auth](HttpClient& http) {
+        [serverBaseUrl, auth, account = m_repository.keyAccount()](HttpClient& http) {
+            const GoPgpAccountScope scope(account);
             return PgpQrRepository::fetchTokenWith(http, serverBaseUrl, auth);
         },
         [this, requestedFor](const PgpQrTokenOutcome& outcome) {

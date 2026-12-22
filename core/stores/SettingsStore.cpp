@@ -189,14 +189,22 @@ void SettingsStore::forgetAddedPgpKeys()
         m_settings.remove(key);
 }
 
-QList<AddedPgpKey> SettingsStore::pgpKeysAwaitingRemoval() const
+std::optional<SettingsStore::PgpKeyRemovalRequest> SettingsStore::pgpKeyRemovalRequest() const
 {
-    return m_settings.value(kAddedKeysAwaitRemovalKey).toBool() ? readAddedPgpKeys(m_settings) : QList<AddedPgpKey>{};
+    if (!m_settings.value(kAddedKeysAwaitRemovalKey).toBool())
+        return std::nullopt;
+    return PgpKeyRemovalRequest{m_settings.value(kAddedKeysSubscriberKey).toString(),
+                                m_settings.value(kAddedKeysServerKey).toString(), readAddedPgpKeys(m_settings)};
 }
 
-void SettingsStore::setPgpKeysAwaitRemoval(bool waiting)
+void SettingsStore::requestPgpKeyRemoval(const QString& subscriberId, const QString& serverBaseUrl)
 {
-    m_settings.setValue(kAddedKeysAwaitRemovalKey, waiting);
+    if (addedPgpKeys(subscriberId, serverBaseUrl).isEmpty()) {
+        forgetAddedPgpKeys(); // another account's record is not this one's to delete
+        m_settings.setValue(kAddedKeysSubscriberKey, subscriberId);
+        m_settings.setValue(kAddedKeysServerKey, serverBaseUrl);
+    }
+    m_settings.setValue(kAddedKeysAwaitRemovalKey, true);
 }
 
 void SettingsStore::clearUnpairedCacheOwner()

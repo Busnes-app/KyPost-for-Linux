@@ -371,20 +371,32 @@ until the process restarts or a startup recovery has finished. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
 
-**Unpair may remove the account's key from GnuPG** (owner decision 2026-12-22),
-off by default. Rules that must hold:
-- Offer it only for keys enrollment recorded as added (`AddedPgpKey`, in
+**Go-managed keys are filed per account** (owner decision 2026-12-22), because an
+unpaired account's keys may stay. `GoPgpAccountScope` names the account for the worker
+task that needs its keys; without one, reads are refused and nothing is stored. A new
+worker task that decrypts, verifies, signs or imports with an empty `home` needs that
+scope. Entries from before are given once, at start-up, to the account paired then
+(`fileUnfiledGoPgpKeys()`), or to nobody.
+
+**Unpairing may remove the account's mail key** (owner decision 2026-12-22), off by
+default. Confirming a link for another account asks the same question. Rules that must
+hold:
+- For GnuPG, offer it only for keys enrollment recorded as added (`AddedPgpKey`, in
   `SettingsStore`): GnuPG had neither the public key nor any of its secret keys.
   Ask the agent as well as the keyring, because a Flatpak's keyring starts empty
   while the host's agent does not. No record means it is the user's own key.
 - One account's record at a time. Unpairing with the key kept drops the record,
-  so the key counts as the user's own from then on.
-- Delete by exact fingerprint and keygrip, secret keys before the public key. A
-  key that gained another secret subkey or moved to a card stays.
+  so the key in GnuPG counts as the user's own from then on.
+- For Go-managed keys, offer it when the account has a private one. Kept, it stays
+  filed under that account and works again when the account is paired again.
+- Delete from GnuPG by exact fingerprint and keygrip, secret keys before the public
+  key. A key that gained another secret subkey or moved to a card stays.
 - `DELETE_KEY --force` only: without it the agent asks through pinentry and
   blocks the network worker.
 - Unpair completes first. A failed removal is shown, survives a restart and can
-  be repeated until something is paired again.
+  be repeated until something is paired again. When another account replaces this one,
+  removal runs once that account is paired; it is not repeated, because GnuPG may
+  then hold the same key for the new account.
 
 Enrollment generates an ephemeral X-Wing seed held in SecureBytes for one ceremony;
 only its public key is published. Cancel/import completion clears it. Durable

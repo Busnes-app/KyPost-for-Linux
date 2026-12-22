@@ -6,6 +6,8 @@
 
 #include <QElapsedTimer>
 #include <QObject>
+#include <optional>
+#include <utility>
 #include <QTimer>
 #include <QUrl>
 
@@ -46,11 +48,17 @@ public:
 
     QString keyRemovalStatus() const { return m_keyRemovalStatus; }
     bool canRetryKeyRemoval() const;
-    // True only when enrolling here added the paired account's key to GnuPG.
-    Q_INVOKABLE bool canRemoveAccountKey() const;
-    // Called once the pairing is gone. Keeping the key makes it the user's
-    // own: it was in GnuPG before whatever is paired next.
+    // Asked before the question is shown: true when enrolling here added the
+    // paired account's key to GnuPG, or one is in this app's secret store. The
+    // answer below is about the account that was paired at that moment.
+    Q_INVOKABLE bool canRemoveAccountKey();
+    // Called once the pairing is gone. A key kept in GnuPG becomes the user's
+    // own: it was there before whatever is paired next. One kept in the secret
+    // store stays filed under its account and works if that is paired again.
     Q_INVOKABLE void unpaired(bool removeKey);
+    // The same answer, given while confirming a link for another account. It
+    // counts only once that account is paired.
+    Q_INVOKABLE void replacing(bool removeKey);
     Q_INVOKABLE void retryKeyRemoval();
 
 signals:
@@ -65,6 +73,7 @@ private:
     void poll();
     void finishWithFailure(const QString& status);
     void setKeyRemovalStatus(const QString& status);
+    void removeKeys(const SettingsStore::PgpKeyRemovalRequest& request, bool replaced);
 
     PairingStore& m_pairingStore;
     SettingsStore& m_settingsStore;
@@ -78,6 +87,8 @@ private:
     QString m_code;
     QString m_keyRemovalStatus;
     bool m_removingKey = false;
+    std::optional<std::pair<QString, QString>> m_askedAbout; // subscriber, server
+    std::optional<std::pair<QString, QString>> m_removeOnceReplaced;
     QString m_fingerprint;
     QUrl m_serverBaseUrl;
     RelayAuth m_auth;

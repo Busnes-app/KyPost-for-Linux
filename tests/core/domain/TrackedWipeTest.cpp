@@ -320,6 +320,8 @@ void TrackedWipeTest::aMailKeyThatStaysIsDeletedOnTheNextLaunch()
     setGoPgpSecretStore(&store);
     const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
 
+    const GoPgpAccountScope scope(goPgpAccount(QStringLiteral("sub-1"), QStringLiteral("https://a.example")));
+
     QFile file(QStringLiteral(KYPOST_GO_TESTDATA "/openpgp-v6/v6-pqc.sec.asc")); // public test key
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QByteArray key = file.readAll();

@@ -92,6 +92,9 @@ class GoPgpBackendTest : public QObject
     void aKeyThatResistedTheWipeIsFoundAgain();
     void aStoreThatCannotBeReadIsNotReportedWiped();
     void aWipeWaitsForAnImportOnAnotherThread();
+    void aKeyWorksOnlyForTheAccountItIsFiledUnder();
+    void removingOneAccountsKeysLeavesTheOthers();
+    void keysFromBeforeFilingBelongToTheAccountPairedThen();
 };
 static QByteArray fixture(const char* name)
 {
@@ -524,6 +527,9 @@ void GoPgpBackendTest::reentrantImportsPreserveBothIndexedKeys()
     QCOMPARE(v6Msg.status, PgpDecryptStatus::Decrypted);
 }
 
+static const QString kOne = goPgpAccount(QStringLiteral("one"), QStringLiteral("https://a.example"));
+static const QString kTwo = goPgpAccount(QStringLiteral("two"), QStringLiteral("https://a.example"));
+
 static bool storeFixture(const char* name)
 {
     const auto key = fixture(name);
@@ -535,6 +541,7 @@ void GoPgpBackendTest::aWipeDeletesEveryStoredKeyAndRefusesNewOnes()
     BinaryStore store;
     setGoPgpSecretStore(&store);
     const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const GoPgpAccountScope scope(kOne);
     QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
     QVERIFY(storeFixture("openpgp-v6/v4-pqc.sec.asc"));
     QCOMPARE(store.binary.size(), 2);
@@ -556,6 +563,7 @@ void GoPgpBackendTest::aWipeFindsAKeyWhoseImportNeverFinished()
     BinaryStore store;
     setGoPgpSecretStore(&store);
     const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const GoPgpAccountScope scope(kOne);
     store.refuseSetOf = QStringLiteral(".index");
     QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
     QCOMPARE(store.binary.size(), 1); // stored, and no index names it
@@ -577,14 +585,15 @@ void GoPgpBackendTest::aWipeFindsTheKeysADamagedListNames()
     BinaryStore store;
     setGoPgpSecretStore(&store);
     const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const GoPgpAccountScope scope(kOne);
     QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
     // As an older build left it (no written list), and cut short.
     for (const auto& key : store.text.keys())
         if (key.endsWith(QStringLiteral(".written")))
             store.text.remove(key);
-        else
+        else if (key.endsWith(QStringLiteral(".index")))
             store.text[key].chop(1);
-    QCOMPARE(store.text.size(), 1);
+    QCOMPARE(store.text.size(), 2); // that index, and the list of accounts
 
     setGoPgpSecretStore(&store);
     QVERIFY(clearGoPgpKeys());
@@ -597,6 +606,7 @@ void GoPgpBackendTest::aKeyThatResistedTheWipeIsFoundAgain()
     BinaryStore store;
     setGoPgpSecretStore(&store);
     const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const GoPgpAccountScope scope(kOne);
     QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
     QVERIFY(storeFixture("openpgp-v6/v4-pqc.sec.asc"));
     store.refuseRemoveOf = store.binary.firstKey();
@@ -616,6 +626,7 @@ void GoPgpBackendTest::aStoreThatCannotBeReadIsNotReportedWiped()
     BinaryStore store;
     setGoPgpSecretStore(&store);
     const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const GoPgpAccountScope scope(kOne);
     QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
     store.refuseReads = true;
     QVERIFY(!clearGoPgpKeys());
@@ -629,6 +640,7 @@ void GoPgpBackendTest::aWipeWaitsForAnImportOnAnotherThread()
     BinaryStore store;
     setGoPgpSecretStore(&store);
     const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const GoPgpAccountScope scope(kOne);
     std::thread wipe;
     bool wiped = false;
     store.onBeforeSet = [&](const QString& key) {
@@ -644,6 +656,95 @@ void GoPgpBackendTest::aWipeWaitsForAnImportOnAnotherThread()
     QVERIFY(wiped);
     QVERIFY(store.binary.isEmpty());
     QVERIFY(store.text.isEmpty());
+}
+
+// Unpair keeps a key by default, so the next account must not get to use it.
+void GoPgpBackendTest::aKeyWorksOnlyForTheAccountItIsFiledUnder()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const auto key = fixture("openpgp-v6/v6-pqc.sec.asc");
+    const auto message = fixture("openpgp-v6/v6-pqc.msg.asc");
+    const auto fpr = goKeyInfo(key).value("fingerprint").toString();
+    const auto open = [&] { return goPgpDecrypt(message, {}, OpenPgpDecryptor::kMaxPlaintextBytes).status; };
+    {
+        const GoPgpAccountScope scope(kOne);
+        QVERIFY(storeGoPgpKey(key, fpr));
+        QCOMPARE(open(), PgpDecryptStatus::Decrypted);
+    }
+    QCOMPARE(goPgpAccountHasPrivateKey(kOne), std::optional<bool>(true));
+    QCOMPARE(goPgpAccountHasPrivateKey(kTwo), std::optional<bool>(false));
+    {
+        const GoPgpAccountScope scope(kTwo);
+        QVERIFY(loadGoPgpKeys().isEmpty());
+        QVERIFY(!goPgpOwnKey(fpr));
+        QCOMPARE(open(), PgpDecryptStatus::NoSecretKey);
+        {
+            const GoPgpAccountScope inner(kOne); // paired again
+            QCOMPARE(open(), PgpDecryptStatus::Decrypted);
+        }
+        QCOMPARE(open(), PgpDecryptStatus::NoSecretKey);
+    }
+    // No account named: refused, never "this account has no key".
+    QCOMPARE(open(), PgpDecryptStatus::EngineUnavailable);
+    QVERIFY(!storeGoPgpKey(key, fpr));
+}
+
+void GoPgpBackendTest::removingOneAccountsKeysLeavesTheOthers()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    for (const auto& account : {kOne, kTwo})
+    {
+        const GoPgpAccountScope scope(account);
+        QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc")); // the same key in both
+    }
+    QCOMPARE(store.binary.size(), 2);
+    QVERIFY(removeGoPgpAccountKeys(kOne));
+    QCOMPARE(store.binary.size(), 1);
+    QCOMPARE(goPgpAccountHasPrivateKey(kOne), std::optional<bool>(false));
+    QCOMPARE(goPgpAccountHasPrivateKey(kTwo), std::optional<bool>(true));
+
+    store.refuseReads = true;
+    QVERIFY(!removeGoPgpAccountKeys(kTwo));
+    QCOMPARE(goPgpAccountHasPrivateKey(kTwo), std::optional<bool>());
+    store.refuseReads = false;
+    QVERIFY(clearGoPgpKeys()); // the full wipe takes every account's
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
+}
+
+void GoPgpBackendTest::keysFromBeforeFilingBelongToTheAccountPairedThen()
+{
+    for (const bool paired : {true, false})
+    {
+        BinaryStore store;
+        setGoPgpSecretStore(&store);
+        const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+        QVERIFY(fileUnfiledGoPgpKeys(kOne)); // nothing there: nothing decided
+        QVERIFY(store.text.isEmpty());
+        // What an older build wrote: no account anywhere.
+        store.text[QStringLiteral("pgp.go.unfiled-owner")] = kOne;
+        {
+            const GoPgpAccountScope scope(kOne);
+            QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+        }
+        for (const auto& key : store.text.keys())
+            if (!key.endsWith(QStringLiteral(".index")))
+                store.text.remove(key);
+        QCOMPARE(goPgpAccountHasPrivateKey(kOne), std::optional<bool>(false));
+
+        setGoPgpSecretStore(&store); // the first start of this build
+        QVERIFY(fileUnfiledGoPgpKeys(paired ? kOne : QString()));
+        QVERIFY(fileUnfiledGoPgpKeys(kTwo)); // a later start with another account changes nothing
+        QCOMPARE(goPgpAccountHasPrivateKey(kOne), std::optional<bool>(paired));
+        QCOMPARE(goPgpAccountHasPrivateKey(kTwo), std::optional<bool>(false));
+        QVERIFY(clearGoPgpKeys());
+        QVERIFY(store.binary.isEmpty());
+        QVERIFY(store.text.isEmpty());
+    }
 }
 
 QTEST_GUILESS_MAIN(GoPgpBackendTest)

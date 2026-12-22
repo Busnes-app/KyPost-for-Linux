@@ -193,7 +193,10 @@ Item {
                 }
                 PrimaryButton {
                     text: i18n("Pair")
-                    onClicked: Pairing.confirmPendingPair()
+                    onClicked: {
+                        PgpEnrollment.replacing(false) // the shell's popup asks about the key
+                        Pairing.confirmPendingPair()
+                    }
                 }
             }
         }

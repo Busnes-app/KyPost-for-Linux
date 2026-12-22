@@ -59,11 +59,36 @@ class GateHold
     }
     Q_DISABLE_COPY(GateHold)
 };
+QString sha256Hex(const QString& text)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
+}
 QString prefix(const QString& home)
 {
-    return QStringLiteral("pgp.go.") +
-           QString::fromLatin1(QCryptographicHash::hash(home.toUtf8(), QCryptographicHash::Sha256).toHex()) +
-           QLatin1Char('.');
+    return QStringLiteral("pgp.go.") + sha256Hex(home) + QLatin1Char('.');
+}
+// Which accounts have entries, so that a full wipe finds them all.
+const QString kAccounts = QStringLiteral("pgp.go.accounts");
+// Entries from before keys were filed per account sit under prefix({}). This
+// names the account they belong to; nobody's when none was paired at the time.
+const QString kUnfiledOwner = QStringLiteral("pgp.go.unfiled-owner");
+// Whose keys this thread works with; see GoPgpAccountScope.
+thread_local QString threadAccount;
+
+std::optional<QString> accountPrefix(const QString& account)
+{
+    if (!secretStore || account.isEmpty())
+        return std::nullopt;
+    const auto owner = secretStore->read(kUnfiledOwner);
+    if (owner.failed())
+        return std::nullopt;
+    return owner.value == account ? prefix({}) : prefix(QStringLiteral("account\n") + account);
+}
+// Nothing when the keys cannot be told apart by account. That is never "no
+// keys": a caller must refuse, not carry on as if this account had none.
+std::optional<QString> keyPrefix(const QString& home)
+{
+    return home.isEmpty() ? accountPrefix(threadAccount) : std::optional<QString>(prefix(home));
 }
 QString blobHash(const QByteArray& bytes)
 {
@@ -74,11 +99,11 @@ bool validBlob(const SecureStore::BytesResult& held, const QString& expectedId)
     return held.status == SecureStore::ReadStatus::Found && !held.value.bytes().isEmpty() &&
            held.value.bytes().size() <= 512 * 1024 && blobHash(held.value.bytes()) == expectedId;
 }
-std::optional<QStringList> keyIndex(const QString& home)
+std::optional<QStringList> keyIndex(const QString& filed)
 {
     if (!secretStore)
         return {};
-    const auto index = secretStore->read(prefix(home) + QStringLiteral("index"));
+    const auto index = secretStore->read(filed + QStringLiteral("index"));
     if (index.failed())
         return std::nullopt;
     QStringList out;
@@ -111,16 +136,16 @@ QStringList blobIdsIn(const QString& text)
 // half-way could never be found again to delete it.
 // ponytail: ids are never dropped from this list except by a wipe; 65 bytes each,
 // and only a new key adds one.
-bool recordBlob(const QString& home, const QString& blobId)
+bool recordBlob(const QString& filed, const QString& blobId)
 {
     auto& gate = indexCommitGate();
     {
         std::lock_guard<std::mutex> lock(gate.mu);
-        auto& written = gate.writtenBlobs[home];
+        auto& written = gate.writtenBlobs[filed];
         if (!written.contains(blobId))
             written.append(blobId);
     }
-    const QString name = prefix(home) + QStringLiteral("written");
+    const QString name = filed + QStringLiteral("written");
     const auto held = secretStore->read(name);
     if (held.failed())
         return false;
@@ -130,7 +155,7 @@ bool recordBlob(const QString& home, const QString& blobId)
     {
         // Merged from memory after the read, so a nested import's id is kept.
         std::lock_guard<std::mutex> lock(gate.mu);
-        for (const auto& id : gate.writtenBlobs.value(home))
+        for (const auto& id : gate.writtenBlobs.value(filed))
             if (!ids.contains(id))
                 ids.append(id);
     }
@@ -157,20 +182,18 @@ void setGoPgpSecretStore(SecureStore* store)
     gate.writtenBlobs.clear();
     gate.wiped = false;
 }
-bool clearGoPgpKeys(const QString& home)
+namespace
 {
-    // No store was installed, so this process neither wrote nor can reach a key.
-    if (!secretStore)
-        return true;
+// The caller holds the gate.
+bool clearFiled(const QString& filed)
+{
     auto& gate = indexCommitGate();
-    const GateHold hold;
     QStringList ids;
     {
         std::lock_guard<std::mutex> lock(gate.mu);
-        gate.wiped = true;
-        ids = gate.writtenBlobs.value(home);
+        ids = gate.writtenBlobs.value(filed);
     }
-    const QStringList lists{prefix(home) + QStringLiteral("index"), prefix(home) + QStringLiteral("written")};
+    const QStringList lists{filed + QStringLiteral("index"), filed + QStringLiteral("written")};
     for (const auto& list : lists)
     {
         const auto held = secretStore->read(list);
@@ -181,16 +204,105 @@ bool clearGoPgpKeys(const QString& home)
     ids.removeDuplicates();
     bool ok = true;
     for (const auto& id : ids)
-        ok = secretStore->remove(prefix(home) + id) && ok;
+        ok = secretStore->remove(filed + id) && ok;
     // The lists last: they are how the next attempt finds what is left.
     for (const auto& list : lists)
         ok = ok && secretStore->remove(list);
     if (ok)
     {
         std::lock_guard<std::mutex> lock(gate.mu);
-        gate.writtenBlobs.remove(home);
+        gate.writtenBlobs.remove(filed);
     }
     return ok;
+}
+std::optional<QStringList> knownAccounts()
+{
+    const auto held = secretStore->read(kAccounts);
+    if (held.failed())
+        return std::nullopt;
+    static const QRegularExpression id(QStringLiteral("[0-9a-f]{64}"));
+    QStringList out;
+    for (auto match = id.globalMatch(held.value); match.hasNext();)
+        out.append(match.next().captured());
+    return out;
+}
+// Before the first key of an account is written, for the same reason as recordBlob().
+bool recordAccount(const QString& account)
+{
+    auto accounts = knownAccounts();
+    if (!accounts)
+        return false;
+    return accounts->contains(account) ||
+           secretStore->set(kAccounts, (*accounts << account).join(QLatin1Char(' ')));
+}
+} // namespace
+
+bool clearGoPgpKeys()
+{
+    // No store was installed, so this process neither wrote nor can reach a key.
+    if (!secretStore)
+        return true;
+    auto& gate = indexCommitGate();
+    const GateHold hold;
+    {
+        std::lock_guard<std::mutex> lock(gate.mu);
+        gate.wiped = true;
+    }
+    const auto accounts = knownAccounts();
+    if (!accounts)
+        return false;
+    bool ok = clearFiled(prefix({}));
+    for (const auto& account : *accounts)
+        ok = clearFiled(prefix(QStringLiteral("account\n") + account)) && ok;
+    return ok && secretStore->remove(kUnfiledOwner) && secretStore->remove(kAccounts);
+}
+QString goPgpAccount(const QString& subscriberId, const QString& serverBaseUrl)
+{
+    return subscriberId.isEmpty() ? QString() : sha256Hex(subscriberId + QLatin1Char('\n') + serverBaseUrl);
+}
+GoPgpAccountScope::GoPgpAccountScope(const QString& account) : m_previous(threadAccount)
+{
+    threadAccount = account;
+}
+GoPgpAccountScope::~GoPgpAccountScope()
+{
+    threadAccount = m_previous;
+}
+bool fileUnfiledGoPgpKeys(const QString& account)
+{
+    if (!secretStore)
+        return false;
+    const auto owner = secretStore->read(kUnfiledOwner);
+    if (owner.status != SecureStore::ReadStatus::Absent)
+        return owner.found();
+    const auto index = secretStore->read(prefix({}) + QStringLiteral("index"));
+    if (index.failed())
+        return false;
+    if (index.status == SecureStore::ReadStatus::Absent)
+        return true;
+    return secretStore->set(kUnfiledOwner, account.isEmpty() ? QStringLiteral("nobody") : account);
+}
+std::optional<bool> goPgpAccountHasPrivateKey(const QString& account)
+{
+    const auto filed = accountPrefix(account);
+    const auto index = filed ? keyIndex(*filed) : std::nullopt;
+    if (!index)
+        return std::nullopt;
+    for (const auto& id : *index)
+    {
+        const auto held = secretStore->readBytes(*filed + id);
+        if (!validBlob(held, id))
+            return std::nullopt;
+        if (goKeyInfo(held.value.bytes()).value(QStringLiteral("private")).toBool())
+            return true;
+    }
+    return false;
+}
+bool removeGoPgpAccountKeys(const QString& account)
+{
+    const GateHold hold;
+    const auto filed = accountPrefix(account);
+    return filed && clearFiled(*filed);
 }
 void allowGoPgpKeys()
 {
@@ -236,8 +348,6 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
         inspected.data.bytes().isEmpty() || inspected.data.bytes().size() > 512 * 1024)
         return false;
     const QString blobId = blobHash(inspected.data.bytes());
-    const QString name = prefix(home) + blobId;
-    const QString indexKey = prefix(home) + QStringLiteral("index");
 
     auto& gate = indexCommitGate();
     const GateHold hold;
@@ -246,8 +356,14 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
         if (gate.wiped)
             return false;
     }
+    const auto place = keyPrefix(home);
+    if (!place)
+        return false;
+    const QString filed = *place;
+    const QString name = filed + blobId;
+    const QString indexKey = filed + QStringLiteral("index");
 
-    auto initialPrior = keyIndex(home);
+    auto initialPrior = keyIndex(filed);
     if (!initialPrior)
         return false;
     if (initialPrior->contains(blobId))
@@ -259,7 +375,9 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
         return false;
 
     // Immutable, content-addressed entries retain historical subkeys and secrets.
-    if (!recordBlob(home, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))
+    if (home.isEmpty() && !recordAccount(threadAccount))
+        return false;
+    if (!recordBlob(filed, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))
         return false;
     const auto persisted = secretStore->readBytes(name);
     if (!validBlob(persisted, blobId) || persisted.value.bytes() != inspected.data.bytes())
@@ -268,7 +386,7 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
     bool addedActive = false;
     {
         std::lock_guard<std::mutex> lock(gate.mu);
-        auto& active = gate.activeBlobs[home];
+        auto& active = gate.activeBlobs[filed];
         if (!active.contains(blobId))
         {
             active.append(blobId);
@@ -280,7 +398,7 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
         if (!committed && addedActive)
         {
             std::lock_guard<std::mutex> lock(gate.mu);
-            gate.activeBlobs[home].removeAll(blobId);
+            gate.activeBlobs[filed].removeAll(blobId);
         }
     });
 
@@ -295,14 +413,14 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
             startEpoch = ++gate.epoch;
         }
 
-        const auto prior = keyIndex(home);
+        const auto prior = keyIndex(filed);
         if (!prior)
             return false;
 
         QStringList index = *prior;
         {
             std::lock_guard<std::mutex> lock(gate.mu);
-            for (const auto& id : gate.activeBlobs.value(home))
+            for (const auto& id : gate.activeBlobs.value(filed))
             {
                 if (!index.contains(id))
                     index.prepend(id);
@@ -314,7 +432,7 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
         qint64 total = 0;
         for (const auto& id : index)
         {
-            const auto held = secretStore->readBytes(prefix(home) + id);
+            const auto held = secretStore->readBytes(filed + id);
             if (!validBlob(held, id))
                 return false;
             total += held.value.bytes().size();
@@ -357,7 +475,8 @@ std::optional<SecureBytes> tryLoadGoPgpKeys(const QString& home)
     SecureBytes out;
     if (!secretStore)
         return out;
-    const auto index = keyIndex(home);
+    const auto place = keyPrefix(home);
+    const auto index = place ? keyIndex(*place) : std::nullopt;
     if (!index)
         return std::nullopt;
     if (index->isEmpty())
@@ -366,7 +485,7 @@ std::optional<SecureBytes> tryLoadGoPgpKeys(const QString& home)
     out.bytes().reserve(16 * 512 * 1024);
     for (const auto& fpr : *index)
     {
-        auto key = secretStore->readBytes(prefix(home) + fpr);
+        auto key = secretStore->readBytes(*place + fpr);
         if (!validBlob(key, fpr) || out.bytes().size() + key.value.bytes().size() > 16 * 512 * 1024)
             return std::nullopt;
         out.bytes().append(key.value.bytes());
@@ -423,12 +542,13 @@ bool goPgpOwnKey(const QString& fingerprint, const QString& home)
     const QString target = normalizedFingerprint(fingerprint.toLatin1());
     if (target.isEmpty())
         return false;
-    const auto index = keyIndex(home);
+    const auto place = keyPrefix(home);
+    const auto index = place ? keyIndex(*place) : std::nullopt;
     if (!index)
         return false;
     for (const auto& id : *index)
     {
-        auto held = secretStore->readBytes(prefix(home) + id);
+        auto held = secretStore->readBytes(*place + id);
         if (!validBlob(held, id))
             return false;
         const auto info = goKeyInfo(held.value.bytes());
@@ -445,12 +565,13 @@ bool goPgpHasKey(const QString& fingerprint, const QString& home)
     const QString target = normalizedFingerprint(fingerprint.toLatin1());
     if (target.isEmpty())
         return false;
-    const auto index = keyIndex(home);
+    const auto place = keyPrefix(home);
+    const auto index = place ? keyIndex(*place) : std::nullopt;
     if (!index)
         return true; // Fail closed so a corrupted index cannot silently skip revocation updates.
     for (const auto& id : *index)
     {
-        auto held = secretStore->readBytes(prefix(home) + id);
+        auto held = secretStore->readBytes(*place + id);
         if (!validBlob(held, id))
             return true;
         const auto info = goKeyInfo(held.value.bytes());

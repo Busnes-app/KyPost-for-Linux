@@ -308,6 +308,13 @@ QByteArray PairingController::storedPinForPendingAccount() const
     return QByteArray::fromBase64(paired->certificateSpkiSha256.toLatin1());
 }
 
+bool PairingController::pendingPairReplacesAccount() const
+{
+    const std::optional<DevicePairing> paired = m_pairingStore.load();
+    return m_pendingPair.has_value() && paired.has_value()
+        && (paired->subscriberId != m_pendingPair->subscriberId || paired->serverBaseUrl != m_pendingPair->serverBaseUrl);
+}
+
 bool PairingController::pendingPairRepins() const
 {
     // The stored pin is the issuer's key and a link's pin is the leaf's

@@ -80,6 +80,8 @@ class PairingController : public QObject
     // it may re-pin (DECISIONS.md: re-pinning needs an explicit warning,
     // never silent). True until a pinned check proves otherwise.
     Q_PROPERTY(bool pendingPairRepins READ pendingPairRepins NOTIFY pairingStateChanged)
+    // The pending link is for another account than the one paired now.
+    Q_PROPERTY(bool pendingPairReplacesAccount READ pendingPairReplacesAccount NOTIFY pairingStateChanged)
     // Meaningful only while pairingState == "approval" (#516): the six-digit
     // code the server also shows on the web page, so the user can tell their
     // own device from another app that redeemed the same link, and the origin
@@ -188,6 +190,7 @@ public:
     QString pendingPairOrigin() const;
     bool pendingPairInsecure() const;
     bool pendingPairRepins() const;
+    bool pendingPairReplacesAccount() const;
     QString approvalCode() const;
     QString approvalServer() const;
     QString deliveryMode() const;

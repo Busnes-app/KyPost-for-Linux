@@ -33,6 +33,9 @@ TestCase {
         PgpEnrollment.unpairedCalls = []
         PgpEnrollment.keyRemovalStatus = ""
         PgpEnrollment.canRetryKeyRemoval = false
+        PgpEnrollment.replacingCalls = []
+        Pairing.pendingPairReplacesAccount = false
+        Pairing.pairingState = "idle"
     }
     function cleanup() { if (dialog.isOpen) dialog.reject(); init() }
 
@@ -71,6 +74,39 @@ TestCase {
         const note = findChild(dialog, "confirmDialogSecondNote")
         verify(note.visible)
         verify(note.text.indexOf("your own key") >= 0)
+    }
+
+    function confirmPopup() {
+        Pairing.pairingState = "confirm"
+        tryVerify(() => shell.pairingConfirmOpen)
+        return findChild(shell.pairingConfirmContent, "replacedKeyCheck")
+    }
+
+    function test_a_link_for_another_account_asks_the_same_question() {
+        PgpEnrollment.accountKeyRemovable = true
+        Pairing.pendingPairReplacesAccount = true
+        let check = confirmPopup()
+        verify(check.visible && !check.checked)
+        verify(findChild(shell.pairingConfirmContent, "replacedKeyNote").text.indexOf("stays on this computer") >= 0)
+        check.toggle()
+        Pairing.pairingStateChanged() // the certificate check answering keeps the tick
+        verify(check.checked)
+        findChild(shell.pairingConfirmContent, "confirmPairButton").clicked()
+        compare(PgpEnrollment.replacingCalls, [true])
+
+        Pairing.pairingState = "idle"
+        tryVerify(() => !shell.pairingConfirmOpen)
+        check = confirmPopup()
+        verify(!check.checked)
+        findChild(shell.pairingConfirmContent, "confirmPairButton").clicked()
+        compare(PgpEnrollment.replacingCalls, [true, false])
+    }
+
+    function test_a_link_for_the_same_account_does_not_ask() {
+        PgpEnrollment.accountKeyRemovable = true
+        verify(!confirmPopup().visible)
+        findChild(shell.pairingConfirmContent, "confirmPairButton").clicked()
+        compare(PgpEnrollment.replacingCalls, [false])
     }
 
     function test_nothing_is_removed_when_the_unpair_was_refused() {

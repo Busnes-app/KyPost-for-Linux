@@ -396,6 +396,7 @@ kypost_add_app_test(PgpEnrollmentControllerTest
     ${CMAKE_SOURCE_DIR}/app/pgp/PgpEnrollmentController.cpp
   LIBS KF6::I18n
 )
+target_compile_definitions(PgpEnrollmentControllerTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
 
 # PgpQrController (PGP QR key exchange) lives in app/pgp/, not kypostcore --
 # same app/ test pattern as PairingControllerTest above.

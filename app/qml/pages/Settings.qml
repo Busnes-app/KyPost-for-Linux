@@ -507,7 +507,7 @@ Item {
                             removePairingDialog.secondCheckText = canRemoveKey
                                 ? i18n("Also remove this account's mail key from this computer") : ""
                             removePairingDialog.secondNote = canRemoveKey
-                                ? i18n("Other programs may use this key, and mail encrypted with it can't be read here afterwards.")
+                                ? i18n("Other programs may use this key, and mail encrypted with it can't be read here afterwards. If you don't tick this, the key stays on this computer.")
                                 : i18n("If this account's mail key is in GnuPG on this computer, it stays: it's your own key, or %1 can't tell that it added it.", brandName)
                             removePairingDialog.open()
                         }
