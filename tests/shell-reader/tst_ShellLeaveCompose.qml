@@ -107,6 +107,7 @@ TestCase {
         dialog.accept()
         tryVerify(() => MailApp.draftSaves === before + 1)
         compare(MailApp.lastDraftSave[7], true) // the Encrypt choice goes along
+        verify(!encrypt.enabled) // and cannot change while the save is out
 
         MailApp.draftEncryptionUnavailable(MailApp.draftSaves + 100)
         verify(!notice.visible) // another composer's save
@@ -114,6 +115,7 @@ TestCase {
         MailApp.draftSaveCompleted(MailApp.draftSaves, false)
         compare(shell.detailMode, "compose")
         verify(notice.visible)
+        verify(encrypt.enabled) // usable again after the refusal
         verify(findChild(shell.contentItem, "draftSetUpKey").visible)
 
         findChild(shell.contentItem, "draftTurnOffEncrypt").clicked()
@@ -129,6 +131,26 @@ TestCase {
         compare(MailApp.lastDraftSave[7], false)
         MailApp.draftSaveCompleted(MailApp.draftSaves, true)
         tryCompare(shell, "detailMode", "empty")
+        MailApp.pgpCanEncrypt = false
+    }
+
+    // Any failed save gives the Encrypt choice back, also with it off.
+    function test_encrypt_is_held_during_a_save_and_back_after_a_failure() {
+        MailApp.pgpCanEncrypt = true
+        writing()
+        const encrypt = findChild(shell.contentItem, "encryptToggle")
+        verify(encrypt.enabled)
+        shell.navigate("contacts")
+        tryVerify(() => dialog.isOpen)
+        const before = MailApp.draftSaves
+        dialog.accept()
+        // Held from the moment the text is being read, before the save starts.
+        verify(!encrypt.enabled)
+        tryVerify(() => MailApp.draftSaves === before + 1)
+        verify(!encrypt.enabled)
+        MailApp.draftSaveCompleted(MailApp.draftSaves, false)
+        verify(encrypt.enabled)
+        compare(shell.detailMode, "compose")
         MailApp.pgpCanEncrypt = false
     }
 

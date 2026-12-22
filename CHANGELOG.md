@@ -27,7 +27,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
-- **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**.
+- **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
 
 ### Upgrade impact
 - To save such a draft, set up a key in webmail or turn off **Encrypt**. Accounts with a key of their own, and drafts without **Encrypt**, save as before. No data, account, key or configuration migration is required.

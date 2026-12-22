@@ -653,6 +653,9 @@ Item {
             CheckBox {
                 id: encryptToggle
                 objectName: "encryptToggle"
+                // A save or send under way uses the choice it started with:
+                // ticked meanwhile, a readable draft would look encrypted.
+                enabled: !root.readingBody && !root.sendInFlight && !root.draftInFlight
                 visible: MailApp.pgpCanEncrypt
                 text: i18n("Encrypt")
                 contentItem: Text {
