@@ -38,7 +38,7 @@ target_sources(kypost PRIVATE
   theme/MaterialIconProvider.h
   theme/AppIcon.h
   resources/fonts.qrc
-  resources/appicon.qrc
+  ${KY_APPICON_QRC}
 )
 find_package(Qt6 REQUIRED COMPONENTS Svg)
 target_link_libraries(kypost PRIVATE Qt6::Svg)
@@ -243,52 +243,10 @@ target_link_libraries(kypost PRIVATE KF6::I18n KF6::I18nQml)
 include(GNUInstallDirs)
 install(TARGETS kypost RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-# Install app icon files (Task 44): scalable SVG + rasterized PNGs at
-# standard freedesktop hicolor theme sizes (16, 22, 24, 32, 48, 64, 128, 256 px).
-# com.kysecurity.mail is the icon name referenced in the .desktop file.
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/scalable/apps/com.kysecurity.mail.svg
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/16x16/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/16x16/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/22x22/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/22x22/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/24x24/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/24x24/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/32x32/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/32x32/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/48x48/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/48x48/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/64x64/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/64x64/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/128x128/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps
-)
-
-install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/flatpak/icons/hicolor/256x256/apps/com.kysecurity.mail.png
-  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
+# The brand's icon: scalable SVG + PNGs at the freedesktop hicolor sizes.
+# com.kysecurity.mail is the icon name in the .desktop file, for both brands.
+install(DIRECTORY "${KY_BRAND_ICON_DIR}/hicolor"
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons
 )
 
 # The desktop entry, notifyrc and metainfo are templates for the display

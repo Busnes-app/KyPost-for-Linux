@@ -182,9 +182,12 @@ jobs:
       # them in exactly as the build does.
       - name: Validate AppStream and desktop metadata
         run: |
-          cmake -DKY_BRAND_OUT="$RUNNER_TEMP/brand" -P packaging/brand/brand.cmake
-          appstreamcli validate --no-net "$RUNNER_TEMP/brand/com.kysecurity.mail.metainfo.xml"
-          desktop-file-validate "$RUNNER_TEMP/brand/com.kysecurity.mail.desktop"
+          for brand in krotri ky; do
+            out="$RUNNER_TEMP/brand-$brand"
+            cmake -DKY_BRAND="$brand" -DKY_BRAND_OUT="$out" -P packaging/brand/brand.cmake
+            appstreamcli validate --no-net "$out/com.kysecurity.mail.metainfo.xml"
+            desktop-file-validate "$out/com.kysecurity.mail.desktop"
+          done
 
       # Flathub is not reliable enough to be a single-shot dependency on.
       # Observed twice on 2026-08-24: the aarch64 build died with
@@ -670,7 +673,7 @@ jobs:
         if: steps.mode.outputs.publish == 'true'
         run: |
           set -euo pipefail
-          brand_name=$(jq -r .products.kypost.native.name packaging/brand/brand-build.json)
+          brand_name=$(jq -r .products.kypost.name packaging/brand/brand-krotri.json)
           {
             echo "[Flatpak Repo]"
             echo "Title=$brand_name"

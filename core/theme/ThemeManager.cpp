@@ -5,7 +5,7 @@
 ThemeManager::ThemeManager(SettingsStore& settingsStore, bool systemDark)
     : m_settingsStore(settingsStore)
     // The saved id is untrusted: selectionFor() maps an old palette name to
-    // its pair and anything unknown to Heather, and a migrated value is never
+    // its pair and anything unknown to the default pair, and a migrated value is never
     // written back on read -- only setPair()/setMode() persist.
     , m_selection(AppTheme::selectionFor(settingsStore.themeId()))
     , m_systemDark(systemDark)

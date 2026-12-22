@@ -1281,7 +1281,7 @@ void MailDecryptionTest::eitherOuterPlaceholderShowsTheProtectedSubject_data()
 {
     QTest::addColumn<QByteArray>("outer");
     QTest::newRow("legacy") << QByteArray("[Encrypted] Email Sent by KyPost");
-    QTest::newRow("current") << QByteArray("[Encrypted] Email sent by Krotri Mail");
+    QTest::newRow("current") << QByteArray(KY_BRAND_ENCRYPTED_SUBJECT);
 }
 
 void MailDecryptionTest::eitherOuterPlaceholderShowsTheProtectedSubject()

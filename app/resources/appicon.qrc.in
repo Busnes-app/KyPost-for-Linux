@@ -1,0 +1,14 @@
+<RCC>
+  <!-- The packaging copies themselves, not duplicates (see AppIcon.h).
+       KY_BRAND picks the set (packaging/brand/brand.cmake). -->
+  <qresource prefix="/appicon">
+    <file alias="16.png">@KY_BRAND_ICON_DIR@/hicolor/16x16/apps/com.kysecurity.mail.png</file>
+    <file alias="22.png">@KY_BRAND_ICON_DIR@/hicolor/22x22/apps/com.kysecurity.mail.png</file>
+    <file alias="24.png">@KY_BRAND_ICON_DIR@/hicolor/24x24/apps/com.kysecurity.mail.png</file>
+    <file alias="32.png">@KY_BRAND_ICON_DIR@/hicolor/32x32/apps/com.kysecurity.mail.png</file>
+    <file alias="48.png">@KY_BRAND_ICON_DIR@/hicolor/48x48/apps/com.kysecurity.mail.png</file>
+    <file alias="64.png">@KY_BRAND_ICON_DIR@/hicolor/64x64/apps/com.kysecurity.mail.png</file>
+    <file alias="128.png">@KY_BRAND_ICON_DIR@/hicolor/128x128/apps/com.kysecurity.mail.png</file>
+    <file alias="256.png">@KY_BRAND_ICON_DIR@/hicolor/256x256/apps/com.kysecurity.mail.png</file>
+  </qresource>
+</RCC>

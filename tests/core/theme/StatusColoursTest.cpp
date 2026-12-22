@@ -1,8 +1,8 @@
-// The status colour gate, ported from ky-ui 0.11.0 scripts/check-status-colours.mjs:
+// The status colour gate, ported from ky-ui a24f350 scripts/check-status-colours.mjs:
 // for every half, danger, warning and success read at 4.5:1 or better on bg, on
 // panel and on their own soft tint; accent and danger are at least ΔE00 20 apart;
-// any two of accent, danger, warning and success at least ΔE00 10. ky-ui runs
-// 180 checks across 12 halves; so does this.
+// any two of accent, danger, warning and success at least ΔE00 10: 15 checks for
+// each of the 12 halves a brand build offers.
 #include "theme/AppTheme.h"
 #include "theme/SemanticColors.h"
 
@@ -146,14 +146,23 @@ void StatusColoursTest::colourMathMatchesKyUi()
 void StatusColoursTest::softTintsMatchKyUi()
 {
     // ky-ui color-mix(in srgb, status 12%, panel), from check-status-colours.mjs mix().
+#if KY_BRAND_KROTRI
     const ThemePalette light = AppTheme::findHalf(QStringLiteral("heather-light"))->palette;
     QCOMPARE(light.statusSoft(light.danger), 0xF5E3EAu);
-    QCOMPARE(light.statusSoft(light.warning), 0xEFECE0u);
-    QCOMPARE(light.statusSoft(light.success), 0xE5EEE8u);
     const ThemePalette dark = AppTheme::findHalf(QStringLiteral("heather-dark"))->palette;
     QCOMPARE(dark.statusSoft(dark.danger), 0x423847u);
     QCOMPARE(dark.statusSoft(dark.warning), 0x42403Du);
     QCOMPARE(dark.statusSoft(dark.success), 0x334346u);
+#else
+    const ThemePalette light = AppTheme::findHalf(QStringLiteral("busnes-light"))->palette;
+    QCOMPARE(light.statusSoft(light.danger), 0xF5E3EAu);
+    QCOMPARE(light.statusSoft(light.warning), 0xEFECE0u);
+    QCOMPARE(light.statusSoft(light.success), 0xE5EEE8u);
+    const ThemePalette dark = AppTheme::findHalf(QStringLiteral("busnes-dark"))->palette;
+    QCOMPARE(dark.statusSoft(dark.danger), 0x3A373Eu);
+    QCOMPARE(dark.statusSoft(dark.warning), 0x3A3F34u);
+    QCOMPARE(dark.statusSoft(dark.success), 0x2B433Du);
+#endif
     const ThemePalette nord = AppTheme::findHalf(QStringLiteral("nord"))->palette;
     QCOMPARE(nord.statusSoft(nord.danger), 0x505260u);
     QCOMPARE(nord.statusSoft(nord.warning), 0x535353u);
@@ -178,12 +187,12 @@ void StatusColoursTest::everyHalfPassesTheGate()
 }
 
 // The gate is not proven until a bad palette turns it red: the old shared
-// danger (#FF5F5F, the rust-era red) on Heather Light fails it.
+// danger (#FF5F5F) near a rust accent (Busnes Light's) fails it.
 void StatusColoursTest::gateRejectsRustDanger()
 {
-    ThemePalette p = AppTheme::findHalf(QStringLiteral("heather-light"))->palette;
+    ThemePalette p = AppTheme::palette(QString(), false);
+    p.accent = 0xBF3F18;
     p.danger = 0xFF5F5F;
-    p.accent = 0xBF3F18; // the rust accent it clashed with
     QStringList failed;
     for (const Check& c : evaluate(p)) {
         if (!(c.value >= c.min))

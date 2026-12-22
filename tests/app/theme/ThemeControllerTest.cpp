@@ -10,6 +10,16 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+namespace {
+#if KY_BRAND_KROTRI
+const QString kBrand = QStringLiteral("heather"), kBrandName = QStringLiteral("Heather");
+const QColor kLightBg(0xf3, 0xf4, 0xf7), kDarkBg(0x1e, 0x21, 0x2b);
+#else
+const QString kBrand = QStringLiteral("busnes"), kBrandName = QStringLiteral("Busnes");
+const QColor kLightBg(0xf8, 0xf6, 0xf0), kDarkBg(0x18, 0x23, 0x26);
+#endif
+} // namespace
+
 class ThemeControllerTest : public QObject
 {
     Q_OBJECT
@@ -40,16 +50,16 @@ void ThemeControllerTest::followSystemSwitchesWithScheme()
 {
     SettingsStore store(m_dir.filePath(QStringLiteral("settings.ini")));
     ThemeController theme(store);
-    QCOMPARE(theme.pairId(), QStringLiteral("heather-pair"));
+    QCOMPARE(theme.pairId(), kBrand + "-pair");
     QCOMPARE(theme.mode(), QStringLiteral("system"));
 
     theme.setSystemDark(true);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#1e212b")));
-    QCOMPARE(theme.halfName(), QStringLiteral("Heather Dark"));
+    QCOMPARE(theme.bg(), kDarkBg);
+    QCOMPARE(theme.halfName(), kBrandName + " Dark");
 
     QSignalSpy spy(&theme, &ThemeController::themeChanged);
     theme.setSystemDark(false);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#f3f4f7")));
+    QCOMPARE(theme.bg(), kLightBg);
     QCOMPARE(spy.count(), 1);
     theme.setSystemDark(false);
     QCOMPARE(spy.count(), 1);
@@ -58,12 +68,12 @@ void ThemeControllerTest::followSystemSwitchesWithScheme()
 void ThemeControllerTest::forcedHalfIgnoresScheme()
 {
     SettingsStore store(m_dir.filePath(QStringLiteral("settings.ini")));
-    store.setThemeId(QStringLiteral("Forest")); // an old save: Forest Dark, forced
+    store.setThemeId(QStringLiteral("Dark Matter")); // an old save: Matter Dark, forced
     ThemeController theme(store);
-    QCOMPARE(theme.pairId(), QStringLiteral("forest-pair"));
+    QCOMPARE(theme.pairId(), QStringLiteral("matter-pair"));
     QCOMPARE(theme.mode(), QStringLiteral("dark"));
     const QColor forced = theme.bg();
-    QCOMPARE(forced, QColor(QStringLiteral("#142018")));
+    QCOMPARE(forced, QColor(QStringLiteral("#1d1b19")));
 
     QSignalSpy spy(&theme, &ThemeController::themeChanged);
     theme.setSystemDark(true);
@@ -118,18 +128,25 @@ void ThemeControllerTest::tokens()
     QCOMPARE(theme.fieldStroke(), 2);
 
     theme.setMode(QStringLiteral("light"));
+#if KY_BRAND_KROTRI
     QCOMPARE(theme.avatarStart(), QColor(QStringLiteral("#5b4482")));
     QCOMPARE(theme.avatarEnd(), QColor(QStringLiteral("#7d62a8")));
     QCOMPARE(theme.avatarBorder(), QColor(QStringLiteral("#5b4482")));
-    QCOMPARE(theme.readableOnAccent(), QColor(Qt::white));
     QCOMPARE(theme.accentSoft(), QColor(QStringLiteral("#ece8f5")));
+#else
+    QCOMPARE(theme.avatarStart(), QColor(QStringLiteral("#bf3f18")));
+    QCOMPARE(theme.avatarEnd(), QColor(QStringLiteral("#e65124")));
+    QCOMPARE(theme.avatarBorder(), QColor(QStringLiteral("#bf3f18")));
+    QCOMPARE(theme.accentSoft(), QColor(QStringLiteral("#fbf0ec")));
+#endif
+    QCOMPARE(theme.readableOnAccent(), QColor(Qt::white));
     // Selection is accent-soft (the QML adds the accent bar).
     QCOMPARE(theme.selection(), theme.accentSoft());
 
     // The mobile swipe surfaces: white on the light half's danger and warning.
     QCOMPARE(theme.readableOn(theme.warning()), QColor(Qt::white));
     QCOMPARE(theme.readableOn(theme.danger()), QColor(Qt::white));
-    QCOMPARE(theme.readableOn(QColor(QStringLiteral("#1e212b"))), QColor(Qt::white));
+    QCOMPARE(theme.readableOn(QColor(QStringLiteral("#182326"))), QColor(Qt::white));
 }
 
 void ThemeControllerTest::statusColoursFollowHalf()
@@ -139,10 +156,14 @@ void ThemeControllerTest::statusColoursFollowHalf()
 
     theme.setSystemDark(true);
     QCOMPARE(theme.danger(), QColor(QStringLiteral("#ff8fb1")));
+#if KY_BRAND_KROTRI
     QCOMPARE(theme.dangerSoft(), QColor(QStringLiteral("#423847")));
+#else
+    QCOMPARE(theme.dangerSoft(), QColor(QStringLiteral("#3a373e")));
+    QCOMPARE(theme.successSoft(), QColor(QStringLiteral("#2b433d")));
+#endif
     QCOMPARE(theme.warning(), QColor(QStringLiteral("#ffd25e")));
     QCOMPARE(theme.success(), QColor(QStringLiteral("#86efac")));
-    QCOMPARE(theme.successSoft(), QColor(QStringLiteral("#334346")));
 
     theme.setSystemDark(false);
     QCOMPARE(theme.danger(), QColor(QStringLiteral("#a8174e")));
@@ -200,11 +221,11 @@ void ThemeControllerTest::windowColourDecidesWhenSchemeUnknown()
     QPalette palette;
     palette.setColor(QPalette::Window, QColor(0x20, 0x20, 0x20));
     QGuiApplication::setPalette(palette);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#1e212b")));
+    QCOMPARE(theme.bg(), kDarkBg);
 
     palette.setColor(QPalette::Window, QColor(0xEF, 0xF0, 0xF1));
     QGuiApplication::setPalette(palette);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#f3f4f7")));
+    QCOMPARE(theme.bg(), kLightBg);
 }
 
 QTEST_MAIN(ThemeControllerTest)

@@ -11,7 +11,7 @@
   <project_license>MIT</project_license>
 
   <name>@KY_BRAND_NAME@</name>
-  <summary>Relay-based email client for KDE Plasma and Plasma Mobile</summary>
+  <summary>Relay-based email client for Linux desktops and phones</summary>
 
   <developer id="com.kysecurity">
     <name>@KY_BRAND_OPERATOR@</name>
@@ -19,8 +19,8 @@
 
   <description>
     <p>
-      @KY_BRAND_NAME@ is a relay-only email client for KDE Plasma and Plasma
-      Mobile. It does not speak IMAP or SMTP directly; instead, all mail and
+      @KY_BRAND_NAME@ is a relay-only email client for Linux desktops and
+      phones. It does not speak IMAP or SMTP directly; instead, all mail and
       contacts sync through its relay server, which also brokers
       device pairing and push notifications over UnifiedPush. The relay a
       device talks to is whichever one its pairing link points at, so
@@ -51,6 +51,16 @@
     <category>Network</category>
     <category>Email</category>
   </categories>
+
+  <!-- One package for desktops and phones: AppShell reflows down to 360px. -->
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
 
   <content_rating type="oars-1.1"/>
 

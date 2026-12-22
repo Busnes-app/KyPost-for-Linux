@@ -8,7 +8,8 @@ using AppTheme::Selection;
 
 namespace {
 
-// Copied from ky-ui 0.22.0 src/themes.js THEME_PALETTES: bg, panel, ink, inkStrong, accent, accentSoft, line, buttonText,
+// Copied from ky-ui a24f350 src/themes.js THEME_PALETTES and src/tokens.css
+// (Busnes, Heather): bg, panel, ink, inkStrong, accent, accentSoft, line, buttonText,
 // danger, warning, success. rgba accentSoft/line are flattened over panel.
 struct KyUiRow
 {
@@ -17,8 +18,13 @@ struct KyUiRow
 };
 
 const KyUiRow kKyUi[] = {
+#if KY_BRAND_KROTRI
     {"heather-light", {0xF3F4F7, 0xFFFFFF, 0x4C5061, 0x1B1E2B, 0x5B4482, 0xECE8F5, 0xC8CBD6, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
     {"heather-dark", {0x1E212B, 0x282C38, 0xBCC1D4, 0xEFF1F7, 0xBAA6E3, 0x35314A, 0x43485C, 0x1E212B, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
+#else
+    {"busnes-light", {0xF8F6F0, 0xFFFFFF, 0x566461, 0x182326, 0xBF3F18, 0xFBF0EC, 0xCCCFCF, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
+    {"busnes-dark", {0x182326, 0x1F2B2E, 0xB3BCB8, 0xF2EFE8, 0xF5865F, 0x2B2622, 0x525A5B, 0x182326, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
+#endif
     {"light-matter", {0xF5EFE5, 0xFFF8EE, 0x4C3D32, 0x2D1F15, 0x805A39, 0xE2D0B8, 0xD4C7B5, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
     {"dark-matter", {0x1D1B19, 0x292725, 0xCFC6BB, 0xF0E9DF, 0xC29A72, 0x49392C, 0x45403A, 0x24170F, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
     {"keystone-light", {0xF4F4F9, 0xFFFFFF, 0x4B4D63, 0x181926, 0x4C42B3, 0xEAE8FA, 0xCACAD9, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
@@ -31,6 +37,16 @@ const KyUiRow kKyUi[] = {
     {"nord", {0x2E3440, 0x3B4252, 0xD8DEE9, 0xECEFF4, 0x88C0D0, 0x4A5B6B, 0x4C566A, 0x0D0F14, 0xECC4C8, 0xFFD25E, 0xBCD4AA}},
 };
 
+// The build's own pair: what the default is, and the pair it must not offer.
+#if KY_BRAND_KROTRI
+const QString kBrand = QStringLiteral("heather"), kBrandName = QStringLiteral("Heather");
+const QString kOther = QStringLiteral("busnes"), kOtherName = QStringLiteral("Busnes");
+#else
+const QString kBrand = QStringLiteral("busnes"), kBrandName = QStringLiteral("Busnes");
+const QString kOther = QStringLiteral("heather"), kOtherName = QStringLiteral("Heather");
+#endif
+const QString kDefaultPair = kBrand + QStringLiteral("-pair");
+
 } // namespace
 
 class AppThemeTest : public QObject
@@ -41,7 +57,7 @@ private slots:
     void pairsMatchKyUi();
     void halvesMatchKyUi();
     void palettesMatchKyUi();
-    void heatherKeepsAndroidAvatarStops();
+    void avatarStops();
     void selectionForSavedValue_data();
     void selectionForSavedValue();
     void savedIdRoundTrips();
@@ -54,17 +70,27 @@ void AppThemeTest::pairsMatchKyUi()
 {
     const QList<AppTheme::Pair>& pairs = AppTheme::pairs();
     QCOMPARE(pairs.size(), 6);
-    const QStringList ids = {"heather-pair", "matter-pair", "keystone-pair", "forest-pair", "damson-pair", "nord-pair"};
-    const QStringList names = {"Heather", "Matter", "Keystone", "Forest", "Damson", "Nord"};
-    const QStringList lights = {"heather-light", "light-matter", "keystone-light", "forest-light", "damson-light", "paper"};
-    const QStringList darks = {"heather-dark", "dark-matter", "keystone-dark", "forest", "damson-dark", "nord"};
+    const QStringList ids = {kDefaultPair, "matter-pair", "keystone-pair", "forest-pair", "damson-pair", "nord-pair"};
+    const QStringList names = {kBrandName, "Matter", "Keystone", "Forest", "Damson", "Nord"};
+    const QStringList lights = {kBrand + "-light", "light-matter", "keystone-light", "forest-light", "damson-light", "paper"};
+    const QStringList darks = {kBrand + "-dark", "dark-matter", "keystone-dark", "forest", "damson-dark", "nord"};
     for (int i = 0; i < pairs.size(); ++i) {
         QCOMPARE(pairs[i].id, ids[i]);
         QCOMPARE(pairs[i].name, names[i]);
         QCOMPARE(pairs[i].lightId, lights[i]);
         QCOMPARE(pairs[i].darkId, darks[i]);
     }
-    QCOMPARE(AppTheme::defaultPairId(), QStringLiteral("heather-pair"));
+    QCOMPARE(AppTheme::defaultPairId(), kDefaultPair);
+    // The other brand's pair is not in this build at all.
+    QVERIFY(!AppTheme::findPair(kOther + "-pair"));
+#if KY_BRAND_KROTRI
+    // Heather replaced Busnes: a saved Busnes half opens as the Heather one.
+    QCOMPARE(AppTheme::findHalf(kOther + "-light")->id, kBrand + "-light");
+    QCOMPARE(AppTheme::findHalf(kOtherName + " Dark")->id, kBrand + "-dark");
+#else
+    QVERIFY(!AppTheme::findHalf(kOther + "-light"));
+    QVERIFY(!AppTheme::findHalf(kOtherName + " Dark"));
+#endif
 }
 
 void AppThemeTest::halvesMatchKyUi()
@@ -78,8 +104,13 @@ void AppThemeTest::halvesMatchKyUi()
         QStringList aliases;
     };
     const Row rows[] = {
+#if KY_BRAND_KROTRI
         {"heather-light", "Heather Light", false, "heather-pair", {"busnes-light", "Busnes Light"}},
         {"heather-dark", "Heather Dark", true, "heather-pair", {"busnes-dark", "Busnes Dark"}},
+#else
+        {"busnes-light", "Busnes Light", false, "busnes-pair", {}},
+        {"busnes-dark", "Busnes Dark", true, "busnes-pair", {}},
+#endif
         {"light-matter", "Matter Light", false, "matter-pair", {"Light Matter"}},
         {"dark-matter", "Matter Dark", true, "matter-pair", {"Dark Matter", "Current"}},
         {"keystone-light", "Keystone Light", false, "keystone-pair", {}},
@@ -116,17 +147,23 @@ void AppThemeTest::palettesMatchKyUi()
     }
 }
 
-void AppThemeTest::heatherKeepsAndroidAvatarStops()
+void AppThemeTest::avatarStops()
 {
-    const ThemePalette light = AppTheme::findHalf(QStringLiteral("heather-light"))->palette;
-    QCOMPARE(light.avatarStart, 0x5B4482u);
-    QCOMPARE(light.avatarEnd, 0x7D62A8u);
-    QCOMPARE(light.avatarBorder, 0x5B4482u);
-    const ThemePalette dark = AppTheme::findHalf(QStringLiteral("heather-dark"))->palette;
-    QCOMPARE(dark.avatarStart, 0xBAA6E3u);
-    QCOMPARE(dark.avatarEnd, 0x8F78BFu);
-    QCOMPARE(dark.avatarBorder, 0xBAA6E3u);
-    // Other halves start and ring in their accent.
+    // The brand's pair has Android's avatar gradient.
+#if KY_BRAND_KROTRI
+    QCOMPARE(AppTheme::findHalf(QStringLiteral("heather-light"))->palette.avatarEnd, 0x7D62A8u);
+    QCOMPARE(AppTheme::findHalf(QStringLiteral("heather-dark"))->palette.avatarEnd, 0x8F78BFu);
+#else
+    const ThemePalette light = AppTheme::findHalf(QStringLiteral("busnes-light"))->palette;
+    QCOMPARE(light.avatarStart, 0xBF3F18u);
+    QCOMPARE(light.avatarEnd, 0xE65124u);
+    QCOMPARE(light.avatarBorder, 0xBF3F18u);
+    const ThemePalette dark = AppTheme::findHalf(QStringLiteral("busnes-dark"))->palette;
+    QCOMPARE(dark.avatarStart, 0xF5865Fu);
+    QCOMPARE(dark.avatarEnd, 0xF26A3Du);
+    QCOMPARE(dark.avatarBorder, 0xF5865Fu);
+#endif
+    // Every half starts and rings in its accent.
     for (const AppTheme::Half& h : AppTheme::halves()) {
         QVERIFY2(h.palette.avatarStart == h.palette.accent, qPrintable(h.id));
         QVERIFY2(h.palette.avatarBorder == h.palette.accent, qPrintable(h.id));
@@ -141,27 +178,34 @@ void AppThemeTest::selectionForSavedValue_data()
     QTest::addColumn<int>("mode");
 
     const int system = int(Mode::System), light = int(Mode::Light), dark = int(Mode::Dark);
-    // Heather took the place of Busnes: an old choice keeps its half.
-    QTest::newRow("Busnes light id") << "busnes-light" << "heather-pair" << light;
-    QTest::newRow("Busnes dark id") << "busnes-dark" << "heather-pair" << dark;
-    QTest::newRow("Busnes pair id") << "busnes-pair" << "heather-pair" << system;
-    QTest::newRow("Busnes Light") << "Busnes Light" << "heather-pair" << light;
-    QTest::newRow("Busnes Dark") << "Busnes Dark" << "heather-pair" << dark;
+    // The brand's own halves: its pair with that half forced (owner rule).
+    QTest::newRow("brand light") << kBrandName + " Light" << kDefaultPair << light;
+    QTest::newRow("brand dark") << kBrandName + " Dark" << kDefaultPair << dark;
+    // Krotri: a saved Busnes half keeps its light or dark. Ky: Heather is unknown.
+#if KY_BRAND_KROTRI
+    QTest::newRow("other brand's half") << kOtherName + " Dark" << kDefaultPair << dark;
+    QTest::newRow("other brand's half id") << kOther + "-light" << kDefaultPair << light;
+#else
+    QTest::newRow("other brand's half") << kOtherName + " Dark" << kDefaultPair << system;
+#endif
+    QTest::newRow("other brand's pair") << kOther + "-pair" << kDefaultPair << system;
     // The old default.
-    QTest::newRow("Follow system") << "Follow system" << "heather-pair" << system;
+    QTest::newRow("Follow system") << "Follow system" << kDefaultPair << system;
     // Old palettes that are now a half keep their look (pairs-spec: a saved
     // half applies that half).
     QTest::newRow("Dark Matter") << "Dark Matter" << "matter-pair" << dark;
     QTest::newRow("Light Matter") << "Light Matter" << "matter-pair" << light;
     QTest::newRow("Forest") << "Forest" << "forest-pair" << dark;
-    // Removed palettes reset to Heather following the system.
+    // Removed palettes, and the retired Ocean and Ky pairs in every form a
+    // build saved them, reset to the default following the system.
     for (const char* removed : {"Tropics", "Tropic Night", "Coffee", "Cyber Punk", "Neon Purple", "Space", "Sky", "Sun",
-                                "Ocean", "White Cliffs", "Patina Ky", "Polished Ky", "ocean", "ocean-pair", "ky-pair"})
-        QTest::newRow(removed) << removed << "heather-pair" << system;
+                                "Ocean", "White Cliffs", "Ocean Dark", "ocean", "white-cliffs", "ocean-pair",
+                                "Patina Ky", "Polished Ky", "Ky Dark", "patina-ky", "polished-ky", "ky-pair"})
+        QTest::newRow(removed) << removed << kDefaultPair << system;
     // Unknown, empty, case-mangled.
-    QTest::newRow("garbage") << "Bogus" << "heather-pair" << system;
-    QTest::newRow("empty") << "" << "heather-pair" << system;
-    QTest::newRow("lowercase name") << "busnes light" << "heather-pair" << system;
+    QTest::newRow("garbage") << "Bogus" << kDefaultPair << system;
+    QTest::newRow("empty") << "" << kDefaultPair << system;
+    QTest::newRow("lowercase name") << "nord dark" << kDefaultPair << system;
     // What this build saves.
     QTest::newRow("pair id") << "nord-pair" << "nord-pair" << system;
     QTest::newRow("half id") << "forest-light" << "forest-pair" << light;
@@ -196,9 +240,9 @@ void AppThemeTest::resolveFollowsMode()
     QCOMPARE(name({"keystone-pair", Mode::System}, true), QStringLiteral("Keystone Dark"));
     QCOMPARE(name({"keystone-pair", Mode::Light}, true), QStringLiteral("Keystone Light"));
     QCOMPARE(name({"keystone-pair", Mode::Dark}, false), QStringLiteral("Keystone Dark"));
-    QCOMPARE(name({"no-such-pair", Mode::System}, true), QStringLiteral("Heather Dark"));
-    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), false), AppTheme::findHalf("heather-light")->palette);
-    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), true), AppTheme::findHalf("heather-dark")->palette);
+    QCOMPARE(name({"no-such-pair", Mode::System}, true), kBrandName + " Dark");
+    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), false), AppTheme::findHalf(kBrand + "-light")->palette);
+    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), true), AppTheme::findHalf(kBrand + "-dark")->palette);
 }
 
 void AppThemeTest::systemPrefersDark()

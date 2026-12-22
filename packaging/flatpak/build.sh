@@ -11,6 +11,22 @@ script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root="$script_dir/../.."
 manifest="$script_dir/com.kysecurity.mail.yaml"
 
+# KY_BRAND=ky builds the self-hosted brand. flatpak-builder has no manifest
+# variables, so that build uses a copy beside the original (the relative
+# source paths must keep resolving), removed on exit.
+brand="${KY_BRAND:-krotri}"
+case "$brand" in
+    krotri) ;;
+    ky)
+        ky_manifest="$script_dir/.com.kysecurity.mail.ky.yaml"
+        trap 'rm -f "$ky_manifest"' EXIT
+        sed 's/-DKY_BRAND=krotri/-DKY_BRAND=ky/' "$manifest" > "$ky_manifest"
+        grep -q -e '-DKY_BRAND=ky$' "$ky_manifest" || { echo "build.sh: no KY_BRAND line in $manifest" >&2; exit 1; }
+        manifest="$ky_manifest"
+        ;;
+    *) echo "build.sh: KY_BRAND must be krotri or ky, not '$brand'" >&2; exit 1 ;;
+esac
+
 # cd to the repo root so build_dir lands there as plain "build-flatpak",
 # matching .gitignore's /build*/ pattern and the README/CI convention --
 # otherwise a caller invoking this script from elsewhere would scatter build

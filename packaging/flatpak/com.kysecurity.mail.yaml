@@ -371,6 +371,9 @@ modules:
     run-tests: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
+      # krotri (hosted) or ky (self-hosted); build.sh rewrites this line for
+      # KY_BRAND=ky. The app ID and everything stored stay the same.
+      - -DKY_BRAND=krotri
       # Points at the sqlcipher module above, already installed into /app by
       # the time this module configures. Losing this line no longer produces
       # a quietly-unencrypted package: CMakeLists.txt stops a Release build

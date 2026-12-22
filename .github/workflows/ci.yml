@@ -441,8 +441,9 @@ jobs:
       - name: Configure (core only, Qt 5.15)
         run: |
           set -o pipefail
+          # The Ky brand here, Krotri (the default) in every other job.
           cmake -B build -S . -G Ninja -DKYPOST_CORE_ONLY=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-            -DKYPOST_SQLCIPHER_ROOT=/tmp/sqlcipher | tee configure.log
+            -DKY_BRAND=ky -DKYPOST_SQLCIPHER_ROOT=/tmp/sqlcipher | tee configure.log
           grep 'kypostcore: Qt 5\.15\.' configure.log \
             || { echo "::error::core-qt5 configured against the wrong Qt (expected 5.15)"; exit 1; }
 

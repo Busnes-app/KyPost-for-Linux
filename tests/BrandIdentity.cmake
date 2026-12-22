@@ -1,7 +1,7 @@
-# ctest BrandIdentity: the Krotri rename changed display names only.
+# ctest BrandIdentity: the brand (KY_BRAND) changes display names only.
 # Every identifier below is data: renaming it would orphan users' settings,
 # keyring secrets, notification settings, pairing links or Flatpak updates.
-# Run by tests/CMakeLists.txt with SRC, BIN, BRAND_NAME and the validators.
+# Run by tests/CMakeLists.txt with SRC, BIN, BRAND_NAME, ICON_DIR and the validators.
 set(failures "")
 macro(expect file text)
   file(READ "${file}" _content)
@@ -46,8 +46,22 @@ if(NOT failures)
   expect("${metainfo}" "<developer id=\"com.kysecurity\">")
   expect("${metainfo}" "<launchable type=\"desktop-id\">com.kysecurity.mail.desktop</launchable>")
   expect("${service}" "\nName=com.kysecurity.mail\n")
+  expect("${desktop}" "\nX-Purism-FormFactor=Workstation;Mobile;\n")
+  expect("${metainfo}" "<display_length compare=\"ge\">360</display_length>")
+  expect("${metainfo}" "<control>touch</control>")
   foreach(f "${desktop}" "${notifyrc}")
-    refuse("${f}" "KyPost|@[A-Z_]+@")
+    if(NOT BRAND_NAME STREQUAL "KyPost")
+      refuse("${f}" "KyPost")
+    endif()
+    refuse("${f}" "@[A-Z_]+@")
+  endforeach()
+  # The brand's own icon, under the name both brands share.
+  foreach(icon scalable/apps/com.kysecurity.mail.svg 48x48/apps/com.kysecurity.mail.png 256x256/apps/com.kysecurity.mail.png)
+    file(SHA256 "${ICON_DIR}/hicolor/${icon}" _want)
+    file(SHA256 "${prefix}/share/icons/hicolor/${icon}" _got)
+    if(NOT _want STREQUAL _got)
+      string(APPEND failures "\n  ${icon}: not the ${BRAND_NAME} icon")
+    endif()
   endforeach()
   refuse("${metainfo}" "@[A-Z_]+@")
 endif()

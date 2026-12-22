@@ -123,8 +123,22 @@ else()
 endif()
 message(STATUS "kypostcore: Qt ${Qt${QT_VERSION_MAJOR}Core_VERSION}")
 
-# Display names (KY_BRAND_*), read from the vendored ky-ui brand config.
+# KY_BRAND=krotri|ky and the KY_BRAND_* values it selects, read from the
+# vendored ky-ui brand config. Everything compiled in goes through kybrand.
 include(packaging/brand/brand.cmake)
+message(STATUS "brand: ${KY_BRAND} (${KY_BRAND_NAME})")
+add_library(kybrand INTERFACE)
+target_compile_definitions(kybrand INTERFACE
+  KY_BRAND_KROTRI=${KY_BRAND_KROTRI}
+  KY_BRAND_NAME="${KY_BRAND_NAME}"
+  KY_BRAND_CALENDAR_NAME="${KY_BRAND_CALENDAR_NAME}"
+  KY_BRAND_ENCRYPTED_SUBJECT="${KY_BRAND_ENCRYPTED_SUBJECT}"
+  KY_BRAND_OPERATOR_LINE="${KY_BRAND_OPERATOR_LINE}"
+  KY_BRAND_EULA_URL="${KY_BRAND_EULA_URL}"
+  KY_BRAND_PRIVACY_URL="${KY_BRAND_PRIVACY_URL}")
+# The brand's icon as Qt resources, for the app and every QML test harness.
+set(KY_APPICON_QRC "${CMAKE_BINARY_DIR}/brand/appicon.qrc")
+configure_file(app/resources/appicon.qrc.in "${KY_APPICON_QRC}" @ONLY)
 
 add_subdirectory(core)
 # libFuzzer targets for parsers of untrusted input; clang only. See fuzz/CMakeLists.txt.
