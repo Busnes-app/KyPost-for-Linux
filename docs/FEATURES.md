@@ -59,7 +59,9 @@ Commands and unlinked file paths below are relative to the repository root.
   Danger, warning and success have their own colours in every theme; text follows your system
   font size.
 - **Device pairing** — paste a link, or use a `kypost://` deep link. The Krotri build opens
-  Krotri Mail in your browser to make the link, so you never type a server address.
+  Krotri Mail in your browser to make the link, or your own server's page if you choose "Use a
+  self-hosted server" and enter its https address. Settings and the folder drawer show which
+  server you are on.
 - **Desktop and phone in one package** — Plasma and GNOME on Wayland and X11, Plasma Mobile and
   Phosh, from 360 pixels wide.
 - **Localized** — the code wraps every user-facing string for translation (`po/`).

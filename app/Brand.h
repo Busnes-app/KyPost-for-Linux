@@ -27,15 +27,17 @@ inline QString hostedMailOrigin(const QString& domain)
 } // namespace Brand
 
 // brandName: the product's display name.
+// brandAccountName: the suite account ("Krotri Account").
 // brandOperatorLine, brandEulaUrl, brandPrivacyUrl: the legal footer; the
 //   links are empty in the Ky build.
-// brandPairingPage: the hosted page that pairs a device, so the Krotri build
-//   never asks where the server is. Empty in the Ky build.
+// brandPairingPage: the hosted page that pairs a device, the Krotri build's
+//   first choice. Empty in the Ky build.
 inline void exposeBrand(QQmlEngine* engine)
 {
     QQmlContext* context = engine->rootContext();
     const QString origin = Brand::hostedMailOrigin(qEnvironmentVariable("KY_HOSTED_DOMAIN"));
     context->setContextProperty(QStringLiteral("brandName"), QStringLiteral(KY_BRAND_NAME));
+    context->setContextProperty(QStringLiteral("brandAccountName"), QStringLiteral(KY_BRAND_ACCOUNT_NAME));
     context->setContextProperty(QStringLiteral("brandOperatorLine"), QStringLiteral(KY_BRAND_OPERATOR_LINE));
     context->setContextProperty(QStringLiteral("brandEulaUrl"), QStringLiteral(KY_BRAND_EULA_URL));
     context->setContextProperty(QStringLiteral("brandPrivacyUrl"), QStringLiteral(KY_BRAND_PRIVACY_URL));

@@ -45,7 +45,9 @@ the session can.
 ## Trust boundaries
 
 1. **Device → relay.** HTTPS. A pairing link may use `http` only for a loopback host
-   (`app/pairing/PairingController.cpp`). Redirects are allowed only within the requested
+   (`app/pairing/PairingController.cpp`). A self-hosted address typed in the Krotri build must
+   be `https`, loopback included, and cannot name the hosted service
+   (`app/pairing/ServerAddress.h`); it only selects the page opened in the browser. Redirects are allowed only within the requested
    origin by default, and replies are capped at 8 MiB (`core/net/HttpClient.cpp`). The pin is
    taken from the pairing link's `pin=` when there is one. Without `pin=`, the certificate that
    served registration is pinned on first use. The stored pin is the SHA-256 of the public key

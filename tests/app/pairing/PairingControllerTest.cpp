@@ -78,6 +78,7 @@ private slots:
     void registrationUrlWithAForeignPathIsRejected();
     void punycodeHostsAreShownInAsciiFormNotDecoded();
     void removePairingIsRefusedWhileLocked();
+    void selfHostedServerNamesTheServersOwnPairingPage();
 
     // New-device approval (#516): register answers 202 for a web-minted token.
     void approvalThenApprovedCompletesPairing();
@@ -119,6 +120,42 @@ QUrl PairingControllerTest::buildLink(const QMap<QString, QString>& params)
         query.addQueryItem(it.key(), it.value());
     url.setQuery(query);
     return url;
+}
+
+// The typed address only picks which page to open: no pairing starts and
+// nothing is contacted until that page's link is confirmed.
+void PairingControllerTest::selfHostedServerNamesTheServersOwnPairingPage()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    SecureStoreFile secureStore(dir.path());
+    PairingStore pairingStore(secureStore);
+    SettingsStore settingsStore(dir.filePath(QStringLiteral("settings.ini")));
+    QNetworkAccessManager manager;
+    HttpClient http(manager);
+    NativeRegistrationClient client(http);
+    HttpClientPinSink pinSink(http);
+    NetworkExecutor executor(3000);
+    DeviceRegistrationService service(client, pairingStore, settingsStore, pinSink);
+    PairingController controller(service, pairingStore, settingsStore, pinSink, executor);
+
+    const QVariantMap good = controller.selfHostedServer(QStringLiteral("Mail.Example.com:8443/inbox"));
+    QCOMPARE(good.value(QStringLiteral("origin")).toString(), QStringLiteral("https://mail.example.com:8443"));
+    QCOMPARE(good.value(QStringLiteral("page")).toString(),
+             QStringLiteral("https://mail.example.com:8443/settings/account"));
+    QCOMPARE(good.value(QStringLiteral("error")).toString(), QString());
+
+    for (const char* refused : {"mail.krotri.app", "http://127.0.0.1:8080", "me@example.com", ""}) {
+        const QVariantMap bad = controller.selfHostedServer(QString::fromLatin1(refused));
+        QVERIFY2(bad.value(QStringLiteral("origin")).toString().isEmpty(), refused);
+        QVERIFY2(bad.value(QStringLiteral("page")).toString().isEmpty(), refused);
+        QVERIFY2(!bad.value(QStringLiteral("error")).toString().isEmpty(), refused);
+    }
+    // The refusal names the account to use instead.
+    QVERIFY(controller.selfHostedServer(QStringLiteral("krotri.app")).value(QStringLiteral("error")).toString()
+                .contains(QStringLiteral(KY_BRAND_ACCOUNT_NAME)));
+    QCOMPARE(controller.pairingState(), QStringLiteral("idle"));
+    QVERIFY(controller.pendingPairOrigin().isEmpty());
 }
 
 void PairingControllerTest::pairFromDeepLinkEntersConfirmStateWithoutNetworkCall()

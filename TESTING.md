@@ -697,15 +697,21 @@ every message as undecryptable — check that first, it is the cheapest of these
       Dark" opens as Nord with Mode Dark, "Busnes Dark" in a Krotri build as
       Heather with Mode Dark, and a retired palette (Ocean, Ky, Sky) as the
       brand's pair, System.
-- [ ] **Krotri sign-in.** An unpaired Krotri build shows "Open Krotri Mail",
-      which opens `https://mail.krotri.app/settings/account` in the browser,
-      and never asks for a server address. EULA and Privacy Policy open
+- [ ] **Krotri sign-in.** An unpaired Krotri build shows "Continue
+      with Krotri Account", which opens
+      `https://mail.krotri.app/settings/account` in the browser, and below it
+      "Use a self-hosted server". There an https address opens that server's
+      `/settings/account`; `http://`, an address with a user name, and any
+      spelling of a krotri.app name are refused, the last with a pointer to
+      Krotri Account. Pair, sync and remove the pairing with your own server;
+      the folder drawer and Settings > Connection name it. EULA and Privacy Policy open
       https://krotri.com/eula.html and https://krotri.com/privacy.html, above
       "Krotri, built on Ky Technologies.". A Ky build shows neither.
 - [ ] **On a phone (Plasma Mobile and Phosh)**, portrait and landscape: the
       app starts in the mobile layout, nothing is cut off or scrolls sideways,
       the on-screen keyboard never covers the focused field, and a long press
-      on a mail row opens its menu.
+      on a mail row opens its menu. Send in Compose is in the top bar and stays
+      visible with the keyboard open.
 - [ ] **The layout follows the window width.** Drag a desktop window from
       wide to narrow: list and detail side by side at 840px and up, the
       left rail from 600px, the bottom bar below 600px, with no restart and

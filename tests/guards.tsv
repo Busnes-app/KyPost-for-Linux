@@ -651,3 +651,6 @@ core/pgp/DeviceEnrollmentCrypto.cpp	    preimage.append(publicKey);	    preimage
 # Spec A P3: a state write that omits openpgp makes the server store ["v4"].
 core/net/PgpDeviceEnrollmentClient.cpp	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}},	PgpDeviceEnrollmentClientTest:aStateReportKeepsTheReaderCapabilities
 core/net/PgpDeviceEnrollmentClient.cpp	                    {QStringLiteral("fingerprint"), held.activeFingerprint}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	                    {QStringLiteral("fingerprint"), held.activeFingerprint}},	PgpDeviceEnrollmentClientTest:acknowledgesExactlyTheDeliveredRing
+# "Use a self-hosted server" never takes a hosted name, however it is spelled, nor plain http.
+app/pairing/ServerAddress.h	    if (isHosted(host))	    if (false)	BrandTest:selfHostedAddress
+app/pairing/ServerAddress.h	    if (url.scheme() != QLatin1String("https"))	    if (false)	BrandTest:selfHostedAddress

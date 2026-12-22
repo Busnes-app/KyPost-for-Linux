@@ -13,10 +13,11 @@ import "../components"
 // forwards user input to the Pairing singleton (Task 34) and renders
 // whatever state that singleton reports.
 //
-// Never asks where the server is: a pairing link names it. The Krotri build
-// also opens its own built-in web page (brandPairingPage, app/Brand.h), where
-// "Pair this device" hands the link back; the Ky build, whose web address only
-// the user knows, says to open it.
+// A pairing link names its server. The Krotri build first offers its own web
+// page (brandPairingPage, app/Brand.h), where "Pair this device" hands the link
+// back; "Use a self-hosted server" asks for an address and opens the same page
+// on that server. The Ky build, whose web address only the user knows, says to
+// open it.
 //
 // Paste-link only, no camera/QR scanning -- global constraint 6: desktop
 // pairing is explicitly out of scope, and neither reference client's QR
@@ -34,6 +35,31 @@ Item {
     // push-navigation vs. a pane" shape as EmailDetail/Compose/ContactDetail
     // (Tasks 35/36): whichever root hosts this decides what "close" means.
     signal closed()
+
+    // "Use a self-hosted server" (Krotri build only).
+    property bool selfHosted: false
+    property string serverError: ""
+    property string openedServer: ""
+
+    // Only the checked address goes to the browser, never the typed text.
+    function openServer() {
+        const server = Pairing.selfHostedServer(serverField.text)
+        root.serverError = server.error
+        root.openedServer = server.origin
+        if (server.page !== "")
+            Qt.openUrlExternally(server.page)
+        Qt.callLater(root.showServerAnswer)
+    }
+    // The answer sits below the field, where a short window would hide it.
+    function showServerAnswer() {
+        const bottom = openServerButton.mapToItem(flick.contentItem, 0, openServerButton.height).y + 8
+        flick.contentY = Math.max(flick.contentY, Math.min(bottom - flick.height, flick.contentHeight - flick.height))
+    }
+    onSelfHostedChanged: {
+        root.serverError = ""
+        root.openedServer = ""
+        flick.contentY = 0
+    }
 
     implicitWidth: 360
     implicitHeight: 640
@@ -109,7 +135,9 @@ Item {
                     objectName: "pairingIntro"
                     textFormat: Text.PlainText
                     text: brandPairingPage !== ""
-                          ? i18n("Sign in to %1 in your browser and choose Pair this device.", brandName)
+                          ? (root.selfHosted
+                             ? i18n("Enter your server's address. Sign in on its page in your browser and choose Pair this device.")
+                             : i18n("Sign in with %1 in your browser and choose Pair this device.", brandAccountName))
                           : i18n("Open a pairing link from the web app, or paste it below.")
                     color: Theme.ink
                     font.family: Theme.fontUi
@@ -121,9 +149,59 @@ Item {
                 PrimaryButton {
                     objectName: "openPairingPage"
                     Layout.alignment: Qt.AlignHCenter
-                    visible: brandPairingPage !== ""
-                    text: i18n("Open %1", brandName)
+                    visible: brandPairingPage !== "" && !root.selfHosted
+                    text: i18n("Continue with %1", brandAccountName)
                     onClicked: Qt.openUrlExternally(brandPairingPage)
+                }
+                ThemedTextField {
+                    id: serverField
+                    objectName: "serverField"
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.maximumWidth: 480
+                    Layout.fillWidth: true
+                    visible: root.selfHosted
+                    placeholderText: "https://mail.example.com"
+                    inputField.font.family: Theme.fontMono
+                    inputField.inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+                    onTextChanged: { root.serverError = ""; root.openedServer = "" }
+                    Connections {
+                        target: serverField.inputField
+                        function onAccepted() { root.openServer() }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    objectName: "serverError"
+                    visible: root.serverError !== ""
+                    textFormat: Text.PlainText
+                    text: root.serverError
+                    color: Theme.danger
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.fontSender
+                    font.weight: Font.DemiBold
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    Layout.fillWidth: true
+                    objectName: "openedServer"
+                    visible: root.openedServer !== ""
+                    textFormat: Text.PlainText
+                    text: i18n("Opened in your browser: %1", root.openedServer)
+                    color: Theme.inkStrong
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.fontSender
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                }
+                PrimaryButton {
+                    id: openServerButton
+                    objectName: "openServer"
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: root.selfHosted
+                    text: i18n("Open server")
+                    enabled: serverField.text.trim() !== ""
+                    onClicked: root.openServer()
                 }
                 Text {
                     Layout.fillWidth: true
@@ -156,6 +234,16 @@ Item {
                     text: i18n("Pair")
                     enabled: pasteField.text.trim() !== ""
                     onClicked: Pairing.pairFromPastedLink(pasteField.text)
+                }
+
+                // The quieter second choice.
+                GhostButton {
+                    objectName: "toggleSelfHosted"
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 8
+                    visible: brandPairingPage !== ""
+                    text: root.selfHosted ? i18n("Use %1 instead", brandAccountName) : i18n("Use a self-hosted server")
+                    onClicked: root.selfHosted = !root.selfHosted
                 }
             }
 

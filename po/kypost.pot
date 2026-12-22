@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kypost\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 11:43-0500\n"
+"POT-Creation-Date: 2026-12-22 16:29-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -84,8 +84,8 @@ msgstr ""
 #: app/contacts/ContactsController.cpp:436
 #: app/contacts/ContactsController.cpp:484
 #: app/contacts/ContactsController.cpp:554 app/mail/MailController.cpp:283
-#: app/mail/MailController.cpp:409 app/mail/MailController.cpp:1019
-#: app/mail/MailController.cpp:2501 app/mail/MailController.cpp:2892
+#: app/mail/MailController.cpp:414 app/mail/MailController.cpp:1024
+#: app/mail/MailController.cpp:2520 app/mail/MailController.cpp:2911
 #: app/pgp/PgpQrController.cpp:119 app/pgp/PgpQrController.cpp:159
 #, kde-format
 msgid "Not paired"
@@ -497,347 +497,347 @@ msgstr ""
 msgid "Could not check that the server can schedule mail. Nothing was sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:447
+#: app/mail/MailController.cpp:452
 #, kde-format
 msgid ""
 "Downloaded mail could not be saved to this device. Check free disk space; "
 "the next refresh will try again."
 msgstr ""
 
-#: app/mail/MailController.cpp:460
+#: app/mail/MailController.cpp:465
 #, kde-format
 msgid "Refresh failed"
 msgstr ""
 
-#: app/mail/MailController.cpp:503
+#: app/mail/MailController.cpp:508
 #, kde-format
 msgid ""
 "That message could not be found. It may have been moved or deleted, or it "
 "may be in a folder %1 has not synced."
 msgstr ""
 
-#: app/mail/MailController.cpp:539
+#: app/mail/MailController.cpp:544
 #, kde-format
 msgid "Older mail could not be loaded."
 msgstr ""
 
-#: app/mail/MailController.cpp:602
+#: app/mail/MailController.cpp:607
 #, kde-format
 msgid "Action failed"
 msgstr ""
 
-#: app/mail/MailController.cpp:690
+#: app/mail/MailController.cpp:695
 #, kde-format
 msgid "That time is in the past or too far ahead"
 msgstr ""
 
-#: app/mail/MailController.cpp:798
+#: app/mail/MailController.cpp:803
 #, kde-format
 msgid "Could not save the change on this device."
 msgstr ""
 
-#: app/mail/MailController.cpp:848
+#: app/mail/MailController.cpp:853
 #, kde-format
 msgid "Could not mark the message as unread."
 msgstr ""
 
-#: app/mail/MailController.cpp:874 app/mail/MailController.cpp:2734
+#: app/mail/MailController.cpp:879 app/mail/MailController.cpp:2753
 #, kde-format
 msgid "This restored draft is no longer available. Reopen it from Drafts."
 msgstr ""
 
-#: app/mail/MailController.cpp:880 app/mail/MailController.cpp:894
-#: app/mail/MailController.cpp:900
+#: app/mail/MailController.cpp:885 app/mail/MailController.cpp:899
+#: app/mail/MailController.cpp:905
 #, kde-format
 msgid "Attachments exceed the 25 MB limit"
 msgstr ""
 
-#: app/mail/MailController.cpp:888
+#: app/mail/MailController.cpp:893
 #, kde-format
 msgid "Could not open attachment: %1"
 msgstr ""
 
-#: app/mail/MailController.cpp:1058
+#: app/mail/MailController.cpp:1063
 #, kde-format
 msgid "Could not create folder"
 msgstr ""
 
-#: app/mail/MailController.cpp:1068
+#: app/mail/MailController.cpp:1073
 #, kde-format
 msgid "Could not rename folder"
 msgstr ""
 
-#: app/mail/MailController.cpp:1087
+#: app/mail/MailController.cpp:1092
 #, kde-format
 msgid "Could not delete folder"
 msgstr ""
 
-#: app/mail/MailController.cpp:1197
+#: app/mail/MailController.cpp:1215
 #, kde-format
 msgid ""
 "Could not check this account's draft protection. Nothing was uploaded. Try "
 "again."
 msgstr ""
 
-#: app/mail/MailController.cpp:1199
+#: app/mail/MailController.cpp:1217
 #, kde-format
 msgid ""
 "This account has no usable OpenPGP identity. The draft was not uploaded."
 msgstr ""
 
-#: app/mail/MailController.cpp:1202
+#: app/mail/MailController.cpp:1220
 #, kde-format
 msgid "GnuPG is unavailable. Install GnuPG to save an encrypted draft."
 msgstr ""
 
-#: app/mail/MailController.cpp:1204
+#: app/mail/MailController.cpp:1222
 #, kde-format
 msgid ""
 "Your OpenPGP key is unavailable. Enroll this device before saving the draft."
 msgstr ""
 
-#: app/mail/MailController.cpp:1206
+#: app/mail/MailController.cpp:1224
 #, kde-format
 msgid "Key unlock was cancelled or failed. The draft was not uploaded."
 msgstr ""
 
-#: app/mail/MailController.cpp:1208
+#: app/mail/MailController.cpp:1226
 #, kde-format
 msgid "Could not encrypt the draft. Nothing was uploaded."
 msgstr ""
 
-#: app/mail/MailController.cpp:1210
+#: app/mail/MailController.cpp:1228
 #, kde-format
 msgid ""
 "The draft exceeds the server's 25 MiB request limit. Remove an attachment "
 "and try again."
 msgstr ""
 
-#: app/mail/MailController.cpp:1212
+#: app/mail/MailController.cpp:1230
 #, kde-format
 msgid "Could not save draft"
 msgstr ""
 
-#: app/mail/MailController.cpp:1218
+#: app/mail/MailController.cpp:1236
 #, kde-format
 msgid "Saved to Drafts, but %1 could not open your browser."
 msgstr ""
 
-#: app/mail/MailController.cpp:1286
+#: app/mail/MailController.cpp:1304
 #, kde-format
 msgid ""
 "Could not check how this account protects mail. Nothing was sent. Try again."
 msgstr ""
 
-#: app/mail/MailController.cpp:1295
+#: app/mail/MailController.cpp:1313
 #, kde-format
 msgid ""
 "This account's mail is encrypted on this computer. Nothing was sent; press "
 "Send again to send it encrypted."
 msgstr ""
 
-#: app/mail/MailController.cpp:1296
+#: app/mail/MailController.cpp:1314
 #, kde-format
 msgid ""
 "This account's mail is encrypted, and GnuPG is not available on this "
 "computer. Nothing was sent; continue in webmail to send it."
 msgstr ""
 
-#: app/mail/MailController.cpp:1356
+#: app/mail/MailController.cpp:1374
 #, kde-format
 msgid ""
 "This account's PGP key is held only in your browser, so this app cannot "
 "encrypt on its behalf. Continue in webmail to send it."
 msgstr ""
 
-#: app/mail/MailController.cpp:1372 app/mail/MailController.cpp:2566
+#: app/mail/MailController.cpp:1390 app/mail/MailController.cpp:2585
 #, kde-format
 msgid ""
 "Not sent: the server could not link this reply to the message it answers "
 "(%1). Press Send again to send it as a new conversation."
 msgstr ""
 
-#: app/mail/MailController.cpp:1382
+#: app/mail/MailController.cpp:1400
 #, kde-format
 msgid "Could not send message"
 msgstr ""
 
-#: app/mail/MailController.cpp:1401
+#: app/mail/MailController.cpp:1419
 #, kde-format
 msgid "That time is in the past or too far ahead. Nothing was sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:1408
+#: app/mail/MailController.cpp:1426
 #, kde-format
 msgid "Scheduled for %1. Cancel it from Scheduled."
 msgstr ""
 
-#: app/mail/MailController.cpp:1674
+#: app/mail/MailController.cpp:1692
 #, kde-format
 msgid ""
 "This device is paired over an insecure connection, so %1 cannot open webmail "
 "for you. Open your mail in a browser to send this message."
 msgstr ""
 
-#: app/mail/MailController.cpp:1710
+#: app/mail/MailController.cpp:1729
 #, kde-format
 msgid "Could not list attachments"
 msgstr ""
 
-#: app/mail/MailController.cpp:1822
+#: app/mail/MailController.cpp:1841
 #, kde-format
 msgid ""
 "%1 locked before the download finished, so it was not saved. Download it "
 "again."
 msgstr ""
 
-#: app/mail/MailController.cpp:1842
+#: app/mail/MailController.cpp:1861
 #, kde-format
 msgid "Download failed"
 msgstr ""
 
-#: app/mail/MailController.cpp:1882
+#: app/mail/MailController.cpp:1901
 #, kde-format
 msgid "Could not create the download folder %1"
 msgstr ""
 
-#: app/mail/MailController.cpp:1889
+#: app/mail/MailController.cpp:1908
 #, kde-format
 msgid "Could not write attachment to %1"
 msgstr ""
 
-#: app/mail/MailController.cpp:1893 app/mail/MailController.cpp:2007
+#: app/mail/MailController.cpp:1912 app/mail/MailController.cpp:2026
 #, kde-format
 msgid "The attachment could not be written in full (is the disk full?)."
 msgstr ""
 
-#: app/mail/MailController.cpp:1950
+#: app/mail/MailController.cpp:1969
 #, kde-format
 msgid "unknown"
 msgstr ""
 
-#: app/mail/MailController.cpp:1948
+#: app/mail/MailController.cpp:1967
 #, kde-format
 msgid ""
 "%2 will not open attachments of this type (%1). Turn off Hostile Location "
 "Protection to save it and open it yourself."
 msgstr ""
 
-#: app/mail/MailController.cpp:1968
+#: app/mail/MailController.cpp:1987
 #, kde-format
 msgid ""
 "%2 will not write this attachment: the temporary location (%1) is a link to "
 "somewhere else."
 msgstr ""
 
-#: app/mail/MailController.cpp:1974
+#: app/mail/MailController.cpp:1993
 #, kde-format
 msgid ""
 "%2 will not write this attachment: the temporary location (%1) cannot be "
 "made private to you."
 msgstr ""
 
-#: app/mail/MailController.cpp:1991
+#: app/mail/MailController.cpp:2010
 #, kde-format
 msgid "Could not open the attachment"
 msgstr ""
 
-#: app/mail/MailController.cpp:2002
+#: app/mail/MailController.cpp:2021
 #, kde-format
 msgid ""
 "%1 will not write this attachment: it cannot be kept unreadable to other "
 "users of this machine."
 msgstr ""
 
-#: app/mail/MailController.cpp:2015
+#: app/mail/MailController.cpp:2034
 #, kde-format
 msgid "%1 could not open the attachment with any installed application."
 msgstr ""
 
-#: app/mail/MailController.cpp:2151
+#: app/mail/MailController.cpp:2170
 #, kde-format
 msgid "This message could not be loaded. Refresh, then open it again."
 msgstr ""
 
-#: app/mail/MailController.cpp:2152
+#: app/mail/MailController.cpp:2171
 #, kde-format
 msgid "This message could not be loaded. Search again to retry."
 msgstr ""
 
-#: app/mail/MailController.cpp:2155
+#: app/mail/MailController.cpp:2174
 #, kde-format
 msgid "Loading message…"
 msgstr ""
 
-#: app/mail/MailController.cpp:2161
+#: app/mail/MailController.cpp:2180
 #, kde-format
 msgid ""
 "%1 cannot show this message's text here. It may be encrypted; open it in "
 "webmail."
 msgstr ""
 
-#: app/mail/MailController.cpp:2232
+#: app/mail/MailController.cpp:2251
 #, kde-format
 msgid "Verify signature"
 msgstr ""
 
-#: app/mail/MailController.cpp:2232
+#: app/mail/MailController.cpp:2251
 #, kde-format
 msgid "Decrypt with your key"
 msgstr ""
 
-#: app/mail/MailController.cpp:2234
+#: app/mail/MailController.cpp:2253
 #, kde-format
 msgid "OpenPGP check"
 msgstr ""
 
-#: app/mail/MailController.cpp:2237
+#: app/mail/MailController.cpp:2256
 #, kde-format
 msgid "Checking whether this message can be decrypted or verified here…"
 msgstr ""
 
-#: app/mail/MailController.cpp:2248
+#: app/mail/MailController.cpp:2267
 #, kde-format
 msgid ""
 "No local OpenPGP payload was available. If you expected protected mail, "
 "check it in webmail or update your relay."
 msgstr ""
 
-#: app/mail/MailController.cpp:2354
+#: app/mail/MailController.cpp:2373
 #, kde-format
 msgid "%1 (expired key)"
 msgstr ""
 
-#: app/mail/MailController.cpp:2356
+#: app/mail/MailController.cpp:2375
 #, kde-format
 msgid "%1 (revoked key)"
 msgstr ""
 
-#: app/mail/MailController.cpp:2358
+#: app/mail/MailController.cpp:2377
 #, kde-format
 msgid "%1 (confirm the key in webmail)"
 msgstr ""
 
-#: app/mail/MailController.cpp:2556
+#: app/mail/MailController.cpp:2575
 #, kde-format
 msgid ""
 "Sent, but some Bcc recipients may not have received it, and it may be "
 "missing from Sent. Don't send it to everyone again."
 msgstr ""
 
-#: app/mail/MailController.cpp:2557
+#: app/mail/MailController.cpp:2576
 #, kde-format
 msgid ""
 "Sent, but some Bcc recipients may not have received it. Don't send it to "
 "everyone again."
 msgstr ""
 
-#: app/mail/MailController.cpp:2578
+#: app/mail/MailController.cpp:2597
 #, kde-format
 msgid "The message could not be sent. Try again."
 msgstr ""
 
-#: app/mail/MailController.cpp:2582
+#: app/mail/MailController.cpp:2601
 #, kde-format
 msgid ""
 "The server needs this device to be enrolled again before it sends encrypted "
@@ -845,54 +845,54 @@ msgid ""
 "Settings, then send it."
 msgstr ""
 
-#: app/mail/MailController.cpp:2586
+#: app/mail/MailController.cpp:2605
 #, kde-format
 msgid ""
 "This account has no mail configuration, so there is no address to send from."
 msgstr ""
 
-#: app/mail/MailController.cpp:2594
+#: app/mail/MailController.cpp:2613
 #, kde-format
 msgid "A recipient has no usable encryption key, so this message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2596
+#: app/mail/MailController.cpp:2615
 #, kde-format
 msgid "No usable encryption key for %1, so this message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2600
+#: app/mail/MailController.cpp:2619
 #, kde-format
 msgid ""
 "Your own OpenPGP key is not available, so this message could not be signed. "
 "It was not sent unsigned."
 msgstr ""
 
-#: app/mail/MailController.cpp:2604
+#: app/mail/MailController.cpp:2623
 #, kde-format
 msgid "Unlocking your key was cancelled, so the message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2607
+#: app/mail/MailController.cpp:2626
 #, kde-format
 msgid ""
 "A recipient's key did not match what the server said about it, so this "
 "message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2611
+#: app/mail/MailController.cpp:2630
 #, kde-format
 msgid "The message could not be encrypted, so it was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2614
+#: app/mail/MailController.cpp:2633
 #, kde-format
 msgid ""
 "GnuPG is not available on this computer, so this message cannot be encrypted "
 "here."
 msgstr ""
 
-#: app/mail/MailController.cpp:2623
+#: app/mail/MailController.cpp:2642
 #, kde-format
 msgid ""
 "This message is too large to send encrypted. Each blind-copied recipient "
@@ -900,70 +900,70 @@ msgid ""
 "recipients will bring it under the limit."
 msgstr ""
 
-#: app/mail/MailController.cpp:2628
+#: app/mail/MailController.cpp:2647
 #, kde-format
 msgid ""
 "This account's key is held by the server, which encrypts on its own. Send it "
 "the usual way."
 msgstr ""
 
-#: app/mail/MailController.cpp:2697
+#: app/mail/MailController.cpp:2716
 #, kde-format
 msgid "Hostile Location Protection does not permit saving attachments."
 msgstr ""
 
-#: app/mail/MailController.cpp:2701
+#: app/mail/MailController.cpp:2720
 #, kde-format
 msgid "Choose a local file for this attachment."
 msgstr ""
 
-#: app/mail/MailController.cpp:2709
+#: app/mail/MailController.cpp:2728
 #, kde-format
 msgid "Could not save the attachment."
 msgstr ""
 
-#: app/mail/MailController.cpp:2980
+#: app/mail/MailController.cpp:2999
 #, kde-format
 msgid "This message exceeds the supported MIME size or complexity limits."
 msgstr ""
 
-#: app/mail/MailController.cpp:2981
+#: app/mail/MailController.cpp:3000
 #, kde-format
 msgid "This message contains malformed MIME content."
 msgstr ""
 
-#: app/mail/MailController.cpp:2992
+#: app/mail/MailController.cpp:3011
 #, kde-format
 msgid "This message contains no readable content."
 msgstr ""
 
-#: app/mail/MailController.cpp:3165
+#: app/mail/MailController.cpp:3184
 #, kde-format
 msgid "Search failed"
 msgstr ""
 
-#: app/mail/MailController.cpp:3401
+#: app/mail/MailController.cpp:3420
 #, kde-format
 msgid "%1 attachment could not be downloaded and is not included."
 msgid_plural "%1 attachments could not be downloaded and are not included."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/mail/MailController.cpp:3404
+#: app/mail/MailController.cpp:3423
 #, kde-format
 msgid "%1 attachment is too large to forward and is not included."
 msgid_plural "%1 attachments are too large to forward and are not included."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/mail/MailController.cpp:3469
+#: app/mail/MailController.cpp:3488
 #, kde-format
 msgid ""
 "The original draft has attachments that were not reopened, so it was kept in "
 "Drafts."
 msgstr ""
 
-#: app/mail/MailController.cpp:3471
+#: app/mail/MailController.cpp:3490
 #, kde-format
 msgid "The original draft could not be removed from Drafts."
 msgstr ""
@@ -1298,63 +1298,83 @@ msgstr ""
 msgid "Could not reach your server. The request is still open; try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:438 app/pairing/PairingController.cpp:489
+#: app/pairing/PairingController.cpp:440 app/pairing/PairingController.cpp:517
 #, kde-format
 msgid "Unlock %1 first, then open the pairing link again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:445
+#: app/pairing/PairingController.cpp:447
 #, kde-format
 msgid "This pairing link is invalid or incomplete."
 msgstr ""
 
+#: app/pairing/PairingController.cpp:485
+#, kde-format
+msgid "Enter your server's address, such as mail.example.com."
+msgstr ""
+
+#: app/pairing/PairingController.cpp:488
+#, kde-format
+msgid "The address must start with https://."
+msgstr ""
+
+#: app/pairing/PairingController.cpp:491
+#, kde-format
+msgid "Enter only the server's address, without a user name or password."
+msgstr ""
+
 #: app/pairing/PairingController.cpp:494
+#, kde-format
+msgid "This address signs in with %1. Use %1 instead."
+msgstr ""
+
+#: app/pairing/PairingController.cpp:522
 #, kde-format
 msgid "There is no pending pairing request to confirm."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:550 app/pairing/PairingController.cpp:658
+#: app/pairing/PairingController.cpp:578 app/pairing/PairingController.cpp:686
 #, kde-format
 msgid "Could not verify the server's certificate. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:583 app/pairing/PairingController.cpp:639
+#: app/pairing/PairingController.cpp:611 app/pairing/PairingController.cpp:667
 #, kde-format
 msgid "Not approved: denied or timed out. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:642 app/pairing/PairingController.cpp:1148
+#: app/pairing/PairingController.cpp:670 app/pairing/PairingController.cpp:1176
 #, kde-format
 msgid "Pairing failed, please try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:647
+#: app/pairing/PairingController.cpp:675
 #, kde-format
 msgid ""
 "The server's certificate changed while waiting for approval, so pairing was "
 "stopped. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:670 app/pairing/PairingController.cpp:1092
+#: app/pairing/PairingController.cpp:698 app/pairing/PairingController.cpp:1120
 #, kde-format
 msgid ""
 "Could not remove the previous account's data from this device, so this "
 "device has been erased instead. Pair again to continue."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:738
+#: app/pairing/PairingController.cpp:766
 #, kde-format
 msgid ""
 "Unpaired, but some credentials could not be removed from this system's "
 "secret store. Check that your keyring is unlocked."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:927
+#: app/pairing/PairingController.cpp:955
 #, kde-format
 msgid "This device is not paired, so there is nothing to reconnect."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:957 app/pairing/PairingController.cpp:1046
+#: app/pairing/PairingController.cpp:985 app/pairing/PairingController.cpp:1074
 #, kde-format
 msgid ""
 "Could not read this system's secret store, so %1 cannot tell whether pairing "
@@ -1362,22 +1382,22 @@ msgid ""
 "keyring or kwallet) is running and unlocked, then pair again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1122
+#: app/pairing/PairingController.cpp:1150
 #, kde-format
 msgid "This pairing link was rejected. Check the link and try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1125
+#: app/pairing/PairingController.cpp:1153
 #, kde-format
 msgid "The server is not configured for pairing yet."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1128
+#: app/pairing/PairingController.cpp:1156
 #, kde-format
 msgid "Unlock %1 first, then try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1134
+#: app/pairing/PairingController.cpp:1162
 #, kde-format
 msgid ""
 "Registered with the server, but the credentials could not be saved to this "
@@ -1385,7 +1405,7 @@ msgid ""
 "kwallet) is running, then pair again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1140
+#: app/pairing/PairingController.cpp:1168
 #, kde-format
 msgid ""
 "Registered with the server, but the credentials could not be saved to this "
@@ -1587,7 +1607,7 @@ msgstr ""
 msgid "Avoid a run of consecutive digits."
 msgstr ""
 
-#: app/qml/AppShell.qml:145 app/qml/AppShell.qml:851 app/qml/AppShell.qml:1248
+#: app/qml/AppShell.qml:145 app/qml/AppShell.qml:851 app/qml/AppShell.qml:1257
 #: app/qml/components/NavBar.qml:18
 msgid "Compose"
 msgstr ""
@@ -1611,11 +1631,11 @@ msgstr ""
 msgid "Pair this device?"
 msgstr ""
 
-#: app/qml/AppShell.qml:539 app/qml/pages/Pairing.qml:193
+#: app/qml/AppShell.qml:539 app/qml/pages/Pairing.qml:281
 msgid "A pairing request wants to connect this device to:"
 msgstr ""
 
-#: app/qml/AppShell.qml:561 app/qml/pages/Pairing.qml:217
+#: app/qml/AppShell.qml:561 app/qml/pages/Pairing.qml:305
 msgid "This connection is not encrypted (http)."
 msgstr ""
 
@@ -1625,7 +1645,7 @@ msgid ""
 "just opened this link from your own %1 web page."
 msgstr ""
 
-#: app/qml/AppShell.qml:582 app/qml/pages/Pairing.qml:226
+#: app/qml/AppShell.qml:582 app/qml/pages/Pairing.qml:314
 msgid ""
 "Only confirm this if you expected it. Once paired, this server can deliver "
 "mail notifications to this device."
@@ -1642,42 +1662,42 @@ msgstr ""
 #: app/qml/components/RsvpConfirmDialog.qml:98
 #: app/qml/components/SendLaterDialog.qml:168
 #: app/qml/components/SnoozeDialog.qml:198 app/qml/pages/ContactDetail.qml:794
-#: app/qml/pages/Pairing.qml:237 app/qml/pages/Pairing.qml:354
+#: app/qml/pages/Pairing.qml:325 app/qml/pages/Pairing.qml:442
 #: app/qml/pages/Settings.qml:1176 app/qml/pages/Settings.qml:1386
 msgid "Cancel"
 msgstr ""
 
-#: app/qml/AppShell.qml:597 app/qml/pages/Pairing.qml:156
-#: app/qml/pages/Pairing.qml:241
+#: app/qml/AppShell.qml:597 app/qml/pages/Pairing.qml:234
+#: app/qml/pages/Pairing.qml:329
 msgid "Pair"
 msgstr ""
 
-#: app/qml/AppShell.qml:808 app/qml/AppShell.qml:809 app/qml/AppShell.qml:1246
+#: app/qml/AppShell.qml:808 app/qml/AppShell.qml:809 app/qml/AppShell.qml:1255
 msgid "Email"
 msgstr ""
 
-#: app/qml/AppShell.qml:900 app/qml/AppShell.qml:1664
+#: app/qml/AppShell.qml:900 app/qml/AppShell.qml:1695
 msgid "Discard this message?"
 msgstr ""
 
-#: app/qml/AppShell.qml:901 app/qml/AppShell.qml:1665
+#: app/qml/AppShell.qml:901 app/qml/AppShell.qml:1696
 msgid "It has not been sent. Save it to Drafts to finish it later."
 msgstr ""
 
-#: app/qml/AppShell.qml:902 app/qml/AppShell.qml:1666
-#: app/qml/pages/Compose.qml:828
+#: app/qml/AppShell.qml:902 app/qml/AppShell.qml:1697
+#: app/qml/pages/Compose.qml:895
 msgid "Save draft"
 msgstr ""
 
-#: app/qml/AppShell.qml:903 app/qml/AppShell.qml:1667
+#: app/qml/AppShell.qml:903 app/qml/AppShell.qml:1698
 msgid "Discard"
 msgstr ""
 
-#: app/qml/AppShell.qml:904 app/qml/AppShell.qml:1668
+#: app/qml/AppShell.qml:904 app/qml/AppShell.qml:1699
 msgid "Keep writing"
 msgstr ""
 
-#: app/qml/AppShell.qml:948 app/qml/AppShell.qml:949 app/qml/AppShell.qml:1247
+#: app/qml/AppShell.qml:948 app/qml/AppShell.qml:949 app/qml/AppShell.qml:1256
 msgid "Contact"
 msgstr ""
 
@@ -1694,7 +1714,7 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
-#: app/qml/AppShell.qml:1081 app/qml/AppShell.qml:1364
+#: app/qml/AppShell.qml:1081 app/qml/AppShell.qml:1381
 msgid "Folders"
 msgstr ""
 
@@ -1718,82 +1738,92 @@ msgstr ""
 msgid "No matches in this folder."
 msgstr ""
 
-#: app/qml/AppShell.qml:1254 app/qml/components/AddressBookPickerDialog.qml:99
+#: app/qml/AppShell.qml:1245 app/qml/AppShell.qml:1264
+#: app/qml/pages/Compose.qml:888 app/qml/pages/MfaApproval.qml:256
+msgid "Sending…"
+msgstr ""
+
+#: app/qml/AppShell.qml:1245 app/qml/AppShell.qml:1264
+#: app/qml/pages/Compose.qml:910 app/qml/pages/Compose.qml:979
+msgid "Send"
+msgstr ""
+
+#: app/qml/AppShell.qml:1271 app/qml/components/AddressBookPickerDialog.qml:99
 #: app/qml/pages/MfaApproval.qml:266 app/qml/pages/PgpMyQrCode.qml:91
 #: app/qml/pages/PgpScanContactKey.qml:67
 msgid "Close"
 msgstr ""
 
-#: app/qml/AppShell.qml:1434 app/qml/pages/ScheduledList.qml:42
+#: app/qml/AppShell.qml:1465 app/qml/pages/ScheduledList.qml:42
 msgid "Scheduled"
 msgstr ""
 
-#: app/qml/AppShell.qml:1443
+#: app/qml/AppShell.qml:1474
 msgid "New folder…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1451
+#: app/qml/AppShell.qml:1482
 msgid "Press and hold, or right-click, a folder for more actions."
 msgstr ""
 
-#: app/qml/AppShell.qml:1462
+#: app/qml/AppShell.qml:1493
 msgid "New subfolder…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1466
+#: app/qml/AppShell.qml:1497
 msgid "Rename…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1471
+#: app/qml/AppShell.qml:1502
 msgid "Delete folder…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1649
+#: app/qml/AppShell.qml:1680
 msgid "Bring your contact into %2?"
 msgid_plural "Bring your %1 contacts into %2?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/AppShell.qml:1651
+#: app/qml/AppShell.qml:1682
 msgid ""
 "They are on this device from the account it was paired with before. Bring "
 "them adds them to this account. Remove them deletes them from this device "
 "only."
 msgstr ""
 
-#: app/qml/AppShell.qml:1652
+#: app/qml/AppShell.qml:1683
 msgid "Bring them"
 msgstr ""
 
-#: app/qml/AppShell.qml:1653
+#: app/qml/AppShell.qml:1684
 msgid "Remove them"
 msgstr ""
 
-#: app/qml/AppShell.qml:1654 app/qml/AppShell.qml:1714
+#: app/qml/AppShell.qml:1685 app/qml/AppShell.qml:1745
 msgid "Not now"
 msgstr ""
 
-#: app/qml/AppShell.qml:1691 app/qml/pages/Compose.qml:1028
+#: app/qml/AppShell.qml:1722 app/qml/pages/Compose.qml:1103
 msgid "Draft saved"
 msgstr ""
 
-#: app/qml/AppShell.qml:1711
+#: app/qml/AppShell.qml:1742
 msgid "Lock %1?"
 msgstr ""
 
-#: app/qml/AppShell.qml:1712
+#: app/qml/AppShell.qml:1743
 msgid ""
 "Your mail now opens without a PIN. An app lock keeps it closed to anyone "
 "using this device while you're away. You can set it up later in Settings, "
 "Security."
 msgstr ""
 
-#: app/qml/AppShell.qml:1713
+#: app/qml/AppShell.qml:1744
 msgid "Set up app lock"
 msgstr ""
 
 #: app/qml/components/AddressBookPickerDialog.qml:92
-#: app/qml/pages/Compose.qml:508 app/qml/pages/Settings.qml:819
+#: app/qml/pages/Compose.qml:538 app/qml/pages/Settings.qml:819
 msgid "Address book"
 msgstr ""
 
@@ -2324,133 +2354,140 @@ msgstr ""
 msgid "%2 %1 is available."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:244
+#: app/qml/pages/Compose.qml:253
 msgid "Fill in the recipient and message."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:458 app/qml/pages/ContactDetail.qml:368
+#: app/qml/pages/Compose.qml:488 app/qml/pages/ContactDetail.qml:368
 #: app/qml/pages/EmailDetail.qml:663
 msgid "Open in new window"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:498
+#: app/qml/pages/Compose.qml:528
 msgid "To:"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:504 app/qml/pages/Compose.qml:523
-#: app/qml/pages/Compose.qml:537
+#: app/qml/pages/Compose.qml:534 app/qml/pages/Compose.qml:553
+#: app/qml/pages/Compose.qml:567
 msgid "%1 is already added"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:517
+#: app/qml/pages/Compose.qml:547
 msgid "Cc:"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:531
+#: app/qml/pages/Compose.qml:561
 msgid "Bcc:"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:545
+#: app/qml/pages/Compose.qml:575
 msgid "Subject"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:559
+#: app/qml/pages/Compose.qml:589
 msgid ""
 "The saved draft's attachments are not reopened here, so the original stays "
 "in Drafts. Saving creates another draft."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:561
+#: app/qml/pages/Compose.qml:591
 msgid ""
 "The first save or send replaces the original draft; later saves add new "
 "copies. Inline images remain attached files; the editor keeps basic text "
 "formatting."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:562
+#: app/qml/pages/Compose.qml:592
 msgid ""
 "The first save or send replaces the original draft; later saves add new "
 "copies."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:583
+#: app/qml/pages/Compose.qml:613
 msgid "Attach"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:656
+#: app/qml/pages/Compose.qml:690
 msgid "Encrypt"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:681
+#: app/qml/pages/Compose.qml:717
 msgid "Sign"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:705
+#: app/qml/pages/Compose.qml:741
 msgid "We don't have a PGP key on file for %2."
 msgid_plural "We don't have PGP keys on file for %2."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Compose.qml:728
+#: app/qml/pages/Compose.qml:764
 msgid ""
 "This account's PGP key is stored only in your browser, so this app can't "
 "encrypt on its behalf."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:738
+#: app/qml/pages/Compose.qml:774
 msgid "Continue in webmail"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:752
+#: app/qml/pages/Compose.qml:788
 msgid ""
 "This message and its attachments will be encrypted and signed on this "
 "computer with your own key."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:753
+#: app/qml/pages/Compose.qml:789
 msgid ""
 "This message will be encrypted and signed on this computer with your own key."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:768
+#: app/qml/pages/Compose.qml:804
 msgid ""
 "Sent. A copy could not be saved to your Sent folder, because it can only be "
 "stored encrypted to your own key."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:794
+#: app/qml/pages/Compose.qml:830
 msgid "Dismiss"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:821 app/qml/pages/MfaApproval.qml:256
-msgid "Sending…"
+#: app/qml/pages/Compose.qml:847
+msgid ""
+"This draft can't be saved encrypted until you set up a key in webmail, so "
+"nothing was saved to Drafts. Your message is still here. To save it "
+"readable, turn off Encrypt."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:834
+#: app/qml/pages/Compose.qml:858
+msgid "Set up a key"
+msgstr ""
+
+#: app/qml/pages/Compose.qml:865
+msgid "Turn off Encrypt"
+msgstr ""
+
+#: app/qml/pages/Compose.qml:901
 msgid "Send later"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:841 app/qml/pages/Compose.qml:910
-msgid "Send"
-msgstr ""
-
-#: app/qml/pages/Compose.qml:851
+#: app/qml/pages/Compose.qml:920
 msgid "Attach files"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:909
+#: app/qml/pages/Compose.qml:978
 msgid "Send without a subject?"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:911
+#: app/qml/pages/Compose.qml:980
 msgid "Add subject"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:1017
+#: app/qml/pages/Compose.qml:1092
 msgid "Draft saved. You changed the message since, so it is still open."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:1027
+#: app/qml/pages/Compose.qml:1102
 msgid "Saved to Drafts — continue in your browser"
 msgstr ""
 
@@ -2822,7 +2859,7 @@ msgstr ""
 msgid "Waiting for your key…"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:994 app/qml/pages/Pairing.qml:461
+#: app/qml/pages/EmailDetail.qml:994 app/qml/pages/Pairing.qml:549
 msgid "Try again"
 msgstr ""
 
@@ -2892,70 +2929,92 @@ msgstr ""
 msgid "No sign-in request is waiting. It expired or was already answered."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:87
+#: app/qml/pages/Pairing.qml:113
 msgid "Pair device"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:112
-msgid "Sign in to %1 in your browser and choose Pair this device."
+#: app/qml/pages/Pairing.qml:139
+msgid ""
+"Enter your server's address. Sign in on its page in your browser and choose "
+"Pair this device."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:113
+#: app/qml/pages/Pairing.qml:140
+msgid "Sign in with %1 in your browser and choose Pair this device."
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:141
 msgid "Open a pairing link from the web app, or paste it below."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:125
-msgid "Open %1"
+#: app/qml/pages/Pairing.qml:153
+msgid "Continue with %1"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:132
+#: app/qml/pages/Pairing.qml:190
+msgid "Opened in your browser: %1"
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:202
+msgid "Open server"
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:210
 msgid "If the app does not open by itself, paste the pairing link here."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:184
+#: app/qml/pages/Pairing.qml:245
+msgid "Use %1 instead"
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:245
+msgid "Use a self-hosted server"
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:272
 msgid "Pair with this server?"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:259
+#: app/qml/pages/Pairing.qml:347
 msgid "Pairing…"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:281
+#: app/qml/pages/Pairing.qml:369
 msgid "Waiting for approval"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:306
+#: app/qml/pages/Pairing.qml:394
 msgid "Approval code %1"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:313
+#: app/qml/pages/Pairing.qml:401
 msgid ""
 "Approve this device on the %1 web page that showed the code. Check the code "
 "matches."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:323 app/qml/pages/Pairing.qml:388
+#: app/qml/pages/Pairing.qml:411 app/qml/pages/Pairing.qml:476
 #: app/qml/pages/Settings.qml:489
 msgid "Server"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:345
+#: app/qml/pages/Pairing.qml:433
 msgid "Waiting…"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:374
+#: app/qml/pages/Pairing.qml:462
 msgid "Device paired"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:402 app/qml/pages/Settings.qml:494
+#: app/qml/pages/Pairing.qml:490 app/qml/pages/Settings.qml:494
 msgid "Device"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:416 app/qml/pages/ScheduledList.qml:54
+#: app/qml/pages/Pairing.qml:504 app/qml/pages/ScheduledList.qml:54
 msgid "Done"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:436
+#: app/qml/pages/Pairing.qml:524
 msgid "Pairing failed"
 msgstr ""
 

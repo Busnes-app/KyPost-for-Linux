@@ -84,6 +84,56 @@ TestCase {
         verify(find(page, "legalLine").visible)
     }
 
+    // Hosted first; a self-hosted server is the second choice, and the hosted
+    // name is refused there. The Ky build has no such choice to make.
+    function test_self_hosted_is_the_second_choice() {
+        const page = pairing(360, 720)
+        const toggle = find(page, "toggleSelfHosted")
+        compare(toggle.visible, krotri)
+        compare(find(page, "serverField").visible, false)
+        compare(find(page, "openServer").visible, false)
+        if (!krotri)
+            return
+        verify(find(page, "openPairingPage").mapToItem(page, 0, 0).y < toggle.mapToItem(page, 0, 0).y)
+
+        toggle.clicked()
+        const field = find(page, "serverField"), open = find(page, "openServer")
+        const error = find(page, "serverError"), opened = find(page, "openedServer")
+        compare(field.visible, true)
+        compare(find(page, "openPairingPage").visible, false)
+        verify(find(page, "pasteField").visible)
+        verify(!open.enabled)
+
+        field.text = "https://Mail.Krotri.app./"
+        open.clicked()
+        compare(error.visible, true)
+        compare(opened.visible, false)
+
+        field.text = "Mail.Example.com"
+        compare(error.visible, false) // editing clears the refusal
+        open.clicked()
+        compare(error.visible, false)
+        verify(opened.text.indexOf("https://mail.example.com") !== -1) // the checked name, not the typed one
+
+        toggle.clicked()
+        compare(find(page, "openPairingPage").visible, true)
+        compare(field.visible, false)
+        compare(opened.visible, false)
+    }
+
+    // With the keyboard and the bottom bar taking their share, the answer to
+    // "Open server" is still on screen.
+    function test_the_answer_is_visible_in_a_short_window() {
+        if (!krotri)
+            skip("Krotri build only")
+        const page = pairing(360, 340)
+        find(page, "toggleSelfHosted").clicked()
+        find(page, "serverField").text = "mail.krotri.app"
+        find(page, "openServer").clicked()
+        const error = find(page, "serverError")
+        tryVerify(() => error.mapToItem(page, 0, error.height).y <= 340 && error.mapToItem(page, 0, 0).y >= 0)
+    }
+
     // Portrait, on its side, and with an on-screen keyboard up: everything can
     // be scrolled to and nothing is wider than the page.
     function test_pairing_fits_phones_data() {
@@ -92,6 +142,7 @@ TestCase {
     }
     function test_pairing_fits_phones(data) {
         const page = pairing(data.w, data.h)
+        page.selfHosted = krotri // the taller of the two forms
         const flick = find(page, "pairingFlick")
         compare(flick.contentWidth, data.w)
         const line = find(page, "legalLine")

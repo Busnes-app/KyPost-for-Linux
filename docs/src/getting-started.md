@@ -6,6 +6,6 @@ Use the signed Flatpak remote or the source-build instructions in the product re
 
 ## Pair
 
-In Krotri Mail, choose "Open Krotri Mail" to sign in with your browser. With the self-hosted KyPost build, open your own KyPost server instead. Use an everyday mailbox account to generate a native-device pairing link. Paste it into the app or open its `kypost://` link, confirm the server identity and check the inbox. Test a controlled send and reply.
+In Krotri Mail, choose "Continue with Krotri Account" to sign in with your browser. If you run your own server, choose "Use a self-hosted server" and enter its https address; its page opens in your browser. With the self-hosted KyPost build, open your own KyPost server. Use an everyday mailbox account to generate a native-device pairing link. Paste it into the app or open its `kypost://` link, confirm the server identity and check the inbox. Test a controlled send and reply.
 
 UnifiedPush is optional; polling remains available. Client-held PGP enrollment is a separate operation and requires the account's key and recovery material. Preserve the local profile and GnuPG keys when updating.

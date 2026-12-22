@@ -34,6 +34,22 @@ QtObject {
     function findReader(item, id) {
         return findItem(item, function (it) { return it.replyQuote !== undefined && it.messageId === id })
     }
+    // The Krotri build's second choice, with an address opened. Popups hang off
+    // the window's root item, above the shell's own content.
+    function typeServer(root, address) {
+        Pairing.isPaired = false
+        root.openPairing()
+        if (brandPairingPage === "")
+            return
+        let top = root.contentItem
+        while (top.parent)
+            top = top.parent
+        const named = function (name) { return findItem(top, function (it) { return it.objectName === name }) }
+        if (!named("serverField").visible)
+            named("toggleSelfHosted").clicked()
+        named("serverField").text = address
+        named("openServer").clicked()
+    }
     property var screens: [
         {name: "inbox-all", setup: function (root) {}},
         {name: "inbox-primary", setup: function (root) { MailApp.selectKeyword("Primary") }},
@@ -138,6 +154,9 @@ QtObject {
         {name: "pairing-not-approved", setup: function (root) {
             Pairing.isPaired = false; root.openPairing()
             Pairing.pairingError = "Not approved: denied or timed out. Scan a new code." }},
+        // Last of the pairing screens: the page stays on its self-hosted form.
+        {name: "pairing-self-hosted", setup: function (root) { typeServer(root, "mail.example.com") }},
+        {name: "pairing-hosted-refused", setup: function (root) { typeServer(root, "mail.krotri.app") }},
         {name: "discard-draft", setup: function (root) {
             root.openCompose("Maya Chen <maya.chen@example.com>", "Re: Saturday hike", "Count me in!", ({}))
             root.navigate("inbox") }},

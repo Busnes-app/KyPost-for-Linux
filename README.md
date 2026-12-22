@@ -28,7 +28,8 @@ use the same Go relay backend.
 
 ## Standalone client setup
 
-The hosted build signs in at `mail.krotri.app` and needs no server of your own. For your own server,
+The hosted build signs in at `mail.krotri.app` and needs no server of your own; it
+can also use one ("Use a self-hosted server"). For your own server,
 the client needs a separate [KyPost server](https://github.com/Busnes-app/KyPost-Server)
 over HTTPS and an everyday mailbox account. It cannot use IMAP/SMTP directly. Install the
 server first, configure its mail service, then build this client or install from its signed Flatpak remote.

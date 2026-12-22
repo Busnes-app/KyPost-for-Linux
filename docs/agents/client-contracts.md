@@ -26,17 +26,24 @@
   source of truth, not a number here.
   QML text sizes come from `Theme.font*` tokens or
   `Math.round(N * Theme.fontScale)`, never a literal `font.pixelSize`.
-- **A Krotri build never asks for a server address.** The host is built in:
+- **A Krotri build signs in with Krotri Account first, a self-hosted server
+  second.** The hosted address is built in:
   `mail.krotri.app`, or `mail.<domain>` when `KY_HOSTED_DOMAIN` names
   `krotri.app` or a subdomain of it such as `staging.krotri.app`; anything else
-  is ignored (`Brand::hostedMailOrigin`). It only opens that server's web page,
-  where the user makes the pairing link. The link still decides the server, and
-  every pairing check stays the same in both brands.
+  is ignored (`Brand::hostedMailOrigin`). "Use a self-hosted server" takes a
+  typed address through `ServerAddress::parse`, the only parser for it: https
+  only with no loopback exception, no user info, and `krotri.app` or any name
+  under it refused in favour of Krotri Account however it is spelled (case,
+  trailing dot, port, user info, percent-encoding, IDN). Show and open only its
+  normalised ASCII origin, never the typed text. Either choice only opens that
+  server's web page, where the user makes the pairing link. The link still
+  decides the server, and every pairing check stays the same in both brands.
 - **Phone layout.** Usable at 360x720 and 720x360, and with the on-screen
   keyboard up: pages scroll, a dialog's rows sit in a `DialogColumn` with its
   panel height clamped to the window, `AppShell.revealFocusedField()` keeps the focused
   field in view, touch targets are at least 44 px, and no action needs hover, a
-  right click or the tray. Mobile mode is `GeneralController::startsInMobileMode()`.
+  right click or the tray. Compose has Send in the top bar on a phone, above the
+  keyboard, and under the message on a desktop. Mobile mode is `GeneralController::startsInMobileMode()`.
 - **StandardFolder wire names**: `INBOX`, `Drafts`, `Junk`, `Sent`, `Trash`,
   `Archive`; display name splits on both `/` and `.`. Since plan L15 these are
   the fallback only: resolve a mailbox with `standardFolderPath()` (or

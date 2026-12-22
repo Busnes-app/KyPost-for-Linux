@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pairing/ServerAddress.h"
+
 #include <QColor>
 #include <QDateTime>
 #include <QStringList>
@@ -96,6 +98,14 @@ public:
     Q_INVOKABLE void cancelPendingPair() { }
     Q_INVOKABLE void confirmPendingPair() { }
     Q_INVOKABLE void pairFromPastedLink(const QString&) { }
+    // The real address rules; `page` stays empty so a test opens no browser.
+    Q_INVOKABLE QVariantMap selfHostedServer(const QString& typed)
+    {
+        const ServerAddress::Result server = ServerAddress::parse(typed);
+        return {{QStringLiteral("origin"), server.origin},
+                {QStringLiteral("page"), QString()},
+                {QStringLiteral("error"), server.origin.isEmpty() ? QStringLiteral("refused") : QString()}};
+    }
     Q_INVOKABLE void reset() { }
 
     // Present so a root that binds it still loads under test. The dialog's
