@@ -11,7 +11,9 @@
 #include <QProcess>
 #include <QScopeGuard>
 #include <QTest>
+#include <chrono>
 #include <functional>
+#include <thread>
 
 // Only public test secrets; no real Secret Service or user GNUPGHOME touched.
 class BinaryStore : public SecureStore
@@ -22,10 +24,19 @@ class BinaryStore : public SecureStore
     bool refuse = false;
     bool corruptWrites = false;
     std::function<void(const QString&)> onBeforeSet;
+    QString refuseSetOf;    // set() of a key ending in this fails
+    QString refuseRemoveOf; // remove() of this key fails
+    bool refuseReads = false;
+    ReadResult read(const QString& key) const override
+    {
+        return refuseReads ? ReadResult{} : SecureStore::read(key);
+    }
     bool set(const QString& key, const QString& value) override
     {
         if (onBeforeSet)
             onBeforeSet(key);
+        if (!refuseSetOf.isEmpty() && key.endsWith(refuseSetOf))
+            return false;
         text[key] = value;
         return true;
     }
@@ -35,6 +46,8 @@ class BinaryStore : public SecureStore
     }
     bool remove(const QString& key) override
     {
+        if (key == refuseRemoveOf)
+            return false;
         text.remove(key);
         binary.remove(key);
         return true;
@@ -73,6 +86,12 @@ class GoPgpBackendTest : public QObject
     void unknownKeyV6DetachedSignaturePreservesCheckedResult();
     void corruptedGoStoreFailsClosedWithoutGpgFallback();
     void reentrantImportsPreserveBothIndexedKeys();
+    void aWipeDeletesEveryStoredKeyAndRefusesNewOnes();
+    void aWipeFindsAKeyWhoseImportNeverFinished();
+    void aWipeFindsTheKeysADamagedListNames();
+    void aKeyThatResistedTheWipeIsFoundAgain();
+    void aStoreThatCannotBeReadIsNotReportedWiped();
+    void aWipeWaitsForAnImportOnAnotherThread();
 };
 static QByteArray fixture(const char* name)
 {
@@ -503,6 +522,128 @@ void GoPgpBackendTest::reentrantImportsPreserveBothIndexedKeys()
     const auto v6Msg = OpenPgpDecryptor().decrypt(fixture("openpgp-v6/v6-pqc.msg.asc"), home);
     QCOMPARE(v4Msg.status, PgpDecryptStatus::Decrypted);
     QCOMPARE(v6Msg.status, PgpDecryptStatus::Decrypted);
+}
+
+static bool storeFixture(const char* name)
+{
+    const auto key = fixture(name);
+    return storeGoPgpKey(key, goKeyInfo(key).value("fingerprint").toString());
+}
+
+void GoPgpBackendTest::aWipeDeletesEveryStoredKeyAndRefusesNewOnes()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(storeFixture("openpgp-v6/v4-pqc.sec.asc"));
+    QCOMPARE(store.binary.size(), 2);
+
+    QVERIFY(clearGoPgpKeys());
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
+    QVERIFY(loadGoPgpKeys().isEmpty());
+
+    // The next key of an enrollment that was running during the wipe.
+    QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(store.binary.isEmpty());
+    allowGoPgpKeys();
+    QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+}
+
+void GoPgpBackendTest::aWipeFindsAKeyWhoseImportNeverFinished()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    store.refuseSetOf = QStringLiteral(".index");
+    QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QCOMPARE(store.binary.size(), 1); // stored, and no index names it
+
+    setGoPgpSecretStore(&store); // the next launch: nothing is left in memory
+    QVERIFY(clearGoPgpKeys());
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
+
+    // A key that cannot be listed is not written in the first place.
+    setGoPgpSecretStore(&store);
+    store.refuseSetOf = QStringLiteral(".written");
+    QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(store.binary.isEmpty());
+}
+
+void GoPgpBackendTest::aWipeFindsTheKeysADamagedListNames()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    // As an older build left it (no written list), and cut short.
+    for (const auto& key : store.text.keys())
+        if (key.endsWith(QStringLiteral(".written")))
+            store.text.remove(key);
+        else
+            store.text[key].chop(1);
+    QCOMPARE(store.text.size(), 1);
+
+    setGoPgpSecretStore(&store);
+    QVERIFY(clearGoPgpKeys());
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
+}
+
+void GoPgpBackendTest::aKeyThatResistedTheWipeIsFoundAgain()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(storeFixture("openpgp-v6/v4-pqc.sec.asc"));
+    store.refuseRemoveOf = store.binary.firstKey();
+
+    QVERIFY(!clearGoPgpKeys());
+    QCOMPARE(store.binary.keys(), QStringList{store.refuseRemoveOf}); // the other one is gone
+
+    store.refuseRemoveOf.clear();
+    setGoPgpSecretStore(&store); // the next launch
+    QVERIFY(clearGoPgpKeys());
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
+}
+
+void GoPgpBackendTest::aStoreThatCannotBeReadIsNotReportedWiped()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    store.refuseReads = true;
+    QVERIFY(!clearGoPgpKeys());
+    store.refuseReads = false;
+    QVERIFY(clearGoPgpKeys());
+    QVERIFY(store.binary.isEmpty());
+}
+
+void GoPgpBackendTest::aWipeWaitsForAnImportOnAnotherThread()
+{
+    BinaryStore store;
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    std::thread wipe;
+    bool wiped = false;
+    store.onBeforeSet = [&](const QString& key) {
+        if (wipe.joinable() || !key.endsWith(QStringLiteral(".index")))
+            return;
+        wipe = std::thread([&] { wiped = clearGoPgpKeys(); });
+        // Time for a wipe that does not wait to delete the key too early.
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    };
+    QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(wipe.joinable());
+    wipe.join();
+    QVERIFY(wiped);
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(GoPgpBackendTest)

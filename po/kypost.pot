@@ -3363,8 +3363,9 @@ msgstr ""
 
 #: app/qml/pages/Settings.qml:1119
 msgid ""
-"Cached mail, contacts and this device's pairing are erased after this many "
-"consecutive failed attempts. Your mail on the server is not affected."
+"Cached mail, contacts, this device's pairing and the mail keys kept in the "
+"system's secret store are erased after this many consecutive failed attempts. "
+"Keys in GnuPG stay, and your mail on the server is not affected."
 msgstr ""
 
 #: app/qml/pages/Settings.qml:1123

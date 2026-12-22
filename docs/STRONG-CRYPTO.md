@@ -64,6 +64,8 @@ cannot erase the private copy or retired subkeys. Enrollment requires a complete
 validated v1/v2 ring, a durable read-back and a current server snapshot before success
 is reported. Keep the OS keyring when moving or updating the profile. An unavailable
 keyring prevents import and reading; it never triggers plaintext key storage.
+The erase after too many wrong PINs deletes these entries. Keys in the user's GnuPG
+keyring are not part of it.
 
 Go byte buffers and C ABI output are cleared after use; Go's managed key objects
 and upstream library allocations cannot be guaranteed erased. An unlocked process

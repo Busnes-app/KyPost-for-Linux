@@ -39,6 +39,9 @@ struct LocalDataWipeResult
     bool syncCursorsCleared = true;
     bool pairingCleared = true;
     bool lockCleared = true;
+    // The mail keys this app keeps in the secret store (v6 and ML-KEM). Keys in
+    // the user's GnuPG keyring are theirs and are never part of a wipe.
+    bool mailKeysCleared = true;
 
     // How the replacement profile was opened after the wipe unlinked the
     // live database, or nullopt when this wipe had no database to reopen
@@ -53,7 +56,7 @@ struct LocalDataWipeResult
     bool complete() const
     {
         return tablesWiped && currentDatabaseRemoved && databaseKeyCleared && legacyDatabasesRemoved
-            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared;
+            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared && mailKeysCleared;
     }
 };
 
@@ -73,7 +76,7 @@ public:
                   const QStringList& legacyDatabasePaths);
 
     // The wipe-after-ten-failed-PIN-attempts path: local caches, the pairing
-    // credential, AND the lock itself. The lock goes too on purpose --
+    // credential, the mail keys in the secret store, AND the lock itself. The lock goes too on purpose --
     // leaving a PIN behind is a hint that there was an account here.
     //
     // The database file goes with them. It used to be kept, emptied, for the

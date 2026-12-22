@@ -4,6 +4,7 @@
 #include "db/ProfileDatabase.h"
 #include "db/SecurityWipe.h"
 #include "domain/PairingStore.h"
+#include "pgp/GoPgpBackend.h"
 #include "security/AppLockStore.h"
 #include "security/DatabaseKeyStore.h"
 #include "stores/CursorStore.h"
@@ -147,6 +148,7 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // survives a wipe the app has already told the user it performed.
     result.pairingCleared = m_pairingStore.clear();
     result.lockCleared = m_appLockStore.clear();
+    result.mailKeysCleared = clearGoPgpKeys();
 
     // Not part of the result: this is a preference, not a secret, and a
     // failure to reset it leaks nothing.

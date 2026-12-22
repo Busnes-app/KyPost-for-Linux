@@ -3,6 +3,7 @@
 #include "db/Database.h"
 #include "domain/DevicePairing.h"
 #include "domain/PairingStore.h"
+#include "pgp/GoPgpBackend.h"
 #include "security/AppLockStore.h"
 #include "security/DatabaseKeyStore.h"
 #include "security/WipeTripwire.h"
@@ -13,6 +14,8 @@
 
 #include <QFile>
 #include <QHash>
+#include <QJsonObject>
+#include <QScopeGuard>
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
@@ -35,8 +38,31 @@ public:
         const auto it = m_values.constFind(key);
         return it == m_values.constEnd() ? std::nullopt : std::optional<QString>(*it);
     }
-    bool remove(const QString&) override { return false; }
+    bool remove(const QString& key) override
+    {
+        if (!removable && key.startsWith(refusedPrefix))
+            return false;
+        m_values.remove(key);
+        blobs.remove(key);
+        return true;
+    }
     bool contains(const QString& key) const override { return m_values.contains(key); }
+    bool setBytes(const QString& key, const QByteArray& value) override
+    {
+        blobs.insert(key, QByteArray(value.constData(), value.size()));
+        return true;
+    }
+    BytesResult readBytes(const QString& key) const override
+    {
+        if (!blobs.contains(key))
+            return { ReadStatus::Absent, {} };
+        const QByteArray held = blobs.value(key);
+        return { ReadStatus::Found, SecureBytes(QByteArray(held.constData(), held.size())) };
+    }
+
+    bool removable = false;
+    QString refusedPrefix; // empty: every key is refused
+    QHash<QString, QByteArray> blobs;
 
 private:
     QHash<QString, QString> m_values;
@@ -120,6 +146,7 @@ private slots:
     void nothingIsRetriedWhenNoWipeWasEverStarted();
     void aRecoveryThatStillFailsStaysArmed();
     void aFinishedRecoveryLeavesASessionWhoseWritesSurvive();
+    void aMailKeyThatStaysIsDeletedOnTheNextLaunch();
 };
 
 // The ordinary path: everything erased, marker gone, next launch has nothing
@@ -281,6 +308,46 @@ void TrackedWipeTest::aFinishedRecoveryLeavesASessionWhoseWritesSurvive()
 
     QVERIFY(recovery.result.databaseReopenedAs.has_value());
     QVERIFY(*recovery.result.databaseReopenedAs != ProfileDatabaseMode::FailedToOpen);
+}
+
+// A v6 or ML-KEM private key is in the secret store, so the wipe that promises
+// "all local data" owns it -- and owes it until the deletion has worked.
+void TrackedWipeTest::aMailKeyThatStaysIsDeletedOnTheNextLaunch()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+
+    QFile file(QStringLiteral(KYPOST_GO_TESTDATA "/openpgp-v6/v6-pqc.sec.asc")); // public test key
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray key = file.readAll();
+    const QString fingerprint = goKeyInfo(key).value(QStringLiteral("fingerprint")).toString();
+    QVERIFY(storeGoPgpKey(key, fingerprint));
+    QCOMPARE(store.blobs.size(), 1);
+    store.refusedPrefix = QStringLiteral("pgp.go."); // everything else goes
+
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    TrackedWipe tracked(tripwire, *f.wipe);
+    const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.result.mailKeysCleared);
+    QVERIFY(outcome.result.pairingCleared && outcome.result.lockCleared);
+    QVERIFY(!outcome.erased());
+    QVERIFY(tripwire.isArmed());
+
+    // The next launch. While the keyring still refuses, the wipe stays owed and
+    // no new key is taken, because the launch after that would delete it.
+    setGoPgpSecretStore(&store);
+    QVERIFY(!tracked.recoverIfInterrupted().nowErased);
+    QVERIFY(!storeGoPgpKey(key, fingerprint));
+
+    store.removable = true;
+    QVERIFY(tracked.recoverIfInterrupted().nowErased);
+    QVERIFY(store.blobs.isEmpty());
+    QVERIFY(!tripwire.isArmed());
+    // This session goes on, so the device can be enrolled again.
+    QVERIFY(storeGoPgpKey(key, fingerprint));
 }
 
 QTEST_GUILESS_MAIN(TrackedWipeTest)

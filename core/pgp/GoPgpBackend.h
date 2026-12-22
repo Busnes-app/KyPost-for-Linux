@@ -23,6 +23,14 @@ GoPgpReply goPgpCall(int operation, const QByteArray& data = {}, const QByteArra
                      const QByteArray& extra = {}, qint64 limit = OpenPgpDecryptor::kMaxPlaintextBytes);
 QJsonObject goKeyInfo(const QByteArray& key);
 bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, const QString& home = {});
+// The full wipe: deletes every key storeGoPgpKey() ever wrote for `home`, private
+// ones included, and the lists that name them. False when anything may be left;
+// the lists then stay, so calling it again finishes the job. From this call on
+// storeGoPgpKey() refuses, so an enrollment still running cannot put a key back.
+// Never touches the user's GnuPG keyring.
+bool clearGoPgpKeys(const QString& home = {});
+// Ends that refusal, for a session that goes on after a finished wipe.
+void allowGoPgpKeys();
 SecureBytes loadGoPgpKeys(const QString& home = {});
 PgpDecryptResult goPgpDecrypt(const QByteArray& ciphertext, const QString& home, qint64 limit);
 PgpVerifyResult goPgpVerify(const QByteArray& data, const QByteArray& signature, const QString& home,

@@ -650,6 +650,17 @@ core/pgp/DeviceEnrollmentCrypto.cpp	    preimage.append(publicKey);	    preimage
 core/net/PgpDeviceEnrollmentClient.cpp	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}},	PgpDeviceEnrollmentClientTest:aStateReportKeepsTheReaderCapabilities
 core/net/PgpDeviceEnrollmentClient.cpp	                    {QStringLiteral("fingerprint"), held.activeFingerprint}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	                    {QStringLiteral("fingerprint"), held.activeFingerprint}},	PgpDeviceEnrollmentClientTest:acknowledgesExactlyTheDeliveredRing
 
+# --- the full wipe takes the mail keys in the secret store ---------------
+#
+# They open every message encrypted to this account. The secret store cannot be
+# listed, so each key is named before it is written and the names go last.
+core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearGoPgpKeys();	    result.mailKeysCleared = true;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
+core/domain/TrackedWipe.cpp	        allowGoPgpKeys();	        (void)0;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
+core/pgp/GoPgpBackend.cpp	        if (gate.wiped)	        if (false)	GoPgpBackendTest:aWipeDeletesEveryStoredKeyAndRefusesNewOnes
+core/pgp/GoPgpBackend.cpp	    if (!recordBlob(home, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))	    if (!secretStore->setBytes(name, inspected.data.bytes()))	GoPgpBackendTest:aWipeFindsAKeyWhoseImportNeverFinished
+core/pgp/GoPgpBackend.cpp	        ids += blobIdsIn(held.value);	        ids += keyIndex(home).value_or(QStringList{});	GoPgpBackendTest:aWipeFindsTheKeysADamagedListNames
+core/pgp/GoPgpBackend.cpp	        ok = ok && secretStore->remove(list);	        ok = secretStore->remove(list) && ok;	GoPgpBackendTest:aKeyThatResistedTheWipeIsFoundAgain
+
 # --- unpair may remove the account's mail key from GnuPG (2026-12-22): only a
 # key enrollment provably added, only for that account, by exact keygrip, never
 # one in use or changed since, and never through a prompt that blocks.
