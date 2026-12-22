@@ -146,14 +146,14 @@ void StatusColoursTest::colourMathMatchesKyUi()
 void StatusColoursTest::softTintsMatchKyUi()
 {
     // ky-ui color-mix(in srgb, status 12%, panel), from check-status-colours.mjs mix().
-    const ThemePalette light = AppTheme::findHalf(QStringLiteral("busnes-light"))->palette;
+    const ThemePalette light = AppTheme::findHalf(QStringLiteral("heather-light"))->palette;
     QCOMPARE(light.statusSoft(light.danger), 0xF5E3EAu);
     QCOMPARE(light.statusSoft(light.warning), 0xEFECE0u);
     QCOMPARE(light.statusSoft(light.success), 0xE5EEE8u);
-    const ThemePalette dark = AppTheme::findHalf(QStringLiteral("busnes-dark"))->palette;
-    QCOMPARE(dark.statusSoft(dark.danger), 0x3A373Eu);
-    QCOMPARE(dark.statusSoft(dark.warning), 0x3A3F34u);
-    QCOMPARE(dark.statusSoft(dark.success), 0x2B433Du);
+    const ThemePalette dark = AppTheme::findHalf(QStringLiteral("heather-dark"))->palette;
+    QCOMPARE(dark.statusSoft(dark.danger), 0x423847u);
+    QCOMPARE(dark.statusSoft(dark.warning), 0x42403Du);
+    QCOMPARE(dark.statusSoft(dark.success), 0x334346u);
     const ThemePalette nord = AppTheme::findHalf(QStringLiteral("nord"))->palette;
     QCOMPARE(nord.statusSoft(nord.danger), 0x505260u);
     QCOMPARE(nord.statusSoft(nord.warning), 0x535353u);
@@ -178,11 +178,12 @@ void StatusColoursTest::everyHalfPassesTheGate()
 }
 
 // The gate is not proven until a bad palette turns it red: the old shared
-// danger (#FF5F5F, near the rust accent) on Busnes Light fails it.
+// danger (#FF5F5F, the rust-era red) on Heather Light fails it.
 void StatusColoursTest::gateRejectsRustDanger()
 {
-    ThemePalette p = AppTheme::findHalf(QStringLiteral("busnes-light"))->palette;
+    ThemePalette p = AppTheme::findHalf(QStringLiteral("heather-light"))->palette;
     p.danger = 0xFF5F5F;
+    p.accent = 0xBF3F18; // the rust accent it clashed with
     QStringList failed;
     for (const Check& c : evaluate(p)) {
         if (!(c.value >= c.min))

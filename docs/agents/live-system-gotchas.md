@@ -140,5 +140,5 @@
   `standardFolderDisplayName()` ("INBOX" shows as "Inbox"). After a UI change
   run `scripts/screenshots.sh` (offscreen, fixture data from Android's demo
   mailbox in `tests/screenshots/`, mobile 412x732 and desktop 1920x1080,
-  Busnes Light and Dark) and look at `build-shots/compare.html` beside the
+  Heather Light and Dark) and look at `build-shots/compare.html` beside the
   Android shots before calling it done.

@@ -1,8 +1,8 @@
 # The product's display names, read from the brand config vendored from ky-ui.
 #
-# brand.json and brand-build.json are copies of ky-ui 86e6249 (src/brand.json
+# brand.json and brand-build.json are copies of ky-ui 86e6249 (src/brand-krotri.json
 # and its generator output), with strings.operatorLine from ky-ui 0.19.1. Refresh both together:
-#   cp <ky-ui>/src/brand.json packaging/brand/brand.json
+#   cp <ky-ui>/src/brand-krotri.json packaging/brand/brand.json
 #   node <ky-ui>/scripts/brand.mjs packaging/brand/brand.json > packaging/brand/brand-build.json
 #
 # Only display text comes from here. The app ID, D-Bus name, binary, desktop-entry

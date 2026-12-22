@@ -11,10 +11,10 @@ namespace AppTheme
 {
     struct Half
     {
-        QString id;          // ky-ui catalog ID, e.g. "white-cliffs"
-        QString name;        // "Ocean Light"
+        QString id;          // ky-ui catalog ID, e.g. "keystone-light"
+        QString name;        // "Keystone Light"
         bool dark;
-        QString pairId;      // "ocean-pair"
+        QString pairId;      // "keystone-pair"
         QStringList aliases; // earlier names, e.g. "White Cliffs"
         ThemePalette palette;
     };
@@ -22,19 +22,19 @@ namespace AppTheme
     struct Pair
     {
         QString id;   // ends in "-pair", which no half ID does
-        QString name; // "Ocean"
+        QString name; // "Keystone"
         QString lightId;
         QString darkId;
     };
 
-    // ky-ui THEME_PAIRS order: Busnes, Matter, Ocean, Forest, Ky, Nord.
+    // ky-ui pairsForBrand('krotri') order: Heather, Matter, Keystone, Forest, Damson, Nord.
     const QList<Pair>& pairs();
     // ky-ui THEME_CATALOG order, light then dark per pair.
     const QList<Half>& halves();
     const Half* findHalf(const QString& idNameOrAlias);
     const Pair* findPair(const QString& pairId);
 
-    QString defaultPairId(); // "busnes-pair"
+    QString defaultPairId(); // "heather-pair"
 
     // System follows the desktop's colour scheme; Light and Dark force a half.
     enum class Mode { System, Light, Dark };
@@ -49,9 +49,9 @@ namespace AppTheme
 
     // A saved value as a selection, ky-ui's rules (briefs/pairs-spec.md):
     // a pair ID follows the system; a half's ID, name or alias forces that
-    // half, so "Busnes Light" or the old "Ocean" keeps its look; anything
+    // half, so the old "Forest" keeps its look and "Busnes Light" is Heather Light; anything
     // else ("Follow system", a removed palette such as "Sky", garbage) is
-    // Busnes following the system.
+    // Heather following the system.
     Selection selectionFor(const QString& saved);
 
     // What to save for a selection: the pair ID under System, else the

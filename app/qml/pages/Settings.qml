@@ -564,9 +564,9 @@ Item {
 
                     Explain {
                         text: Theme.mode === "system"
-                            ? i18nc("@info %1 is a theme half such as Busnes Dark",
+                            ? i18nc("@info %1 is a theme half such as Heather Dark",
                                     "Follows your desktop's light or dark setting. Now showing %1.", Theme.halfName)
-                            : i18nc("@info %1 is a theme half such as Busnes Dark", "Always %1.", Theme.halfName)
+                            : i18nc("@info %1 is a theme half such as Heather Dark", "Always %1.", Theme.halfName)
                     }
                 }
 

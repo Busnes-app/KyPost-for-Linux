@@ -251,7 +251,7 @@ the legacy "[Encrypted] Email Sent by KyPost".
 
 ## Product icon
 
-App/launcher assets use the Busnes.app-site Systems stamp family. Regenerate platform sizes from the matching master in `../Busnes.app-site`; preserve resource names and adaptive foreground safe margins. This asset update does not change native theme defaults.
+App icons are the Krotri mark on Heather, matching the Android app. The scalable `packaging/flatpak/icons/hicolor/scalable/apps/com.kysecurity.mail.svg` is the source; render every PNG size from it.
 
 ## CI merge gate
 

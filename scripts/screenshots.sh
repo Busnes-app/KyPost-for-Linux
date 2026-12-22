@@ -40,7 +40,7 @@ run() { # layout size flag theme root script
 
 mkdir -p "$shots/$label"
 status=0
-for theme in "Busnes Light" "Busnes Dark"; do
+for theme in "Heather Light" "Heather Dark"; do
     run mobile 412x732 --mobile "$theme" "$mobile_root" "$mobile_script" || status=1
     run desktop 1920x1080 "" "$theme" "$desktop_root" "$desktop_script" || status=1
 done

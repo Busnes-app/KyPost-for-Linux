@@ -40,7 +40,7 @@ void ThemePaletteTest::mixRoundsLikeCss()
 
 void ThemePaletteTest::onAccentReadsOnAccent()
 {
-    // ky-ui's button text, not a computed black/white: Busnes Dark is #182326.
+    // ky-ui's button text, not a computed black/white: Heather Dark is #1E212B.
     for (const AppTheme::Half& h : AppTheme::halves()) {
         const double contrast = [](quint32 a, quint32 b) {
             const auto lum = [](quint32 c) {
@@ -57,7 +57,7 @@ void ThemePaletteTest::onAccentReadsOnAccent()
         }(h.palette.onAccent, h.palette.accent);
         QVERIFY2(contrast >= 4.5, qPrintable(QStringLiteral("%1 %2").arg(h.id).arg(contrast)));
     }
-    QCOMPARE(AppTheme::findHalf(QStringLiteral("busnes-dark"))->palette.onAccent, 0x182326u);
+    QCOMPARE(AppTheme::findHalf(QStringLiteral("heather-dark"))->palette.onAccent, 0x1E212Bu);
 }
 
 void ThemePaletteTest::shapeRadiiMatchLiterals()

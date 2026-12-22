@@ -8,17 +8,17 @@
   `Data/Networking/*` (relay-only, live-verified, test-locked clients).
   **Never guess shapes** — guessed shapes have caused live 400s before.
 - **The theme palettes are a binding contract**, sourced from ky-ui
-  (`~/git/ky-redesign/ky-ui`, `src/themes.js` `THEME_PAIRS`/`THEME_PALETTES`
-  and `src/tokens.css` for Busnes; owner rule 2026-10-31): six light/dark
-  pairs (Busnes, Matter, Ocean, Forest, Ky, Nord), a Mode of System (the
+  (`~/git/ky-redesign/ky-ui`, `src/themes.js` `pairsForBrand('krotri')`/`THEME_PALETTES`;
+  owner rules 2026-10-31 and 2026-12-22): six light/dark
+  pairs (Heather, Matter, Keystone, Forest, Damson, Nord), a Mode of System (the
   default), Light or Dark, and per-half status colours (danger, warning,
   success and their 12 % `*Soft` tints over panel). Copy values, don't
   approximate; rgba values are flattened over panel. Saved values follow
   ky-ui: a pair ID follows the system, a half's ID, name or alias forces that
-  half, anything else is Busnes following the system (`AppTheme::selectionFor`,
+  half, a saved Busnes half is that Heather half, anything else is Heather following the system (`AppTheme::selectionFor`,
   never written back on read). Status colours pass `StatusColoursTest`, the
   port of ky-ui's `scripts/check-status-colours.mjs`; a status always shows a
-  word plus a dot or icon, never colour alone. Busnes keeps Android's avatar
+  word plus a dot or icon, never colour alone. Heather keeps Android's avatar
   stops and the Android type scale; `AppTheme::pairs()`/`halves()` are the
   source of truth, not a number here.
   QML text sizes come from `Theme.font*` tokens or

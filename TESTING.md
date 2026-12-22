@@ -690,11 +690,11 @@ every message as undecryptable — check that first, it is the cheapest of these
       properties (`core/theme/AppTheme.cpp`, sourced from ky-ui, a binding
       contract). Pair names are intentionally not translated.
 - [ ] **A fresh install (or cleared `QSettings`/theme storage) launches
-      into Busnes, Mode System.** With the desktop in dark mode it paints
-      Busnes Dark; switch System Settings → Colours to a light scheme and it
-      repaints Busnes Light without a restart. A saved older theme carries
-      over: "Busnes Dark" opens as Busnes with Mode Dark, "Patina Ky" as Ky
-      with Mode Dark, and a removed palette such as "Sky" as Busnes, System.
+      into Heather, Mode System.** With the desktop in dark mode it paints
+      Heather Dark; switch System Settings → Colours to a light scheme and it
+      repaints Heather Light without a restart. A saved older theme carries
+      over: "Busnes Dark" opens as Heather with Mode Dark, "Forest" as Forest
+      with Mode Dark, and a removed palette such as "Patina Ky" as Heather, System.
 - [ ] **The layout follows the window width.** Drag a desktop window from
       wide to narrow: list and detail side by side at 840px and up, the
       left rail from 600px, the bottom bar below 600px, with no restart and

@@ -188,12 +188,12 @@ public:
 
 private:
     QColor m_colour = QColor(QStringLiteral("#202020"));
-    QColor m_avatarStart = QColor(QStringLiteral("#bf3f18"));
-    QColor m_avatarEnd = QColor(QStringLiteral("#e65124"));
+    QColor m_avatarStart = QColor(QStringLiteral("#5b4482"));
+    QColor m_avatarEnd = QColor(QStringLiteral("#7d62a8"));
     QColor m_avatarBorder = QColor(QStringLiteral("#123456"));
-    QString m_pairId = QStringLiteral("busnes-pair");
+    QString m_pairId = QStringLiteral("heather-pair");
     QString m_mode = QStringLiteral("system");
-    QString m_halfName = QStringLiteral("Busnes Light");
+    QString m_halfName = QStringLiteral("Heather Light");
     QVariantList m_pairs;
     QString m_font = QStringLiteral("sans-serif");
     int m_shape = 4;

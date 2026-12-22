@@ -18,7 +18,7 @@ public:
 
     AppTheme::Selection selection() const;
     ThemePalette palette() const;
-    // The half palette() paints, e.g. "Busnes Dark".
+    // The half palette() paints, e.g. "Heather Dark".
     const AppTheme::Half& half() const;
 
     // No-op unless `pairId` is one of AppTheme::pairs(); keeps the mode.

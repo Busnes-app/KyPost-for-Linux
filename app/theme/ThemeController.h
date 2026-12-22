@@ -22,7 +22,7 @@ class ThemeController : public QObject
     // The selection: a pair ID (AppTheme::pairs()) and "system", "light" or "dark".
     Q_PROPERTY(QString pairId READ pairId NOTIFY themeChanged)
     Q_PROPERTY(QString mode READ mode NOTIFY themeChanged)
-    // The half in effect, e.g. "Busnes Dark".
+    // The half in effect, e.g. "Heather Dark".
     Q_PROPERTY(QString halfName READ halfName NOTIFY themeChanged)
     // Every pair for the picker: {id, name, light, dark}, each half a map of
     // bg, panel, ink, inkStrong, accent and line.

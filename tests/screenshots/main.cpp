@@ -2,7 +2,7 @@
 // screen. Driven by scripts/screenshots.sh; not a ctest.
 //
 //   KyPostScreens --root qrc:/qml/AppShell.qml --size 412x732 --mobile
-//                 --theme "Busnes Light" --script <screens.qml> --out <dir>
+//                 --theme "Heather Light" --script <screens.qml> --out <dir>
 //
 // The screen script is a QML file whose root has `property var screens:
 // [{name, setup: function (root) {...}, wait: ms}]` and an optional
@@ -86,7 +86,7 @@ int main(int argc, char* argv[])
     parser.addOption({QStringLiteral("size"), QStringLiteral("WxH logical px"), QStringLiteral("size"),
                       QStringLiteral("1920x1080")});
     parser.addOption({QStringLiteral("theme"), QStringLiteral("Theme name"), QStringLiteral("name"),
-                      QStringLiteral("Busnes Light")});
+                      QStringLiteral("Heather Light")});
     parser.addOption({QStringLiteral("script"), QStringLiteral("Screen script (.qml)"), QStringLiteral("file")});
     parser.addOption({QStringLiteral("out"), QStringLiteral("Output dir"), QStringLiteral("dir")});
     parser.addOption({QStringLiteral("only"), QStringLiteral("Render one screen"), QStringLiteral("name")});

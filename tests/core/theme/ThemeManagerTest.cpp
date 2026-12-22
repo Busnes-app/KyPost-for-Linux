@@ -27,7 +27,7 @@ class ThemeManagerTest : public QObject
     Q_OBJECT
 
 private slots:
-    void freshStoreIsBusnesFollowingSystem();
+    void freshStoreIsHeatherFollowingSystem();
     void setSystemDarkSwitchesSystemMode();
     void migratesSavedValueWithoutWriting_data();
     void migratesSavedValueWithoutWriting();
@@ -38,7 +38,7 @@ private slots:
     void persistenceRoundTripsAcrossManagers();
 };
 
-void ThemeManagerTest::freshStoreIsBusnesFollowingSystem()
+void ThemeManagerTest::freshStoreIsHeatherFollowingSystem()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -46,12 +46,12 @@ void ThemeManagerTest::freshStoreIsBusnesFollowingSystem()
     SettingsStore store(path);
 
     ThemeManager dark(store, true);
-    QCOMPARE(dark.selection(), (Selection{"busnes-pair", Mode::System}));
-    QCOMPARE(dark.palette(), half("busnes-dark"));
+    QCOMPARE(dark.selection(), (Selection{"heather-pair", Mode::System}));
+    QCOMPARE(dark.palette(), half("heather-dark"));
 
     ThemeManager light(store, false);
-    QCOMPARE(light.palette(), half("busnes-light"));
-    QCOMPARE(light.half().name, QStringLiteral("Busnes Light"));
+    QCOMPARE(light.palette(), half("heather-light"));
+    QCOMPARE(light.half().name, QStringLiteral("Heather Light"));
 
     QVERIFY(!storedThemeId(path).isValid());
 }
@@ -79,14 +79,15 @@ void ThemeManagerTest::migratesSavedValueWithoutWriting_data()
     QTest::addColumn<QString>("onLight");
     QTest::addColumn<QString>("onDark");
 
-    QTest::newRow("Busnes Light forced") << "Busnes Light" << "busnes-light" << "busnes-light";
-    QTest::newRow("Busnes Dark forced") << "Busnes Dark" << "busnes-dark" << "busnes-dark";
-    QTest::newRow("Follow system") << "Follow system" << "busnes-light" << "busnes-dark";
-    QTest::newRow("Ocean keeps its half") << "Ocean" << "ocean" << "ocean";
-    QTest::newRow("Polished Ky keeps its half") << "Polished Ky" << "polished-ky" << "polished-ky";
-    QTest::newRow("removed Sky") << "Sky" << "busnes-light" << "busnes-dark";
-    QTest::newRow("removed Cyber Punk") << "Cyber Punk" << "busnes-light" << "busnes-dark";
-    QTest::newRow("garbage") << "Bogus" << "busnes-light" << "busnes-dark";
+    QTest::newRow("Busnes Light forced") << "Busnes Light" << "heather-light" << "heather-light";
+    QTest::newRow("Busnes Dark forced") << "Busnes Dark" << "heather-dark" << "heather-dark";
+    QTest::newRow("Follow system") << "Follow system" << "heather-light" << "heather-dark";
+    QTest::newRow("Forest keeps its half") << "Forest" << "forest" << "forest";
+    QTest::newRow("removed Ocean") << "Ocean" << "heather-light" << "heather-dark";
+    QTest::newRow("removed Polished Ky") << "Polished Ky" << "heather-light" << "heather-dark";
+    QTest::newRow("removed Sky") << "Sky" << "heather-light" << "heather-dark";
+    QTest::newRow("removed Cyber Punk") << "Cyber Punk" << "heather-light" << "heather-dark";
+    QTest::newRow("garbage") << "Bogus" << "heather-light" << "heather-dark";
 }
 
 void ThemeManagerTest::migratesSavedValueWithoutWriting()
@@ -130,10 +131,10 @@ void ThemeManagerTest::setPairKeepsModeAndPersists()
     store.setThemeId(QStringLiteral("Busnes Dark"));
 
     ThemeManager manager(store, false);
-    manager.setPair(QStringLiteral("ocean-pair"));
-    QCOMPARE(manager.selection(), (Selection{"ocean-pair", Mode::Dark}));
-    QCOMPARE(manager.palette(), half("ocean"));
-    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("ocean"));
+    manager.setPair(QStringLiteral("keystone-pair"));
+    QCOMPARE(manager.selection(), (Selection{"keystone-pair", Mode::Dark}));
+    QCOMPARE(manager.palette(), half("keystone-dark"));
+    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("keystone-dark"));
 }
 
 void ThemeManagerTest::setModePersistsHalfId()
@@ -145,11 +146,11 @@ void ThemeManagerTest::setModePersistsHalfId()
 
     ThemeManager manager(store, true);
     manager.setMode(Mode::Light);
-    QCOMPARE(manager.palette(), half("busnes-light"));
-    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("busnes-light"));
+    QCOMPARE(manager.palette(), half("heather-light"));
+    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("heather-light"));
     manager.setMode(Mode::System);
-    QCOMPARE(manager.palette(), half("busnes-dark"));
-    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("busnes-pair"));
+    QCOMPARE(manager.palette(), half("heather-dark"));
+    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("heather-pair"));
 }
 
 void ThemeManagerTest::setPairIgnoresUnknownPair()
@@ -158,13 +159,13 @@ void ThemeManagerTest::setPairIgnoresUnknownPair()
     QVERIFY(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("settings.ini"));
     SettingsStore store(path);
-    store.setThemeId(QStringLiteral("ky-pair"));
+    store.setThemeId(QStringLiteral("damson-pair"));
 
     ThemeManager manager(store, false);
-    for (const QString& bogus : {QStringLiteral("Sky"), QStringLiteral("ocean"), QStringLiteral("Ocean"), QString()})
+    for (const QString& bogus : {QStringLiteral("Sky"), QStringLiteral("keystone-dark"), QStringLiteral("Ocean"), QString()})
         manager.setPair(bogus);
-    QCOMPARE(manager.selection(), (Selection{"ky-pair", Mode::System}));
-    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("ky-pair"));
+    QCOMPARE(manager.selection(), (Selection{"damson-pair", Mode::System}));
+    QCOMPARE(storedThemeId(path).toString(), QStringLiteral("damson-pair"));
 }
 
 void ThemeManagerTest::persistenceRoundTripsAcrossManagers()

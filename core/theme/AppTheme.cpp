@@ -40,40 +40,39 @@ ThemePalette half(const Colours& c, bool dark, quint32 success = 0, quint32 dang
 QList<AppTheme::Half> buildHalves()
 {
     using AppTheme::Half;
-    // Busnes: tokens.css. line and accentSoft over panel are flattened
-    // there; avatar stops stay Android's.
-    ThemePalette busnesLight = half({0xF8F6F0, 0xFFFFFF, 0x566461, 0x182326, 0xBF3F18, 0xFBF0EC, 0xCCCFCF, 0xFFFFFF},
-                                    false);
-    busnesLight.avatarStart = 0xBF3F18;
-    busnesLight.avatarEnd = 0xE65124;
-    busnesLight.avatarBorder = 0xBF3F18;
-    ThemePalette busnesDark = half({0x182326, 0x1F2B2E, 0xB3BCB8, 0xF2EFE8, 0xF5865F, 0x2B2622, 0x525A5B, 0x182326},
-                                   true);
-    busnesDark.avatarStart = 0xF5865F;
-    busnesDark.avatarEnd = 0xF26A3D;
-    busnesDark.avatarBorder = 0xF5865F;
+    // Heather's avatar stops are Android's.
+    ThemePalette heatherLight = half({0xF3F4F7, 0xFFFFFF, 0x4C5061, 0x1B1E2B, 0x5B4482, 0xECE8F5, 0xC8CBD6, 0xFFFFFF},
+                                     false);
+    heatherLight.avatarEnd = 0x7D62A8;
+    ThemePalette heatherDark = half({0x1E212B, 0x282C38, 0xBCC1D4, 0xEFF1F7, 0xBAA6E3, 0x35314A, 0x43485C, 0x1E212B},
+                                    true);
+    heatherDark.avatarEnd = 0x8F78BF;
 
     const auto s = [](const char* text) { return QString::fromLatin1(text); };
     return {
-        {s("busnes-light"), s("Busnes Light"), false, s("busnes-pair"), {}, busnesLight},
-        {s("busnes-dark"), s("Busnes Dark"), true, s("busnes-pair"), {}, busnesDark},
+        // Krotri's own pair; it took the place of Busnes, whose saved halves become its halves.
+        {s("heather-light"), s("Heather Light"), false, s("heather-pair"), {s("busnes-light"), s("Busnes Light")},
+         heatherLight},
+        {s("heather-dark"), s("Heather Dark"), true, s("heather-pair"), {s("busnes-dark"), s("Busnes Dark")},
+         heatherDark},
         {s("light-matter"), s("Matter Light"), false, s("matter-pair"), {s("Light Matter")},
          half({0xF5EFE5, 0xFFF8EE, 0x4C3D32, 0x2D1F15, 0x805A39, 0xE2D0B8, 0xD4C7B5, 0xFFFFFF}, false)},
         {s("dark-matter"), s("Matter Dark"), true, s("matter-pair"), {s("Dark Matter"), s("Current")},
          half({0x1D1B19, 0x292725, 0xCFC6BB, 0xF0E9DF, 0xC29A72, 0x49392C, 0x45403A, 0x24170F}, true)},
-        {s("white-cliffs"), s("Ocean Light"), false, s("ocean-pair"), {s("White Cliffs"), s("Cliffs")},
-         half({0xF7F9FB, 0xFFFFFF, 0x2E4C63, 0x163246, 0x1D5FA6, 0xDDE9F7, 0xC7D6DF, 0xFFFFFF}, false)},
-        {s("ocean"), s("Ocean Dark"), true, s("ocean-pair"), {s("Ocean")},
-         half({0x0F1B24, 0x152A36, 0xB8D8E8, 0xE0F2FB, 0x6AA8E8, 0x1F3A55, 0x2F5567, 0x0A1B22}, true)},
+        {s("keystone-light"), s("Keystone Light"), false, s("keystone-pair"), {},
+         half({0xF4F4F9, 0xFFFFFF, 0x4B4D63, 0x181926, 0x4C42B3, 0xEAE8FA, 0xCACAD9, 0xFFFFFF}, false)},
+        {s("keystone-dark"), s("Keystone Dark"), true, s("keystone-pair"), {},
+         half({0x13141F, 0x1C1E2E, 0xB5B8CF, 0xEFF0FA, 0xA59EFF, 0x28284A, 0x383A54, 0x13141F}, true)},
         // Forest's success is teal: the shared green sits too close to its accent.
         {s("forest-light"), s("Forest Light"), false, s("forest-pair"), {},
          half({0xF3F6EF, 0xFCFDF9, 0x435342, 0x203322, 0x4B6B37, 0xE2EBDA, 0xC5D0BC, 0xFFFFFF}, false, 0x00737A)},
         {s("forest"), s("Forest Dark"), true, s("forest-pair"), {s("Forest")},
          half({0x142018, 0x1F2F24, 0xC7DBC7, 0xE3F0DF, 0x8FAA74, 0x3A5837, 0x4F694F, 0x12200F}, true, 0x6EE0D0)},
-        {s("polished-ky"), s("Ky Light"), false, s("ky-pair"), {s("Polished Ky")},
-         half({0xEEF2F6, 0xFFFFFF, 0x475569, 0x0F172A, 0x08758B, 0xDAF2F4, 0xC2CDD8, 0xFFFFFF}, false)},
-        {s("patina-ky"), s("Ky Dark"), true, s("ky-pair"), {s("Patina Ky"), s("patina"), s("Patina Ky (base)")},
-         half({0x10161E, 0x1B2530, 0xAFBDCA, 0xE2E8F0, 0x6FC9CC, 0x203D41, 0x34414D, 0x10161E}, true)},
+        // Damson's danger is vermilion: the shared crimson sits too close to its accent.
+        {s("damson-light"), s("Damson Light"), false, s("damson-pair"), {},
+         half({0xF5F4F6, 0xFFFFFF, 0x504B57, 0x1F1B24, 0x882C5B, 0xF6E5EE, 0xCFC9D4, 0xFFFFFF}, false, 0, 0xBD2315)},
+        {s("damson-dark"), s("Damson Dark"), true, s("damson-pair"), {},
+         half({0x1D1D26, 0x272733, 0xC2BFD0, 0xF2F0F7, 0xE391C2, 0x412A3B, 0x454457, 0x1D1D26}, true, 0, 0xFF9173)},
         {s("paper"), s("Nord Light"), false, s("nord-pair"), {s("Paper Clean")},
          half({0xECEFF4, 0xFFFFFF, 0x4C566A, 0x2E3440, 0x4A6A94, 0xDBE4EF, 0xC5CDD9, 0xFFFFFF}, false)},
         // Nord keeps its own danger and success; accentSoft is rgba(136,192,208,.2) over panel.
@@ -90,15 +89,15 @@ namespace AppTheme {
 const QList<Pair>& pairs()
 {
     static const QList<Pair> list = {
-        {QStringLiteral("busnes-pair"), QStringLiteral("Busnes"), QStringLiteral("busnes-light"),
-         QStringLiteral("busnes-dark")},
+        {QStringLiteral("heather-pair"), QStringLiteral("Heather"), QStringLiteral("heather-light"),
+         QStringLiteral("heather-dark")},
         {QStringLiteral("matter-pair"), QStringLiteral("Matter"), QStringLiteral("light-matter"),
          QStringLiteral("dark-matter")},
-        {QStringLiteral("ocean-pair"), QStringLiteral("Ocean"), QStringLiteral("white-cliffs"),
-         QStringLiteral("ocean")},
+        {QStringLiteral("keystone-pair"), QStringLiteral("Keystone"), QStringLiteral("keystone-light"),
+         QStringLiteral("keystone-dark")},
         {QStringLiteral("forest-pair"), QStringLiteral("Forest"), QStringLiteral("forest-light"),
          QStringLiteral("forest")},
-        {QStringLiteral("ky-pair"), QStringLiteral("Ky"), QStringLiteral("polished-ky"), QStringLiteral("patina-ky")},
+        {QStringLiteral("damson-pair"), QStringLiteral("Damson"), QStringLiteral("damson-light"), QStringLiteral("damson-dark")},
         {QStringLiteral("nord-pair"), QStringLiteral("Nord"), QStringLiteral("paper"), QStringLiteral("nord")},
     };
     return list;
@@ -130,7 +129,7 @@ const Pair* findPair(const QString& pairId)
 
 QString defaultPairId()
 {
-    return QStringLiteral("busnes-pair");
+    return QStringLiteral("heather-pair");
 }
 
 Selection selectionFor(const QString& saved)

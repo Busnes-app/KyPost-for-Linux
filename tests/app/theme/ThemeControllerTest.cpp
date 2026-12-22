@@ -40,16 +40,16 @@ void ThemeControllerTest::followSystemSwitchesWithScheme()
 {
     SettingsStore store(m_dir.filePath(QStringLiteral("settings.ini")));
     ThemeController theme(store);
-    QCOMPARE(theme.pairId(), QStringLiteral("busnes-pair"));
+    QCOMPARE(theme.pairId(), QStringLiteral("heather-pair"));
     QCOMPARE(theme.mode(), QStringLiteral("system"));
 
     theme.setSystemDark(true);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#182326")));
-    QCOMPARE(theme.halfName(), QStringLiteral("Busnes Dark"));
+    QCOMPARE(theme.bg(), QColor(QStringLiteral("#1e212b")));
+    QCOMPARE(theme.halfName(), QStringLiteral("Heather Dark"));
 
     QSignalSpy spy(&theme, &ThemeController::themeChanged);
     theme.setSystemDark(false);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#f8f6f0")));
+    QCOMPARE(theme.bg(), QColor(QStringLiteral("#f3f4f7")));
     QCOMPARE(spy.count(), 1);
     theme.setSystemDark(false);
     QCOMPARE(spy.count(), 1);
@@ -58,19 +58,19 @@ void ThemeControllerTest::followSystemSwitchesWithScheme()
 void ThemeControllerTest::forcedHalfIgnoresScheme()
 {
     SettingsStore store(m_dir.filePath(QStringLiteral("settings.ini")));
-    store.setThemeId(QStringLiteral("Ocean")); // an old save: Ocean Dark, forced
+    store.setThemeId(QStringLiteral("Forest")); // an old save: Forest Dark, forced
     ThemeController theme(store);
-    QCOMPARE(theme.pairId(), QStringLiteral("ocean-pair"));
+    QCOMPARE(theme.pairId(), QStringLiteral("forest-pair"));
     QCOMPARE(theme.mode(), QStringLiteral("dark"));
-    const QColor ocean = theme.bg();
-    QCOMPARE(ocean, QColor(QStringLiteral("#0f1b24")));
+    const QColor forced = theme.bg();
+    QCOMPARE(forced, QColor(QStringLiteral("#142018")));
 
     QSignalSpy spy(&theme, &ThemeController::themeChanged);
     theme.setSystemDark(true);
     theme.setSystemDark(false);
     theme.setSystemDark(true);
     QCOMPARE(spy.count(), 0);
-    QCOMPARE(theme.bg(), ocean);
+    QCOMPARE(theme.bg(), forced);
 }
 
 void ThemeControllerTest::setPairAndModePersist()
@@ -118,18 +118,18 @@ void ThemeControllerTest::tokens()
     QCOMPARE(theme.fieldStroke(), 2);
 
     theme.setMode(QStringLiteral("light"));
-    QCOMPARE(theme.avatarStart(), QColor(QStringLiteral("#bf3f18")));
-    QCOMPARE(theme.avatarEnd(), QColor(QStringLiteral("#e65124")));
-    QCOMPARE(theme.avatarBorder(), QColor(QStringLiteral("#bf3f18")));
+    QCOMPARE(theme.avatarStart(), QColor(QStringLiteral("#5b4482")));
+    QCOMPARE(theme.avatarEnd(), QColor(QStringLiteral("#7d62a8")));
+    QCOMPARE(theme.avatarBorder(), QColor(QStringLiteral("#5b4482")));
     QCOMPARE(theme.readableOnAccent(), QColor(Qt::white));
-    QCOMPARE(theme.accentSoft(), QColor(QStringLiteral("#fbf0ec")));
+    QCOMPARE(theme.accentSoft(), QColor(QStringLiteral("#ece8f5")));
     // Selection is accent-soft (the QML adds the accent bar).
     QCOMPARE(theme.selection(), theme.accentSoft());
 
     // The mobile swipe surfaces: white on the light half's danger and warning.
     QCOMPARE(theme.readableOn(theme.warning()), QColor(Qt::white));
     QCOMPARE(theme.readableOn(theme.danger()), QColor(Qt::white));
-    QCOMPARE(theme.readableOn(QColor(QStringLiteral("#182326"))), QColor(Qt::white));
+    QCOMPARE(theme.readableOn(QColor(QStringLiteral("#1e212b"))), QColor(Qt::white));
 }
 
 void ThemeControllerTest::statusColoursFollowHalf()
@@ -200,11 +200,11 @@ void ThemeControllerTest::windowColourDecidesWhenSchemeUnknown()
     QPalette palette;
     palette.setColor(QPalette::Window, QColor(0x20, 0x20, 0x20));
     QGuiApplication::setPalette(palette);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#182326")));
+    QCOMPARE(theme.bg(), QColor(QStringLiteral("#1e212b")));
 
     palette.setColor(QPalette::Window, QColor(0xEF, 0xF0, 0xF1));
     QGuiApplication::setPalette(palette);
-    QCOMPARE(theme.bg(), QColor(QStringLiteral("#f8f6f0")));
+    QCOMPARE(theme.bg(), QColor(QStringLiteral("#f3f4f7")));
 }
 
 QTEST_MAIN(ThemeControllerTest)

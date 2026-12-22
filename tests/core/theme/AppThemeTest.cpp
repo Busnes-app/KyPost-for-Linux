@@ -8,8 +8,7 @@ using AppTheme::Selection;
 
 namespace {
 
-// Copied from ky-ui 0.11.0 src/themes.js THEME_PALETTES and src/tokens.css
-// (Busnes): bg, panel, ink, inkStrong, accent, accentSoft, line, buttonText,
+// Copied from ky-ui 0.22.0 src/themes.js THEME_PALETTES: bg, panel, ink, inkStrong, accent, accentSoft, line, buttonText,
 // danger, warning, success. rgba accentSoft/line are flattened over panel.
 struct KyUiRow
 {
@@ -18,16 +17,16 @@ struct KyUiRow
 };
 
 const KyUiRow kKyUi[] = {
-    {"busnes-light", {0xF8F6F0, 0xFFFFFF, 0x566461, 0x182326, 0xBF3F18, 0xFBF0EC, 0xCCCFCF, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
-    {"busnes-dark", {0x182326, 0x1F2B2E, 0xB3BCB8, 0xF2EFE8, 0xF5865F, 0x2B2622, 0x525A5B, 0x182326, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
+    {"heather-light", {0xF3F4F7, 0xFFFFFF, 0x4C5061, 0x1B1E2B, 0x5B4482, 0xECE8F5, 0xC8CBD6, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
+    {"heather-dark", {0x1E212B, 0x282C38, 0xBCC1D4, 0xEFF1F7, 0xBAA6E3, 0x35314A, 0x43485C, 0x1E212B, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
     {"light-matter", {0xF5EFE5, 0xFFF8EE, 0x4C3D32, 0x2D1F15, 0x805A39, 0xE2D0B8, 0xD4C7B5, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
     {"dark-matter", {0x1D1B19, 0x292725, 0xCFC6BB, 0xF0E9DF, 0xC29A72, 0x49392C, 0x45403A, 0x24170F, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
-    {"white-cliffs", {0xF7F9FB, 0xFFFFFF, 0x2E4C63, 0x163246, 0x1D5FA6, 0xDDE9F7, 0xC7D6DF, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
-    {"ocean", {0x0F1B24, 0x152A36, 0xB8D8E8, 0xE0F2FB, 0x6AA8E8, 0x1F3A55, 0x2F5567, 0x0A1B22, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
+    {"keystone-light", {0xF4F4F9, 0xFFFFFF, 0x4B4D63, 0x181926, 0x4C42B3, 0xEAE8FA, 0xCACAD9, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
+    {"keystone-dark", {0x13141F, 0x1C1E2E, 0xB5B8CF, 0xEFF0FA, 0xA59EFF, 0x28284A, 0x383A54, 0x13141F, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
     {"forest-light", {0xF3F6EF, 0xFCFDF9, 0x435342, 0x203322, 0x4B6B37, 0xE2EBDA, 0xC5D0BC, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x00737A}},
     {"forest", {0x142018, 0x1F2F24, 0xC7DBC7, 0xE3F0DF, 0x8FAA74, 0x3A5837, 0x4F694F, 0x12200F, 0xFF8FB1, 0xFFD25E, 0x6EE0D0}},
-    {"polished-ky", {0xEEF2F6, 0xFFFFFF, 0x475569, 0x0F172A, 0x08758B, 0xDAF2F4, 0xC2CDD8, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
-    {"patina-ky", {0x10161E, 0x1B2530, 0xAFBDCA, 0xE2E8F0, 0x6FC9CC, 0x203D41, 0x34414D, 0x10161E, 0xFF8FB1, 0xFFD25E, 0x86EFAC}},
+    {"damson-light", {0xF5F4F6, 0xFFFFFF, 0x504B57, 0x1F1B24, 0x882C5B, 0xF6E5EE, 0xCFC9D4, 0xFFFFFF, 0xBD2315, 0x7A5F00, 0x267442}},
+    {"damson-dark", {0x1D1D26, 0x272733, 0xC2BFD0, 0xF2F0F7, 0xE391C2, 0x412A3B, 0x454457, 0x1D1D26, 0xFF9173, 0xFFD25E, 0x86EFAC}},
     {"paper", {0xECEFF4, 0xFFFFFF, 0x4C566A, 0x2E3440, 0x4A6A94, 0xDBE4EF, 0xC5CDD9, 0xFFFFFF, 0xA8174E, 0x7A5F00, 0x267442}},
     {"nord", {0x2E3440, 0x3B4252, 0xD8DEE9, 0xECEFF4, 0x88C0D0, 0x4A5B6B, 0x4C566A, 0x0D0F14, 0xECC4C8, 0xFFD25E, 0xBCD4AA}},
 };
@@ -42,7 +41,7 @@ private slots:
     void pairsMatchKyUi();
     void halvesMatchKyUi();
     void palettesMatchKyUi();
-    void busnesKeepsAndroidAvatarStops();
+    void heatherKeepsAndroidAvatarStops();
     void selectionForSavedValue_data();
     void selectionForSavedValue();
     void savedIdRoundTrips();
@@ -55,17 +54,17 @@ void AppThemeTest::pairsMatchKyUi()
 {
     const QList<AppTheme::Pair>& pairs = AppTheme::pairs();
     QCOMPARE(pairs.size(), 6);
-    const QStringList ids = {"busnes-pair", "matter-pair", "ocean-pair", "forest-pair", "ky-pair", "nord-pair"};
-    const QStringList names = {"Busnes", "Matter", "Ocean", "Forest", "Ky", "Nord"};
-    const QStringList lights = {"busnes-light", "light-matter", "white-cliffs", "forest-light", "polished-ky", "paper"};
-    const QStringList darks = {"busnes-dark", "dark-matter", "ocean", "forest", "patina-ky", "nord"};
+    const QStringList ids = {"heather-pair", "matter-pair", "keystone-pair", "forest-pair", "damson-pair", "nord-pair"};
+    const QStringList names = {"Heather", "Matter", "Keystone", "Forest", "Damson", "Nord"};
+    const QStringList lights = {"heather-light", "light-matter", "keystone-light", "forest-light", "damson-light", "paper"};
+    const QStringList darks = {"heather-dark", "dark-matter", "keystone-dark", "forest", "damson-dark", "nord"};
     for (int i = 0; i < pairs.size(); ++i) {
         QCOMPARE(pairs[i].id, ids[i]);
         QCOMPARE(pairs[i].name, names[i]);
         QCOMPARE(pairs[i].lightId, lights[i]);
         QCOMPARE(pairs[i].darkId, darks[i]);
     }
-    QCOMPARE(AppTheme::defaultPairId(), QStringLiteral("busnes-pair"));
+    QCOMPARE(AppTheme::defaultPairId(), QStringLiteral("heather-pair"));
 }
 
 void AppThemeTest::halvesMatchKyUi()
@@ -79,16 +78,16 @@ void AppThemeTest::halvesMatchKyUi()
         QStringList aliases;
     };
     const Row rows[] = {
-        {"busnes-light", "Busnes Light", false, "busnes-pair", {}},
-        {"busnes-dark", "Busnes Dark", true, "busnes-pair", {}},
+        {"heather-light", "Heather Light", false, "heather-pair", {"busnes-light", "Busnes Light"}},
+        {"heather-dark", "Heather Dark", true, "heather-pair", {"busnes-dark", "Busnes Dark"}},
         {"light-matter", "Matter Light", false, "matter-pair", {"Light Matter"}},
         {"dark-matter", "Matter Dark", true, "matter-pair", {"Dark Matter", "Current"}},
-        {"white-cliffs", "Ocean Light", false, "ocean-pair", {"White Cliffs", "Cliffs"}},
-        {"ocean", "Ocean Dark", true, "ocean-pair", {"Ocean"}},
+        {"keystone-light", "Keystone Light", false, "keystone-pair", {}},
+        {"keystone-dark", "Keystone Dark", true, "keystone-pair", {}},
         {"forest-light", "Forest Light", false, "forest-pair", {}},
         {"forest", "Forest Dark", true, "forest-pair", {"Forest"}},
-        {"polished-ky", "Ky Light", false, "ky-pair", {"Polished Ky"}},
-        {"patina-ky", "Ky Dark", true, "ky-pair", {"Patina Ky", "patina", "Patina Ky (base)"}},
+        {"damson-light", "Damson Light", false, "damson-pair", {}},
+        {"damson-dark", "Damson Dark", true, "damson-pair", {}},
         {"paper", "Nord Light", false, "nord-pair", {"Paper Clean"}},
         {"nord", "Nord Dark", true, "nord-pair", {"Nord", "Nord Slate"}},
     };
@@ -117,16 +116,16 @@ void AppThemeTest::palettesMatchKyUi()
     }
 }
 
-void AppThemeTest::busnesKeepsAndroidAvatarStops()
+void AppThemeTest::heatherKeepsAndroidAvatarStops()
 {
-    const ThemePalette light = AppTheme::findHalf(QStringLiteral("busnes-light"))->palette;
-    QCOMPARE(light.avatarStart, 0xBF3F18u);
-    QCOMPARE(light.avatarEnd, 0xE65124u);
-    QCOMPARE(light.avatarBorder, 0xBF3F18u);
-    const ThemePalette dark = AppTheme::findHalf(QStringLiteral("busnes-dark"))->palette;
-    QCOMPARE(dark.avatarStart, 0xF5865Fu);
-    QCOMPARE(dark.avatarEnd, 0xF26A3Du);
-    QCOMPARE(dark.avatarBorder, 0xF5865Fu);
+    const ThemePalette light = AppTheme::findHalf(QStringLiteral("heather-light"))->palette;
+    QCOMPARE(light.avatarStart, 0x5B4482u);
+    QCOMPARE(light.avatarEnd, 0x7D62A8u);
+    QCOMPARE(light.avatarBorder, 0x5B4482u);
+    const ThemePalette dark = AppTheme::findHalf(QStringLiteral("heather-dark"))->palette;
+    QCOMPARE(dark.avatarStart, 0xBAA6E3u);
+    QCOMPARE(dark.avatarEnd, 0x8F78BFu);
+    QCOMPARE(dark.avatarBorder, 0xBAA6E3u);
     // Other halves start and ring in their accent.
     for (const AppTheme::Half& h : AppTheme::halves()) {
         QVERIFY2(h.palette.avatarStart == h.palette.accent, qPrintable(h.id));
@@ -142,31 +141,31 @@ void AppThemeTest::selectionForSavedValue_data()
     QTest::addColumn<int>("mode");
 
     const int system = int(Mode::System), light = int(Mode::Light), dark = int(Mode::Dark);
-    // Busnes Light/Dark: the Busnes pair with that half forced (owner rule).
-    QTest::newRow("Busnes Light") << "Busnes Light" << "busnes-pair" << light;
-    QTest::newRow("Busnes Dark") << "Busnes Dark" << "busnes-pair" << dark;
+    // Heather took the place of Busnes: an old choice keeps its half.
+    QTest::newRow("Busnes light id") << "busnes-light" << "heather-pair" << light;
+    QTest::newRow("Busnes dark id") << "busnes-dark" << "heather-pair" << dark;
+    QTest::newRow("Busnes pair id") << "busnes-pair" << "heather-pair" << system;
+    QTest::newRow("Busnes Light") << "Busnes Light" << "heather-pair" << light;
+    QTest::newRow("Busnes Dark") << "Busnes Dark" << "heather-pair" << dark;
     // The old default.
-    QTest::newRow("Follow system") << "Follow system" << "busnes-pair" << system;
+    QTest::newRow("Follow system") << "Follow system" << "heather-pair" << system;
     // Old palettes that are now a half keep their look (pairs-spec: a saved
     // half applies that half).
     QTest::newRow("Dark Matter") << "Dark Matter" << "matter-pair" << dark;
     QTest::newRow("Light Matter") << "Light Matter" << "matter-pair" << light;
-    QTest::newRow("Ocean") << "Ocean" << "ocean-pair" << dark;
-    QTest::newRow("White Cliffs") << "White Cliffs" << "ocean-pair" << light;
     QTest::newRow("Forest") << "Forest" << "forest-pair" << dark;
-    QTest::newRow("Patina Ky") << "Patina Ky" << "ky-pair" << dark;
-    QTest::newRow("Polished Ky") << "Polished Ky" << "ky-pair" << light;
-    // Removed palettes reset to Busnes following the system.
-    for (const char* removed : {"Tropics", "Tropic Night", "Coffee", "Cyber Punk", "Neon Purple", "Space", "Sky", "Sun"})
-        QTest::newRow(removed) << removed << "busnes-pair" << system;
+    // Removed palettes reset to Heather following the system.
+    for (const char* removed : {"Tropics", "Tropic Night", "Coffee", "Cyber Punk", "Neon Purple", "Space", "Sky", "Sun",
+                                "Ocean", "White Cliffs", "Patina Ky", "Polished Ky", "ocean", "ocean-pair", "ky-pair"})
+        QTest::newRow(removed) << removed << "heather-pair" << system;
     // Unknown, empty, case-mangled.
-    QTest::newRow("garbage") << "Bogus" << "busnes-pair" << system;
-    QTest::newRow("empty") << "" << "busnes-pair" << system;
-    QTest::newRow("lowercase name") << "busnes light" << "busnes-pair" << system;
+    QTest::newRow("garbage") << "Bogus" << "heather-pair" << system;
+    QTest::newRow("empty") << "" << "heather-pair" << system;
+    QTest::newRow("lowercase name") << "busnes light" << "heather-pair" << system;
     // What this build saves.
     QTest::newRow("pair id") << "nord-pair" << "nord-pair" << system;
     QTest::newRow("half id") << "forest-light" << "forest-pair" << light;
-    QTest::newRow("new name") << "Ky Dark" << "ky-pair" << dark;
+    QTest::newRow("new name") << "Damson Dark" << "damson-pair" << dark;
 }
 
 void AppThemeTest::selectionForSavedValue()
@@ -193,13 +192,13 @@ void AppThemeTest::savedIdRoundTrips()
 void AppThemeTest::resolveFollowsMode()
 {
     const auto name = [](const Selection& s, bool systemDark) { return AppTheme::resolve(s, systemDark).name; };
-    QCOMPARE(name({"ocean-pair", Mode::System}, false), QStringLiteral("Ocean Light"));
-    QCOMPARE(name({"ocean-pair", Mode::System}, true), QStringLiteral("Ocean Dark"));
-    QCOMPARE(name({"ocean-pair", Mode::Light}, true), QStringLiteral("Ocean Light"));
-    QCOMPARE(name({"ocean-pair", Mode::Dark}, false), QStringLiteral("Ocean Dark"));
-    QCOMPARE(name({"no-such-pair", Mode::System}, true), QStringLiteral("Busnes Dark"));
-    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), false), AppTheme::findHalf("busnes-light")->palette);
-    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), true), AppTheme::findHalf("busnes-dark")->palette);
+    QCOMPARE(name({"keystone-pair", Mode::System}, false), QStringLiteral("Keystone Light"));
+    QCOMPARE(name({"keystone-pair", Mode::System}, true), QStringLiteral("Keystone Dark"));
+    QCOMPARE(name({"keystone-pair", Mode::Light}, true), QStringLiteral("Keystone Light"));
+    QCOMPARE(name({"keystone-pair", Mode::Dark}, false), QStringLiteral("Keystone Dark"));
+    QCOMPARE(name({"no-such-pair", Mode::System}, true), QStringLiteral("Heather Dark"));
+    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), false), AppTheme::findHalf("heather-light")->palette);
+    QCOMPARE(AppTheme::palette(QStringLiteral("Sky"), true), AppTheme::findHalf("heather-dark")->palette);
 }
 
 void AppThemeTest::systemPrefersDark()

@@ -38,7 +38,7 @@ public:
     Setup()
         : m_settings(m_dir.filePath(QStringLiteral("settings.ini")))
     {
-        m_settings.setThemeId(QStringLiteral("Busnes Light"));
+        m_settings.setThemeId(QStringLiteral("Heather Light"));
     }
 
 public slots:
