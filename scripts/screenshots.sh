@@ -40,9 +40,12 @@ run() { # layout size flag theme root script
 
 mkdir -p "$shots/$label"
 status=0
-for theme in "Heather Light" "Heather Dark"; do
-    run mobile 412x732 --mobile "$theme" "$mobile_root" "$mobile_script" || status=1
-    run desktop 1920x1080 "" "$theme" "$desktop_root" "$desktop_script" || status=1
+# The brand's own pair, light and dark, at the two sizes the project checks.
+pair=Heather
+grep -q '^KY_BRAND:STRING=ky$' "$build/CMakeCache.txt" && pair=Busnes
+for theme in "$pair Light" "$pair Dark"; do
+    run mobile 360x720 --mobile "$theme" "$mobile_root" "$mobile_script" || status=1
+    run desktop 1280x800 "" "$theme" "$desktop_root" "$desktop_script" || status=1
 done
 
 # ANDROID_REF: a folder of Android store shots (phoneScreenshots-N.png,

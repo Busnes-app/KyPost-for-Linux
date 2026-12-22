@@ -90,6 +90,34 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // An on-screen keyboard shortens the window (both Phosh and Plasma Mobile
+    // resize it), which can leave the field being typed in under the edge.
+    // Scrolls every Flickable around the focused text item just far enough to
+    // show its cursor. Items without a cursor are left alone: focusing a tall
+    // reader must not move it.
+    function revealFocusedField() {
+        const line = root.activeFocusItem as TextInput
+        const area = root.activeFocusItem as TextEdit
+        const field = line ?? area
+        if (!field)
+            return
+        const caret = line ? line.cursorRectangle : area.cursorRectangle
+        for (let item = field.parent; item; item = item.parent) {
+            const flick = item as Flickable
+            if (!flick || flick.contentHeight <= flick.height)
+                continue
+            const cursor = field.mapToItem(flick.contentItem, caret)
+            const top = cursor.y - 16
+            const bottom = cursor.y + cursor.height + 16
+            if (bottom > flick.contentY + flick.height)
+                flick.contentY = Math.min(bottom - flick.height, flick.contentHeight - flick.height)
+            if (top < flick.contentY)
+                flick.contentY = Math.max(0, top)
+        }
+    }
+    onHeightChanged: Qt.callLater(root.revealFocusedField)
+    onActiveFocusItemChanged: Qt.callLater(root.revealFocusedField)
+
     // ---- navigation and selection state ----------------------------------
     property string destination: "inbox" // "inbox" | "contacts" | "settings"
     readonly property string currentSection: destination === "contacts" ? "contacts" : "mail"
@@ -476,6 +504,7 @@ Kirigami.ApplicationWindow {
         x: (root.width - width) / 2
         y: (root.height - height) / 2
         width: Math.min(380, root.width - 32)
+        height: Math.min(implicitHeight, root.height - 32)
         padding: 20
 
         background: Rectangle {
@@ -494,8 +523,7 @@ Kirigami.ApplicationWindow {
         // pairingState away from "confirm" themselves.
         onClosed: if (Pairing.pairingState === "confirm") Pairing.cancelPendingPair()
 
-        ColumnLayout {
-            width: parent.width
+        DialogColumn {
             spacing: 16
 
             Text {
@@ -615,7 +643,7 @@ Kirigami.ApplicationWindow {
         id: pgpMyQrCodeSheet
         focus: true // Escape closes it and Tab stays inside
         contentWidth: 360
-        contentHeight: 480
+        contentHeight: pgpMyQrCode.implicitHeight
         // A plain centred Popup: Kirigami.OverlaySheet sizes itself from its
         // own y and its y from its size (a binding loop on every load), and
         // the page inside carries its own title and Close/Done anyway.
@@ -634,6 +662,7 @@ Kirigami.ApplicationWindow {
         }
 
         PgpMyQrCode {
+            id: pgpMyQrCode
             anchors.fill: parent // the popup clamps to small windows
             onClosed: pgpMyQrCodeSheet.close()
         }

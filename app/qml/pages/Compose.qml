@@ -593,6 +593,7 @@ Item {
             }
 
             Flow {
+                id: attachmentFlow
                 Layout.fillWidth: true
                 spacing: 8
                 visible: root.attachmentPaths.length > 0
@@ -604,6 +605,7 @@ Item {
                         color: Theme.panel
                         border.width: 1
                         border.color: Theme.line
+                        width: Math.min(implicitWidth, attachmentFlow.width)
                         implicitWidth: chipRow.implicitWidth + 20
                         implicitHeight: chipRow.implicitHeight + 12
 
@@ -613,6 +615,8 @@ Item {
                             spacing: 6
 
                             Text {
+                                width: Math.min(implicitWidth, attachmentFlow.width - 20 - chipRow.spacing - removeMark.width)
+                                elide: Text.ElideMiddle
                                 textFormat: Text.PlainText
                                 text: root.fileNameOf(modelData)
                                 color: Theme.inkStrong
@@ -620,12 +624,14 @@ Item {
                                 font.pixelSize: Theme.fontDate
                             }
                             Text {
+                                id: removeMark
                                 text: "✕"
                                 color: Theme.ink
                                 font.family: Theme.fontUi
                                 font.pixelSize: Theme.fontDate
 
                                 TapHandler {
+                                    margin: 16
                                     onTapped: {
                                         const updated = root.attachmentPaths.slice()
                                         updated.splice(index, 1)

@@ -314,7 +314,7 @@ Item {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             contentWidth: width
-            contentHeight: sectionPanel.height + 40
+            contentHeight: legalFooter.y + legalFooter.height + 24
             ScrollBar.vertical: ThemedScrollBar {}
 
             // One grouped panel with hairline rows, as Gmail's settings list.
@@ -432,6 +432,16 @@ Item {
                         }
                     }
                 }
+            }
+
+            // The bottom of the app's own chrome: at the end of the list, and
+            // at the foot of the page when the list is shorter than it.
+            LegalFooter {
+                id: legalFooter
+                objectName: "legalFooter"
+                x: 16
+                y: Math.max(sectionPanel.y + sectionPanel.height + 16, sectionList.height - height - 24)
+                width: parent.width - 32
             }
         }
 
@@ -564,9 +574,9 @@ Item {
 
                     Explain {
                         text: Theme.mode === "system"
-                            ? i18nc("@info %1 is a theme half such as Heather Dark",
+                            ? i18nc("@info %1 is a theme half such as Nord Dark",
                                     "Follows your desktop's light or dark setting. Now showing %1.", Theme.halfName)
-                            : i18nc("@info %1 is a theme half such as Heather Dark", "Always %1.", Theme.halfName)
+                            : i18nc("@info %1 is a theme half such as Nord Dark", "Always %1.", Theme.halfName)
                     }
                 }
 
@@ -1251,9 +1261,13 @@ Item {
         modal: true
         focus: true
         closePolicy: Popup.CloseOnEscape
-        x: (root.width - width) / 2
-        y: (root.height - height) / 2
+        // Centred in the window, not in this pane, and never past its edges: with
+        // an on-screen keyboard up the pane is too short to hold it.
+        parent: Overlay.overlay
+        x: Math.round((parent.width - width) / 2)
+        y: Math.round((parent.height - height) / 2)
         width: Math.min(360, root.width - 32)
+        height: Math.min(implicitHeight, parent.height - 16)
         padding: 20
 
         background: Rectangle {
@@ -1291,8 +1305,7 @@ Item {
                 newPinField.inputField.forceActiveFocus()
         }
 
-        ColumnLayout {
-            anchors.fill: parent
+        DialogColumn {
             spacing: 12
 
             Text {

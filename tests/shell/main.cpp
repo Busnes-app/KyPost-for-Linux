@@ -3,6 +3,7 @@
 // fixtures (tests/screenshots/fakes) so root-level handlers actually run.
 #include "Fixtures.h"
 #include "stores/SettingsStore.h"
+#include "theme/AppTheme.h"
 
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
@@ -38,7 +39,7 @@ public:
     Setup()
         : m_settings(m_dir.filePath(QStringLiteral("settings.ini")))
     {
-        m_settings.setThemeId(QStringLiteral("Heather Light"));
+        m_settings.setThemeId(AppTheme::halves().constFirst().id); // the brand's own light half
     }
 
 public slots:

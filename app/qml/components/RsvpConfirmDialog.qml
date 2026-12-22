@@ -64,9 +64,8 @@ Item {
             onWheel: function (wheel) { wheel.accepted = true }
         }
 
-        ColumnLayout {
+        DialogColumn {
             id: content
-            anchors.fill: parent
             anchors.margins: 16
             spacing: 12
 

@@ -64,6 +64,7 @@ Rectangle {
 
     TapHandler {
         id: tapHandler
+        margin: Math.max(0, (44 - root.height) / 2) // 44px to the finger, whatever is drawn
         enabled: root.enabled
         onTapped: root.clicked()
     }

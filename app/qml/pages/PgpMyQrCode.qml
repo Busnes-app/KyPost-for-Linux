@@ -16,7 +16,7 @@ Item {
     signal closed()
 
     implicitWidth: 360
-    implicitHeight: 480
+    implicitHeight: content.implicitHeight + 32
 
     // PgpQr.myQrImageDataUrl()/myQrExpiresAt are plain Q_INVOKABLE/QString
     // reads, not NOTIFY-bound to the underlying token data itself -- this
@@ -68,8 +68,9 @@ Item {
         onTriggered: root.doRefresh()
     }
 
-    ColumnLayout {
-        anchors.fill: parent
+    // Scrolls when the sheet is clamped to a short window.
+    DialogColumn {
+        id: content
         anchors.margins: 16
         spacing: 12
 
@@ -84,6 +85,7 @@ Item {
                 font.family: Theme.fontUi
                 font.pixelSize: Math.round(20 * Theme.fontScale)
                 font.weight: Font.Bold
+                wrapMode: Text.WordWrap
             }
             GhostButton {
                 text: i18n("Close")
@@ -101,8 +103,6 @@ Item {
             font.pixelSize: Theme.fontPreview
             wrapMode: Text.WordWrap
         }
-
-        Item { Layout.fillHeight: true; Layout.fillWidth: true; visible: root.qrDataUrl === "" }
 
         Rectangle {
             Layout.alignment: Qt.AlignHCenter
@@ -155,8 +155,6 @@ Item {
             font.pixelSize: Theme.fontDate
             wrapMode: Text.WordWrap
         }
-
-        Item { Layout.fillHeight: true }
 
         RowLayout {
             Layout.fillWidth: true

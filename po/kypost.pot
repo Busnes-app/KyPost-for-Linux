@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kypost\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-01 23:41+0000\n"
+"POT-Creation-Date: 2026-12-22 11:43-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1229,7 +1229,7 @@ msgstr ""
 msgid "Could not cancel it. Try again."
 msgstr ""
 
-#: app/main.cpp:457
+#: app/main.cpp:456
 #, kde-format
 msgid "Opening the system secret store..."
 msgstr ""
@@ -1587,213 +1587,213 @@ msgstr ""
 msgid "Avoid a run of consecutive digits."
 msgstr ""
 
-#: app/qml/AppShell.qml:117 app/qml/AppShell.qml:822 app/qml/AppShell.qml:1219
+#: app/qml/AppShell.qml:145 app/qml/AppShell.qml:851 app/qml/AppShell.qml:1248
 #: app/qml/components/NavBar.qml:18
 msgid "Compose"
 msgstr ""
 
-#: app/qml/AppShell.qml:118 app/qml/components/NavBar.qml:20
+#: app/qml/AppShell.qml:146 app/qml/components/NavBar.qml:20
 #: app/qml/pages/Settings.qml:75
 msgid "Contacts"
 msgstr ""
 
-#: app/qml/AppShell.qml:119 app/qml/components/NavBar.qml:21
+#: app/qml/AppShell.qml:147 app/qml/components/NavBar.qml:21
 msgid "Settings"
 msgstr ""
 
-#: app/qml/AppShell.qml:257
+#: app/qml/AppShell.qml:285
 msgid ""
 "The forward was not opened: finish or close the message you are writing "
 "first."
 msgstr ""
 
-#: app/qml/AppShell.qml:503
+#: app/qml/AppShell.qml:531
 msgid "Pair this device?"
 msgstr ""
 
-#: app/qml/AppShell.qml:511 app/qml/pages/Pairing.qml:147
+#: app/qml/AppShell.qml:539 app/qml/pages/Pairing.qml:193
 msgid "A pairing request wants to connect this device to:"
 msgstr ""
 
-#: app/qml/AppShell.qml:533 app/qml/pages/Pairing.qml:171
+#: app/qml/AppShell.qml:561 app/qml/pages/Pairing.qml:217
 msgid "This connection is not encrypted (http)."
 msgstr ""
 
-#: app/qml/AppShell.qml:546
+#: app/qml/AppShell.qml:574
 msgid ""
 "This server's certificate changed since you paired. Only continue if you "
 "just opened this link from your own %1 web page."
 msgstr ""
 
-#: app/qml/AppShell.qml:554 app/qml/pages/Pairing.qml:180
+#: app/qml/AppShell.qml:582 app/qml/pages/Pairing.qml:226
 msgid ""
 "Only confirm this if you expected it. Once paired, this server can deliver "
 "mail notifications to this device."
 msgstr ""
 
-#: app/qml/AppShell.qml:565 app/qml/components/CertificateChangeDialog.qml:180
+#: app/qml/AppShell.qml:593 app/qml/components/CertificateChangeDialog.qml:179
 #: app/qml/components/ConfirmDialog.qml:22
-#: app/qml/components/FolderDialog.qml:192
-#: app/qml/components/HyperlinkDialog.qml:136
-#: app/qml/components/LinkConfirmDialog.qml:156
+#: app/qml/components/FolderDialog.qml:191
+#: app/qml/components/HyperlinkDialog.qml:135
+#: app/qml/components/LinkConfirmDialog.qml:155
 #: app/qml/components/MoveToFolderDialog.qml:144
-#: app/qml/components/NotificationFolderDialog.qml:140
-#: app/qml/components/PickupFallbackDialog.qml:153
-#: app/qml/components/RsvpConfirmDialog.qml:99
-#: app/qml/components/SendLaterDialog.qml:169
-#: app/qml/components/SnoozeDialog.qml:199 app/qml/pages/ContactDetail.qml:794
-#: app/qml/pages/Pairing.qml:191 app/qml/pages/Pairing.qml:308
-#: app/qml/pages/Settings.qml:1166 app/qml/pages/Settings.qml:1373
+#: app/qml/components/NotificationFolderDialog.qml:139
+#: app/qml/components/PickupFallbackDialog.qml:152
+#: app/qml/components/RsvpConfirmDialog.qml:98
+#: app/qml/components/SendLaterDialog.qml:168
+#: app/qml/components/SnoozeDialog.qml:198 app/qml/pages/ContactDetail.qml:794
+#: app/qml/pages/Pairing.qml:237 app/qml/pages/Pairing.qml:354
+#: app/qml/pages/Settings.qml:1176 app/qml/pages/Settings.qml:1386
 msgid "Cancel"
 msgstr ""
 
-#: app/qml/AppShell.qml:569 app/qml/pages/Pairing.qml:110
-#: app/qml/pages/Pairing.qml:195
+#: app/qml/AppShell.qml:597 app/qml/pages/Pairing.qml:156
+#: app/qml/pages/Pairing.qml:241
 msgid "Pair"
 msgstr ""
 
-#: app/qml/AppShell.qml:779 app/qml/AppShell.qml:780 app/qml/AppShell.qml:1217
+#: app/qml/AppShell.qml:808 app/qml/AppShell.qml:809 app/qml/AppShell.qml:1246
 msgid "Email"
 msgstr ""
 
-#: app/qml/AppShell.qml:871 app/qml/AppShell.qml:1635
+#: app/qml/AppShell.qml:900 app/qml/AppShell.qml:1664
 msgid "Discard this message?"
 msgstr ""
 
-#: app/qml/AppShell.qml:872 app/qml/AppShell.qml:1636
+#: app/qml/AppShell.qml:901 app/qml/AppShell.qml:1665
 msgid "It has not been sent. Save it to Drafts to finish it later."
 msgstr ""
 
-#: app/qml/AppShell.qml:873 app/qml/AppShell.qml:1637
-#: app/qml/pages/Compose.qml:822
+#: app/qml/AppShell.qml:902 app/qml/AppShell.qml:1666
+#: app/qml/pages/Compose.qml:828
 msgid "Save draft"
 msgstr ""
 
-#: app/qml/AppShell.qml:874 app/qml/AppShell.qml:1638
+#: app/qml/AppShell.qml:903 app/qml/AppShell.qml:1667
 msgid "Discard"
 msgstr ""
 
-#: app/qml/AppShell.qml:875 app/qml/AppShell.qml:1639
+#: app/qml/AppShell.qml:904 app/qml/AppShell.qml:1668
 msgid "Keep writing"
 msgstr ""
 
-#: app/qml/AppShell.qml:919 app/qml/AppShell.qml:920 app/qml/AppShell.qml:1218
+#: app/qml/AppShell.qml:948 app/qml/AppShell.qml:949 app/qml/AppShell.qml:1247
 msgid "Contact"
 msgstr ""
 
-#: app/qml/AppShell.qml:1033
+#: app/qml/AppShell.qml:1062
 msgid "Close search"
 msgstr ""
 
-#: app/qml/AppShell.qml:1033
+#: app/qml/AppShell.qml:1062
 msgid "Search"
 msgstr ""
 
-#: app/qml/AppShell.qml:1044 app/qml/pages/PgpMyQrCode.qml:166
+#: app/qml/AppShell.qml:1073 app/qml/pages/PgpMyQrCode.qml:164
 #: app/qml/pages/ScheduledList.qml:49
 msgid "Refresh"
 msgstr ""
 
-#: app/qml/AppShell.qml:1052 app/qml/AppShell.qml:1335
+#: app/qml/AppShell.qml:1081 app/qml/AppShell.qml:1364
 msgid "Folders"
 msgstr ""
 
-#: app/qml/AppShell.qml:1061
+#: app/qml/AppShell.qml:1090
 msgid "More"
 msgstr ""
 
-#: app/qml/AppShell.qml:1082
+#: app/qml/AppShell.qml:1111
 msgid "Search %1"
 msgstr ""
 
-#: app/qml/AppShell.qml:1144
+#: app/qml/AppShell.qml:1173
 msgid "No mail here yet. Pull down or tap Refresh."
 msgstr ""
 
-#: app/qml/AppShell.qml:1145
+#: app/qml/AppShell.qml:1174
 msgid "Searching…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1145
+#: app/qml/AppShell.qml:1174
 msgid "No matches in this folder."
 msgstr ""
 
-#: app/qml/AppShell.qml:1225 app/qml/components/AddressBookPickerDialog.qml:99
-#: app/qml/pages/MfaApproval.qml:256 app/qml/pages/PgpMyQrCode.qml:89
-#: app/qml/pages/PgpScanContactKey.qml:66
+#: app/qml/AppShell.qml:1254 app/qml/components/AddressBookPickerDialog.qml:99
+#: app/qml/pages/MfaApproval.qml:266 app/qml/pages/PgpMyQrCode.qml:91
+#: app/qml/pages/PgpScanContactKey.qml:67
 msgid "Close"
 msgstr ""
 
-#: app/qml/AppShell.qml:1405 app/qml/pages/ScheduledList.qml:42
+#: app/qml/AppShell.qml:1434 app/qml/pages/ScheduledList.qml:42
 msgid "Scheduled"
 msgstr ""
 
-#: app/qml/AppShell.qml:1414
+#: app/qml/AppShell.qml:1443
 msgid "New folder…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1422
+#: app/qml/AppShell.qml:1451
 msgid "Press and hold, or right-click, a folder for more actions."
 msgstr ""
 
-#: app/qml/AppShell.qml:1433
+#: app/qml/AppShell.qml:1462
 msgid "New subfolder…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1437
+#: app/qml/AppShell.qml:1466
 msgid "Rename…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1442
+#: app/qml/AppShell.qml:1471
 msgid "Delete folder…"
 msgstr ""
 
-#: app/qml/AppShell.qml:1620
+#: app/qml/AppShell.qml:1649
 msgid "Bring your contact into %2?"
 msgid_plural "Bring your %1 contacts into %2?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/AppShell.qml:1622
+#: app/qml/AppShell.qml:1651
 msgid ""
 "They are on this device from the account it was paired with before. Bring "
 "them adds them to this account. Remove them deletes them from this device "
 "only."
 msgstr ""
 
-#: app/qml/AppShell.qml:1623
+#: app/qml/AppShell.qml:1652
 msgid "Bring them"
 msgstr ""
 
-#: app/qml/AppShell.qml:1624
+#: app/qml/AppShell.qml:1653
 msgid "Remove them"
 msgstr ""
 
-#: app/qml/AppShell.qml:1625 app/qml/AppShell.qml:1685
+#: app/qml/AppShell.qml:1654 app/qml/AppShell.qml:1714
 msgid "Not now"
 msgstr ""
 
-#: app/qml/AppShell.qml:1662 app/qml/pages/Compose.qml:1022
+#: app/qml/AppShell.qml:1691 app/qml/pages/Compose.qml:1028
 msgid "Draft saved"
 msgstr ""
 
-#: app/qml/AppShell.qml:1682
+#: app/qml/AppShell.qml:1711
 msgid "Lock %1?"
 msgstr ""
 
-#: app/qml/AppShell.qml:1683
+#: app/qml/AppShell.qml:1712
 msgid ""
 "Your mail now opens without a PIN. An app lock keeps it closed to anyone "
 "using this device while you're away. You can set it up later in Settings, "
 "Security."
 msgstr ""
 
-#: app/qml/AppShell.qml:1684
+#: app/qml/AppShell.qml:1713
 msgid "Set up app lock"
 msgstr ""
 
 #: app/qml/components/AddressBookPickerDialog.qml:92
-#: app/qml/pages/Compose.qml:508 app/qml/pages/Settings.qml:809
+#: app/qml/pages/Compose.qml:508 app/qml/pages/Settings.qml:819
 msgid "Address book"
 msgstr ""
 
@@ -1830,11 +1830,11 @@ msgstr ""
 msgid "Bcc"
 msgstr ""
 
-#: app/qml/components/CertificateChangeDialog.qml:117
+#: app/qml/components/CertificateChangeDialog.qml:116
 msgid "A different authority is vouching for this server"
 msgstr ""
 
-#: app/qml/components/CertificateChangeDialog.qml:127
+#: app/qml/components/CertificateChangeDialog.qml:126
 msgid ""
 "%1 pinned the certificate authority that vouched for this server when this "
 "device was paired, and a different one is vouching for it now. A certificate "
@@ -1843,25 +1843,25 @@ msgid ""
 "device is paired again."
 msgstr ""
 
-#: app/qml/components/CertificateChangeDialog.qml:135
+#: app/qml/components/CertificateChangeDialog.qml:134
 msgid "Authority pinned when paired"
 msgstr ""
 
-#: app/qml/components/CertificateChangeDialog.qml:150
+#: app/qml/components/CertificateChangeDialog.qml:149
 msgid "Authority presented now"
 msgstr ""
 
-#: app/qml/components/CertificateChangeDialog.qml:155
+#: app/qml/components/CertificateChangeDialog.qml:154
 msgid "The authority for this server's certificate could not be read at all."
 msgstr ""
 
-#: app/qml/components/CertificateChangeDialog.qml:167
+#: app/qml/components/CertificateChangeDialog.qml:166
 msgid ""
 "To continue, open a new pairing link from your own %1 web page on this "
 "device. Your mail and contacts stay on this device."
 msgstr ""
 
-#: app/qml/components/CertificateChangeDialog.qml:184
+#: app/qml/components/CertificateChangeDialog.qml:183
 msgid "Pair with a new link"
 msgstr ""
 
@@ -1938,43 +1938,43 @@ msgid "Checking…"
 msgstr ""
 
 #: app/qml/components/EncryptionSetupScreen.qml:72
-#: app/qml/pages/Settings.qml:1157
+#: app/qml/pages/Settings.qml:1167
 msgid "Check again"
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:141
+#: app/qml/components/FolderDialog.qml:140
 msgid "New folder in %1"
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:142
+#: app/qml/components/FolderDialog.qml:141
 msgid "Rename folder"
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:143
+#: app/qml/components/FolderDialog.qml:142
 msgid "Delete “%1”?"
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:155
+#: app/qml/components/FolderDialog.qml:154
 msgid ""
 "The folder and any messages in it are removed from the server. This cannot "
 "be undone."
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:167
+#: app/qml/components/FolderDialog.qml:166
 msgid "Folder name"
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:198
+#: app/qml/components/FolderDialog.qml:197
 msgid "Create"
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:198
+#: app/qml/components/FolderDialog.qml:197
 msgid "Rename"
 msgstr ""
 
-#: app/qml/components/FolderDialog.qml:205 app/qml/components/MailCard.qml:161
-#: app/qml/components/MailCard.qml:266 app/qml/pages/ContactDetail.qml:497
-#: app/qml/pages/EmailDetail.qml:634
+#: app/qml/components/FolderDialog.qml:204 app/qml/components/MailCard.qml:161
+#: app/qml/components/MailCard.qml:268 app/qml/pages/ContactDetail.qml:497
+#: app/qml/pages/EmailDetail.qml:645
 msgid "Delete"
 msgstr ""
 
@@ -1986,28 +1986,28 @@ msgstr ""
 msgid "Link must start with http://, https://, or mailto:"
 msgstr ""
 
-#: app/qml/components/HyperlinkDialog.qml:87
-#: app/qml/components/RichBodyEditor.qml:180
+#: app/qml/components/HyperlinkDialog.qml:86
+#: app/qml/components/RichBodyEditor.qml:181
 msgid "Insert link"
 msgstr ""
 
-#: app/qml/components/HyperlinkDialog.qml:95
+#: app/qml/components/HyperlinkDialog.qml:94
 #: app/qml/pages/ContactDetail.qml:642 app/qml/pages/ContactDetail.qml:651
 #: app/qml/pages/ContactDetail.qml:660 app/qml/pages/ContactDetail.qml:674
 #: app/qml/pages/ContactDetail.qml:683 app/qml/pages/ContactDetail.qml:710
 msgid "Label"
 msgstr ""
 
-#: app/qml/components/HyperlinkDialog.qml:101
+#: app/qml/components/HyperlinkDialog.qml:100
 #: app/qml/pages/ContactDetail.qml:684
 msgid "URL"
 msgstr ""
 
-#: app/qml/components/HyperlinkDialog.qml:108
+#: app/qml/components/HyperlinkDialog.qml:107
 msgid "Style as button"
 msgstr ""
 
-#: app/qml/components/HyperlinkDialog.qml:140
+#: app/qml/components/HyperlinkDialog.qml:139
 msgid "Insert"
 msgstr ""
 
@@ -2053,30 +2053,38 @@ msgid_plural "Updated %1 minutes ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/components/LinkConfirmDialog.qml:94
+#: app/qml/components/LegalFooter.qml:45
+msgid "EULA"
+msgstr ""
+
+#: app/qml/components/LegalFooter.qml:53
+msgid "Privacy Policy"
+msgstr ""
+
+#: app/qml/components/LinkConfirmDialog.qml:93
 msgid "Open this link?"
 msgstr ""
 
-#: app/qml/components/LinkConfirmDialog.qml:102
+#: app/qml/components/LinkConfirmDialog.qml:101
 msgid "It goes to"
 msgstr ""
 
-#: app/qml/components/LinkConfirmDialog.qml:118
+#: app/qml/components/LinkConfirmDialog.qml:117
 msgid ""
 "The link text names a different address. Check the host above, not the text."
 msgstr ""
 
-#: app/qml/components/LinkConfirmDialog.qml:130
+#: app/qml/components/LinkConfirmDialog.qml:129
 msgid ""
 "This message was flagged as possible phishing. Check the address above, not "
 "the link text."
 msgstr ""
 
-#: app/qml/components/LinkConfirmDialog.qml:138
+#: app/qml/components/LinkConfirmDialog.qml:137
 msgid "Full address"
 msgstr ""
 
-#: app/qml/components/LinkConfirmDialog.qml:160
+#: app/qml/components/LinkConfirmDialog.qml:159
 msgid "Open"
 msgstr ""
 
@@ -2085,32 +2093,32 @@ msgctxt "@label mail list badge, message returned from snooze"
 msgid "Snoozed"
 msgstr ""
 
-#: app/qml/components/MailCard.qml:186 app/qml/components/MailCard.qml:261
-#: app/qml/pages/EmailDetail.qml:621
+#: app/qml/components/MailCard.qml:186 app/qml/components/MailCard.qml:263
+#: app/qml/pages/EmailDetail.qml:632
 msgid "Unsnooze"
 msgstr ""
 
-#: app/qml/components/MailCard.qml:186 app/qml/components/SnoozeDialog.qml:204
+#: app/qml/components/MailCard.qml:186 app/qml/components/SnoozeDialog.qml:203
 msgid "Snooze"
 msgstr ""
 
-#: app/qml/components/MailCard.qml:209 app/qml/pages/EmailDetail.qml:602
+#: app/qml/components/MailCard.qml:209 app/qml/pages/EmailDetail.qml:613
 msgid "Archive"
 msgstr ""
 
-#: app/qml/components/MailCard.qml:250 app/qml/pages/EmailDetail.qml:595
+#: app/qml/components/MailCard.qml:252 app/qml/pages/EmailDetail.qml:606
 msgid "Mark as read"
 msgstr ""
 
-#: app/qml/components/MailCard.qml:250 app/qml/pages/EmailDetail.qml:595
+#: app/qml/components/MailCard.qml:252 app/qml/pages/EmailDetail.qml:606
 msgid "Mark as unread"
 msgstr ""
 
-#: app/qml/components/MailCard.qml:255 app/qml/pages/EmailDetail.qml:609
+#: app/qml/components/MailCard.qml:257 app/qml/pages/EmailDetail.qml:620
 msgid "Move to…"
 msgstr ""
 
-#: app/qml/components/MailCard.qml:261 app/qml/pages/EmailDetail.qml:621
+#: app/qml/components/MailCard.qml:263 app/qml/pages/EmailDetail.qml:632
 msgid "Snooze…"
 msgstr ""
 
@@ -2126,21 +2134,21 @@ msgstr ""
 msgid "Lock"
 msgstr ""
 
-#: app/qml/components/NotificationFolderDialog.qml:104
+#: app/qml/components/NotificationFolderDialog.qml:103
 msgid "Which copy do you want?"
 msgstr ""
 
-#: app/qml/components/NotificationFolderDialog.qml:118
+#: app/qml/components/NotificationFolderDialog.qml:117
 msgid ""
 "This message is in more than one mailbox, and the notification didn't say "
 "which one it came from."
 msgstr ""
 
-#: app/qml/components/PickupFallbackDialog.qml:121
+#: app/qml/components/PickupFallbackDialog.qml:120
 msgid "Send an unencrypted link?"
 msgstr ""
 
-#: app/qml/components/PickupFallbackDialog.qml:130
+#: app/qml/components/PickupFallbackDialog.qml:129
 msgid ""
 "We don't have a PGP key for %2. They'll get an email with a one-time link "
 "instead."
@@ -2150,14 +2158,14 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/components/PickupFallbackDialog.qml:142
+#: app/qml/components/PickupFallbackDialog.qml:141
 msgid ""
 "To make that work, this message's contents are stored on your mail server — "
 "unencrypted — for up to 7 days or until the link is opened. Everyone else on "
 "this message still gets it encrypted."
 msgstr ""
 
-#: app/qml/components/PickupFallbackDialog.qml:157
+#: app/qml/components/PickupFallbackDialog.qml:156
 msgid "Send link anyway"
 msgstr ""
 
@@ -2165,15 +2173,15 @@ msgstr ""
 msgid "+ Add"
 msgstr ""
 
-#: app/qml/components/RichBodyEditor.qml:162
+#: app/qml/components/RichBodyEditor.qml:163
 msgid "Bold"
 msgstr ""
 
-#: app/qml/components/RichBodyEditor.qml:168
+#: app/qml/components/RichBodyEditor.qml:169
 msgid "Italic"
 msgstr ""
 
-#: app/qml/components/RichBodyEditor.qml:174
+#: app/qml/components/RichBodyEditor.qml:175
 msgid "Underline"
 msgstr ""
 
@@ -2181,27 +2189,27 @@ msgstr ""
 msgid "That time is in the past or too far ahead."
 msgstr ""
 
-#: app/qml/components/SendLaterDialog.qml:106
+#: app/qml/components/SendLaterDialog.qml:105
 msgid "Send at"
 msgstr ""
 
-#: app/qml/components/SendLaterDialog.qml:127
+#: app/qml/components/SendLaterDialog.qml:126
 msgid "Or pick a date and time"
 msgstr ""
 
-#: app/qml/components/SendLaterDialog.qml:174
+#: app/qml/components/SendLaterDialog.qml:173
 msgid "Schedule"
 msgstr ""
 
-#: app/qml/components/SnoozeDialog.qml:126
+#: app/qml/components/SnoozeDialog.qml:125
 msgid "Snooze until"
 msgstr ""
 
-#: app/qml/components/SnoozeDialog.qml:173
+#: app/qml/components/SnoozeDialog.qml:172
 msgid "YYYY-MM-DD"
 msgstr ""
 
-#: app/qml/components/SnoozeDialog.qml:179
+#: app/qml/components/SnoozeDialog.qml:178
 msgid "HH:MM"
 msgstr ""
 
@@ -2321,7 +2329,7 @@ msgid "Fill in the recipient and message."
 msgstr ""
 
 #: app/qml/pages/Compose.qml:458 app/qml/pages/ContactDetail.qml:368
-#: app/qml/pages/EmailDetail.qml:652
+#: app/qml/pages/EmailDetail.qml:663
 msgid "Open in new window"
 msgstr ""
 
@@ -2369,80 +2377,80 @@ msgstr ""
 msgid "Attach"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:650
+#: app/qml/pages/Compose.qml:656
 msgid "Encrypt"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:675
+#: app/qml/pages/Compose.qml:681
 msgid "Sign"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:699
+#: app/qml/pages/Compose.qml:705
 msgid "We don't have a PGP key on file for %2."
 msgid_plural "We don't have PGP keys on file for %2."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Compose.qml:722
+#: app/qml/pages/Compose.qml:728
 msgid ""
 "This account's PGP key is stored only in your browser, so this app can't "
 "encrypt on its behalf."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:732
+#: app/qml/pages/Compose.qml:738
 msgid "Continue in webmail"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:746
+#: app/qml/pages/Compose.qml:752
 msgid ""
 "This message and its attachments will be encrypted and signed on this "
 "computer with your own key."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:747
+#: app/qml/pages/Compose.qml:753
 msgid ""
 "This message will be encrypted and signed on this computer with your own key."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:762
+#: app/qml/pages/Compose.qml:768
 msgid ""
 "Sent. A copy could not be saved to your Sent folder, because it can only be "
 "stored encrypted to your own key."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:788
+#: app/qml/pages/Compose.qml:794
 msgid "Dismiss"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:815 app/qml/pages/MfaApproval.qml:246
+#: app/qml/pages/Compose.qml:821 app/qml/pages/MfaApproval.qml:256
 msgid "Sending…"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:828
+#: app/qml/pages/Compose.qml:834
 msgid "Send later"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:835 app/qml/pages/Compose.qml:904
+#: app/qml/pages/Compose.qml:841 app/qml/pages/Compose.qml:910
 msgid "Send"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:845
+#: app/qml/pages/Compose.qml:851
 msgid "Attach files"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:903
+#: app/qml/pages/Compose.qml:909
 msgid "Send without a subject?"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:905
+#: app/qml/pages/Compose.qml:911
 msgid "Add subject"
 msgstr ""
 
-#: app/qml/pages/Compose.qml:1011
+#: app/qml/pages/Compose.qml:1017
 msgid "Draft saved. You changed the message since, so it is still open."
 msgstr ""
 
-#: app/qml/pages/Compose.qml:1021
+#: app/qml/pages/Compose.qml:1027
 msgid "Saved to Drafts — continue in your browser"
 msgstr ""
 
@@ -2609,7 +2617,7 @@ msgstr ""
 msgid "No groups available"
 msgstr ""
 
-#: app/qml/pages/ContactDetail.qml:799 app/qml/pages/PgpScanContactKey.qml:160
+#: app/qml/pages/ContactDetail.qml:799 app/qml/pages/PgpScanContactKey.qml:161
 msgid "Save"
 msgstr ""
 
@@ -2685,7 +2693,7 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:250 app/qml/pages/EmailDetail.qml:1261
+#: app/qml/pages/EmailDetail.qml:250 app/qml/pages/EmailDetail.qml:1272
 msgid "Opened temporarily — not saved"
 msgstr ""
 
@@ -2739,207 +2747,219 @@ msgstr ""
 msgid "%1 MB"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:502 app/qml/pages/EmailDetail.qml:514
+#: app/qml/pages/EmailDetail.qml:503 app/qml/pages/EmailDetail.qml:515
 msgid "Edit draft"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:526
+#: app/qml/pages/EmailDetail.qml:527
 msgid "Reply"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:540
+#: app/qml/pages/EmailDetail.qml:541
 msgid "Reply all"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:554
+#: app/qml/pages/EmailDetail.qml:555
 msgid "Forward"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:565
+#: app/qml/pages/EmailDetail.qml:566
 msgid "---------- Forwarded message ----------"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:566 app/qml/pages/EmailDetail.qml:707
+#: app/qml/pages/EmailDetail.qml:567 app/qml/pages/EmailDetail.qml:718
 msgid "From: %1"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:566
+#: app/qml/pages/EmailDetail.qml:567
 msgid "Subject: %1"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:574
+#: app/qml/pages/EmailDetail.qml:575
 msgid "Downloading attachments to forward…"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:628
+#: app/qml/pages/EmailDetail.qml:639
 msgid "Junk"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:646
+#: app/qml/pages/EmailDetail.qml:657
 msgid "Show images"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:717
+#: app/qml/pages/EmailDetail.qml:728
 msgid "To: %1"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:769
+#: app/qml/pages/EmailDetail.qml:780
 msgid "That link uses an address type %2 will not open (%1:). It was blocked."
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:785
+#: app/qml/pages/EmailDetail.qml:796
 msgid "Images are hidden to protect your privacy."
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:832
+#: app/qml/pages/EmailDetail.qml:843
 msgid "This message impersonates %1"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:842
+#: app/qml/pages/EmailDetail.qml:853
 msgid ""
 "Links to %1 app addresses have been blocked. %1 will never ask you to "
 "confirm a pairing request by email — never approve one you did not start "
 "yourself, on this device."
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:935
+#: app/qml/pages/EmailDetail.qml:946
 msgid "Check OpenPGP again"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:954
+#: app/qml/pages/EmailDetail.qml:965
 msgid "Checking signature…"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:954
+#: app/qml/pages/EmailDetail.qml:965
 msgid "Waiting for your key…"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:983 app/qml/pages/Pairing.qml:415
+#: app/qml/pages/EmailDetail.qml:994 app/qml/pages/Pairing.qml:461
 msgid "Try again"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:995
+#: app/qml/pages/EmailDetail.qml:1006
 msgid "Open in webmail"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:1214
+#: app/qml/pages/EmailDetail.qml:1225
 msgid "Attachments"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:1243
+#: app/qml/pages/EmailDetail.qml:1254
 msgid "%1 (%2)"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:1290
+#: app/qml/pages/EmailDetail.qml:1301
 msgid "Save attachment"
 msgstr ""
 
-#: app/qml/pages/EmailDetail.qml:1295
+#: app/qml/pages/EmailDetail.qml:1306
 msgid "Attachment saved"
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:77
+#: app/qml/pages/MfaApproval.qml:87
 msgid "Someone is signing in to your account. If this was not you, deny it."
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:89
+#: app/qml/pages/MfaApproval.qml:99
 msgid ""
 "%1 sign-in requests are waiting. If you did not start them, deny each one "
 "and change your password."
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:106
+#: app/qml/pages/MfaApproval.qml:116
 msgid "When"
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:123
+#: app/qml/pages/MfaApproval.qml:133
 msgid "IP address"
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:142
+#: app/qml/pages/MfaApproval.qml:152
 msgid "Browser"
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:160
+#: app/qml/pages/MfaApproval.qml:170
 msgid "Expires in"
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:178
+#: app/qml/pages/MfaApproval.qml:188
 msgid ""
 "Your server did not say where this sign-in comes from. It sends that only "
 "when notification previews are on."
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:184
+#: app/qml/pages/MfaApproval.qml:194
 msgid ""
 "Tap the number shown on the screen you are signing in from. One wrong tap "
 "locks push approval for this sign-in."
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:219
+#: app/qml/pages/MfaApproval.qml:229
 msgid "Deny, this was not me"
 msgstr ""
 
-#: app/qml/pages/MfaApproval.qml:235
+#: app/qml/pages/MfaApproval.qml:245
 msgid "No sign-in request is waiting. It expired or was already answered."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:67
+#: app/qml/pages/Pairing.qml:87
 msgid "Pair device"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:89
+#: app/qml/pages/Pairing.qml:112
+msgid "Sign in to %1 in your browser and choose Pair this device."
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:113
 msgid "Open a pairing link from the web app, or paste it below."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:138
+#: app/qml/pages/Pairing.qml:125
+msgid "Open %1"
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:132
+msgid "If the app does not open by itself, paste the pairing link here."
+msgstr ""
+
+#: app/qml/pages/Pairing.qml:184
 msgid "Pair with this server?"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:213
+#: app/qml/pages/Pairing.qml:259
 msgid "Pairing…"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:235
+#: app/qml/pages/Pairing.qml:281
 msgid "Waiting for approval"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:260
+#: app/qml/pages/Pairing.qml:306
 msgid "Approval code %1"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:267
+#: app/qml/pages/Pairing.qml:313
 msgid ""
 "Approve this device on the %1 web page that showed the code. Check the code "
 "matches."
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:277 app/qml/pages/Pairing.qml:342
-#: app/qml/pages/Settings.qml:479
+#: app/qml/pages/Pairing.qml:323 app/qml/pages/Pairing.qml:388
+#: app/qml/pages/Settings.qml:489
 msgid "Server"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:299
+#: app/qml/pages/Pairing.qml:345
 msgid "Waiting…"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:328
+#: app/qml/pages/Pairing.qml:374
 msgid "Device paired"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:356 app/qml/pages/Settings.qml:484
+#: app/qml/pages/Pairing.qml:402 app/qml/pages/Settings.qml:494
 msgid "Device"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:370 app/qml/pages/ScheduledList.qml:54
+#: app/qml/pages/Pairing.qml:416 app/qml/pages/ScheduledList.qml:54
 msgid "Done"
 msgstr ""
 
-#: app/qml/pages/Pairing.qml:390
+#: app/qml/pages/Pairing.qml:436
 msgid "Pairing failed"
 msgstr ""
 
-#: app/qml/pages/PgpMyQrCode.qml:82 app/qml/pages/Settings.qml:831
+#: app/qml/pages/PgpMyQrCode.qml:83 app/qml/pages/Settings.qml:841
 msgid "My PGP QR code"
 msgstr ""
 
@@ -2965,21 +2985,21 @@ msgstr ""
 msgid "Scan to add contact key"
 msgstr ""
 
-#: app/qml/pages/PgpScanContactKey.qml:127
+#: app/qml/pages/PgpScanContactKey.qml:128
 msgid "Fingerprint"
 msgstr ""
 
-#: app/qml/pages/PgpScanContactKey.qml:142
+#: app/qml/pages/PgpScanContactKey.qml:143
 msgid "This key matches the code they showed you."
 msgstr ""
 
-#: app/qml/pages/PgpScanContactKey.qml:143
+#: app/qml/pages/PgpScanContactKey.qml:144
 msgid ""
 "This code carried no fingerprint, so the key couldn't be verified in person. "
 "Compare the fingerprint with theirs before relying on it."
 msgstr ""
 
-#: app/qml/pages/PgpScanContactKey.qml:155
+#: app/qml/pages/PgpScanContactKey.qml:156
 msgid "Scan again"
 msgstr ""
 
@@ -3011,7 +3031,7 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:73 app/qml/pages/Settings.qml:573
+#: app/qml/pages/Settings.qml:73 app/qml/pages/Settings.qml:583
 msgid "Theme"
 msgstr ""
 
@@ -3051,120 +3071,120 @@ msgstr ""
 msgid "App lock, erasing and OpenPGP"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:469
+#: app/qml/pages/Settings.qml:479
 msgid "This device"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:474
+#: app/qml/pages/Settings.qml:484
 msgid "Paired"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:491
+#: app/qml/pages/Settings.qml:501
 msgid "Pair this device…"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:496 app/qml/pages/Settings.qml:1440
+#: app/qml/pages/Settings.qml:506 app/qml/pages/Settings.qml:1453
 msgid "Remove pairing"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:500
+#: app/qml/pages/Settings.qml:510
 msgid ""
 "Cached mail and contacts stay on this device until another account is paired."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:501
+#: app/qml/pages/Settings.qml:511
 msgid "1 contact change hasn't synced yet. Removing the contacts loses it."
 msgid_plural ""
 "%1 contact changes haven't synced yet. Removing the contacts loses them."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Settings.qml:512
+#: app/qml/pages/Settings.qml:522
 msgid "Status"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:542
+#: app/qml/pages/Settings.qml:552
 msgid "Mode"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:551
+#: app/qml/pages/Settings.qml:561
 msgctxt "@option:radio follow the desktop's light or dark setting"
 msgid "System"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:552
+#: app/qml/pages/Settings.qml:562
 msgctxt "@option:radio"
 msgid "Light"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:553
+#: app/qml/pages/Settings.qml:563
 msgctxt "@option:radio"
 msgid "Dark"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:568
-msgctxt "@info %1 is a theme half such as Busnes Dark"
+#: app/qml/pages/Settings.qml:578
+msgctxt "@info %1 is a theme half such as Nord Dark"
 msgid "Follows your desktop's light or dark setting. Now showing %1."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:569
-msgctxt "@info %1 is a theme half such as Busnes Dark"
+#: app/qml/pages/Settings.qml:579
+msgctxt "@info %1 is a theme half such as Nord Dark"
 msgid "Always %1."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:661
+#: app/qml/pages/Settings.qml:671
 msgid "Keyword tabs"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:676
+#: app/qml/pages/Settings.qml:686
 msgid "No keywords yet."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:749
+#: app/qml/pages/Settings.qml:759
 msgid "Drag to reorder"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:761
+#: app/qml/pages/Settings.qml:771
 msgid "Visible"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:761
+#: app/qml/pages/Settings.qml:771
 msgid "Hidden"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:814
+#: app/qml/pages/Settings.qml:824
 msgid "No sync yet."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:818
+#: app/qml/pages/Settings.qml:828
 msgid "Sync now"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:824
+#: app/qml/pages/Settings.qml:834
 msgid "Key exchange"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:828
+#: app/qml/pages/Settings.qml:838
 msgid "Show your PGP key as a QR code for a contact to scan in person."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:842
+#: app/qml/pages/Settings.qml:852
 msgid "Delivery"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:847
+#: app/qml/pages/Settings.qml:857
 msgid "Not yet registered"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:851
+#: app/qml/pages/Settings.qml:861
 msgid "Delivery mode"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:856
+#: app/qml/pages/Settings.qml:866
 msgid "Transport"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:866
+#: app/qml/pages/Settings.qml:876
 msgid ""
 "%1 receives notifications through your system's UnifiedPush distributor. "
 "Your mail server encrypts them to this device, so the push server that "
@@ -3172,7 +3192,7 @@ msgid ""
 "%1 instead checks the relay directly every 90 seconds."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:871
+#: app/qml/pages/Settings.qml:881
 msgid ""
 "%1 receives notifications through your system's UnifiedPush distributor. "
 "This pairing predates push encryption, so sender names and subject lines "
@@ -3181,143 +3201,143 @@ msgid ""
 "directly every 90 seconds."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:882
+#: app/qml/pages/Settings.qml:892
 msgid "Interface mode"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:891
+#: app/qml/pages/Settings.qml:901
 msgid "Auto"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:896
+#: app/qml/pages/Settings.qml:906
 msgid "Desktop"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:901
+#: app/qml/pages/Settings.qml:911
 msgid "Mobile"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:912
+#: app/qml/pages/Settings.qml:922
 msgid "System tray"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:919
+#: app/qml/pages/Settings.qml:929
 msgid "Enable tray icon"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:925
+#: app/qml/pages/Settings.qml:935
 msgid "Minimize to tray on close"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:931
+#: app/qml/pages/Settings.qml:941
 msgid "About"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:935
+#: app/qml/pages/Settings.qml:945
 msgid "Support %1"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:952
+#: app/qml/pages/Settings.qml:962
 msgid "App lock"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:956
+#: app/qml/pages/Settings.qml:966
 msgid "Require unlock to open"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:960
+#: app/qml/pages/Settings.qml:970
 msgid "Enter your PIN to turn off the lock"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:962
+#: app/qml/pages/Settings.qml:972
 msgid "Choose a PIN"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:967
+#: app/qml/pages/Settings.qml:977
 msgid ""
 "A PIN is required every time %1 starts, and whenever the window is hidden or "
 "minimised. After 10 failed attempts all local data is erased."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:980
+#: app/qml/pages/Settings.qml:990
 msgid ""
 "The PIN protects this app while it is running. It does not encrypt the "
 "cached mail and contacts stored on this computer — for that, turn on Keep "
 "nothing on this device below."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:986
+#: app/qml/pages/Settings.qml:996
 msgid "Change PIN…"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:987
+#: app/qml/pages/Settings.qml:997
 msgid "Enter your current PIN, then a new one"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:991
+#: app/qml/pages/Settings.qml:1001
 msgid "Hostile location protection"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:998
+#: app/qml/pages/Settings.qml:1008
 msgid "Keep nothing on this device"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1003
+#: app/qml/pages/Settings.qml:1013
 msgid "Enter your PIN to turn this off. %1 will restart."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1004
+#: app/qml/pages/Settings.qml:1014
 msgid "Enter your PIN. %1 will erase its local data and restart."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1008
+#: app/qml/pages/Settings.qml:1018
 msgid ""
 "Mail, contacts and folders are held in memory only and are gone when %1 "
 "closes. Turning this on erases what is already stored and restarts the app. "
 "Attachments open in a temporary location instead of being saved to Downloads."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1012
+#: app/qml/pages/Settings.qml:1022
 msgid "Lock when %1 is not in front"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1022
+#: app/qml/pages/Settings.qml:1032
 msgid "Lock after"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1037
+#: app/qml/pages/Settings.qml:1047
 msgid "At once"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1039
+#: app/qml/pages/Settings.qml:1049
 msgid "%1 second"
 msgid_plural "%1 seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Settings.qml:1040
+#: app/qml/pages/Settings.qml:1050
 msgid "%1 minute"
 msgid_plural "%1 minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Settings.qml:1049
+#: app/qml/pages/Settings.qml:1059
 msgid "Enter your PIN to lock %1 as soon as it leaves the front."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1050
+#: app/qml/pages/Settings.qml:1060
 msgid ""
 "Enter your PIN. %1 will stay unlocked for this long after it leaves the "
 "front."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1060
+#: app/qml/pages/Settings.qml:1070
 msgid ""
 "%1 locks the moment its window is minimised, hidden or sent to the "
 "background."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1061
+#: app/qml/pages/Settings.qml:1071
 msgid ""
 "%1 stays unlocked for this long after its window goes away, so switching to "
 "another app briefly does not mean typing your PIN again. Anyone who reaches "
@@ -3325,87 +3345,87 @@ msgid ""
 "always locks straight away."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1065
+#: app/qml/pages/Settings.qml:1075
 msgid "Erase after failed attempts"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1076
+#: app/qml/pages/Settings.qml:1086
 msgid "Erase this device after"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1091
+#: app/qml/pages/Settings.qml:1101
 msgid "Never"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1092
+#: app/qml/pages/Settings.qml:1102
 msgid "%1 attempt"
 msgid_plural "%1 attempts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Settings.qml:1101
+#: app/qml/pages/Settings.qml:1111
 msgid ""
 "Enter your PIN to stop %1 erasing this device after repeated failed attempts."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1103
+#: app/qml/pages/Settings.qml:1113
 msgid "Enter your PIN to erase this device after %1 failed attempt."
 msgid_plural "Enter your PIN to erase this device after %1 failed attempts."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Settings.qml:1118
+#: app/qml/pages/Settings.qml:1128
 msgid ""
 "%1 will not erase itself, however many attempts fail. Repeated failures are "
 "still slowed down and eventually refused until you restart the app. Anyone "
 "who takes this computer can keep guessing."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1119
+#: app/qml/pages/Settings.qml:1129
 msgid ""
 "Cached mail, contacts and this device's pairing are erased after this many "
 "consecutive failed attempts. Your mail on the server is not affected."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1123
+#: app/qml/pages/Settings.qml:1133
 msgid "OpenPGP private key"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1127
+#: app/qml/pages/Settings.qml:1137
 msgid ""
 "Enroll this computer from webmail. %1 creates a temporary device key, "
 "webmail seals your OpenPGP private key to it, and the imported key remains "
 "under GnuPG's control."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1158
+#: app/qml/pages/Settings.qml:1168
 msgid "Enroll again"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1159
+#: app/qml/pages/Settings.qml:1169
 msgid "Enroll this device"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1177
+#: app/qml/pages/Settings.qml:1187
 msgid "Push and MFA"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1184
+#: app/qml/pages/Settings.qml:1194
 msgid "Require unlock to receive push and MFA"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1188
+#: app/qml/pages/Settings.qml:1198
 msgid "Enter your PIN"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1192
+#: app/qml/pages/Settings.qml:1202
 msgid ""
 "When on, the pairing credential is encrypted with your PIN. Mail, push and "
 "MFA stop working until you unlock the app — that is the point, and it is a "
 "real tradeoff."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1213
+#: app/qml/pages/Settings.qml:1223
 msgid ""
 "This pairing predates push encryption: notifications send the sender and "
 "subject through a relay server (UnifiedPush/ntfy) in the clear, even with "
@@ -3414,77 +3434,77 @@ msgid ""
 "device only after it is paired again."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1313
+#: app/qml/pages/Settings.qml:1326
 msgid "Current PIN"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1324
+#: app/qml/pages/Settings.qml:1337
 msgid "New PIN (at least %1 digit)"
 msgid_plural "New PIN (at least %1 digits)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Settings.qml:1340
+#: app/qml/pages/Settings.qml:1353
 msgid "Confirm new PIN"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1353
+#: app/qml/pages/Settings.qml:1366
 msgid "The two PINs do not match."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1377
+#: app/qml/pages/Settings.qml:1390
 msgid "Confirm"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1425
+#: app/qml/pages/Settings.qml:1438
 msgid ""
 "Incorrect PIN, or the stored credentials could not be re-encrypted. If the "
 "PIN is right, check that your system keyring is unlocked and try again."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1427
+#: app/qml/pages/Settings.qml:1440
 msgid "Incorrect PIN, or the change could not be saved."
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1439
+#: app/qml/pages/Settings.qml:1452
 msgid "Remove this device's pairing?"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1441
+#: app/qml/pages/Settings.qml:1454
 msgid "Also remove this device's contacts"
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:76
+#: app/qml/pages/Unlock.qml:88
 msgid "%1 is locked"
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:87
+#: app/qml/pages/Unlock.qml:99
 msgid "Enter your PIN to continue."
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:104
+#: app/qml/pages/Unlock.qml:116
 msgid ""
 "%1 cannot reach your system keyring, so it cannot check your PIN. Start a "
 "keyring service (GNOME Keyring or KWallet), unlock it, then restart %1."
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:119 app/qml/pages/Unlock.qml:128
-#: app/qml/pages/Unlock.qml:143
+#: app/qml/pages/Unlock.qml:131 app/qml/pages/Unlock.qml:140
+#: app/qml/pages/Unlock.qml:155
 msgid "PIN"
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:172
+#: app/qml/pages/Unlock.qml:184
 msgid "Too many attempts. Try again in %1 seconds."
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:185
+#: app/qml/pages/Unlock.qml:197
 msgid "Warning: after 10 failed attempts, all local data is erased."
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:195
+#: app/qml/pages/Unlock.qml:207
 msgid "Unlock"
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:212
+#: app/qml/pages/Unlock.qml:225
 msgid "Incorrect PIN."
 msgstr ""

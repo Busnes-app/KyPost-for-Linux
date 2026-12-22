@@ -5,6 +5,9 @@ import com.kysecurity.mail 1.0
 // paired with it in scripts/screenshots-compare.py.
 QtObject {
     function reset(root) {
+        root.closeDetail() // drops a composer unasked, so its discard prompt never covers the next screen
+        const prompt = findItem(root, function (it) { return it.objectName === "leaveComposeDialog" })
+        if (prompt) prompt.reject()
         AppLock.locked = false; Mfa.open = false; MailApp.empty = false; MailApp.isBusy = false
         MailApp.lastError = ""; MailApp.clearSearch(); root.searchOpen = false
         ContactsApp.empty = false; ContactsApp.reload()
@@ -135,6 +138,12 @@ QtObject {
         {name: "pairing-not-approved", setup: function (root) {
             Pairing.isPaired = false; root.openPairing()
             Pairing.pairingError = "Not approved: denied or timed out. Scan a new code." }},
+        {name: "discard-draft", setup: function (root) {
+            root.openCompose("Maya Chen <maya.chen@example.com>", "Re: Saturday hike", "Count me in!", ({}))
+            root.navigate("inbox") }},
+        {name: "pin-prompt", setup: function (root) {
+            root.openSettingsPane(6)
+            findItem(root, function (it) { return typeof it.promptPin === "function" }).promptPin("changePin", "Change PIN") }},
         {name: "unlock", setup: function (root) { AppLock.locked = true }},
         {name: "inbox-empty", setup: function (root) { MailApp.empty = true; MailApp.reload() }},
         {name: "inbox-loading", setup: function (root) { MailApp.isBusy = true }},

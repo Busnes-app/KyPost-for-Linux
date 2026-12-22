@@ -35,16 +35,21 @@ Rectangle {
     }
 
     // The rail stacks from the top, under the header; the bar shares its width.
+    // On a phone on its side (360px high) the rail moves up and closes its
+    // gaps, so all five places fit. ponytail: below 336px, i.e. only with the
+    // on-screen keyboard open, the last ones are cut off; a Flickable if that
+    // ever matters.
+    readonly property int railItems: destinations.length * 64
     GridLayout {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.topMargin: root.rail ? 104 : 0
+        anchors.topMargin: root.rail ? Math.max(8, Math.min(104, root.height - root.railItems - 4 * rowSpacing - 8)) : 0
         height: root.rail ? implicitHeight : parent.height
         flow: root.rail ? GridLayout.TopToBottom : GridLayout.LeftToRight
         rows: root.rail ? root.destinations.length : 1
         columns: root.rail ? 1 : root.destinations.length
-        rowSpacing: 12
+        rowSpacing: Math.max(0, Math.min(12, (root.height - root.railItems - 16) / 4))
         columnSpacing: 0
 
         Repeater {

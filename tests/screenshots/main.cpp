@@ -86,7 +86,7 @@ int main(int argc, char* argv[])
     parser.addOption({QStringLiteral("size"), QStringLiteral("WxH logical px"), QStringLiteral("size"),
                       QStringLiteral("1920x1080")});
     parser.addOption({QStringLiteral("theme"), QStringLiteral("Theme name"), QStringLiteral("name"),
-                      QStringLiteral("Heather Light")});
+                      QStringLiteral("light-matter")});
     parser.addOption({QStringLiteral("script"), QStringLiteral("Screen script (.qml)"), QStringLiteral("file")});
     parser.addOption({QStringLiteral("out"), QStringLiteral("Output dir"), QStringLiteral("dir")});
     parser.addOption({QStringLiteral("only"), QStringLiteral("Render one screen"), QStringLiteral("name")});

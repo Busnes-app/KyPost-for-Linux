@@ -24,7 +24,7 @@ Item {
     signal keyScanned(string name, string publicKey)
 
     implicitWidth: 360
-    implicitHeight: Math.min(640, content.implicitHeight + 32)
+    implicitHeight: content.implicitHeight + 32
 
     Component.onCompleted: PgpQr.clearScanResult()
 
@@ -44,9 +44,9 @@ Item {
         onDecoded: (text) => PgpQr.scanQrPayload(text)
     }
 
-    ColumnLayout {
+    // Scrolls when the sheet is clamped to a short window.
+    DialogColumn {
         id: content
-        anchors.fill: parent
         anchors.margins: 16
         spacing: 12
 
@@ -61,6 +61,7 @@ Item {
                 font.family: Theme.fontUi
                 font.pixelSize: Math.round(20 * Theme.fontScale)
                 font.weight: Font.Bold
+                wrapMode: Text.WordWrap
             }
             GhostButton {
                 text: i18n("Close")
@@ -162,7 +163,5 @@ Item {
                 }
             }
         }
-
-        Item { Layout.fillHeight: true }
     }
 }

@@ -9,7 +9,7 @@ import "../utils/format.js" as Format
 // dot in the left gutter and a bold subject mark unread; the selected row is
 // accent-soft with an accent bar. Subject 16 / sender 14 / preview 13 /
 // date 12, no avatar. Swipe right
-// deletes, swipe left offers Snooze and Archive; right-click opens the menu.
+// deletes, swipe left offers Snooze and Archive; right-click or a long press opens the menu.
 // Used as a ListView delegate, so the row's roles arrive as `model.*`.
 SwipeDelegate {
     id: card
@@ -227,6 +227,8 @@ SwipeDelegate {
         acceptedButtons: Qt.RightButton
         onTapped: card.openMenu()
     }
+    // Touch has no right button.
+    onPressAndHold: card.openMenu()
     // The menu without a pointer: the Menu key or Shift+F10.
     Keys.onMenuPressed: card.openMenu()
     Keys.onPressed: (event) => {

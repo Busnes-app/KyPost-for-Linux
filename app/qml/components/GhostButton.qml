@@ -28,7 +28,7 @@ Rectangle {
     property string icon: ""
 
     implicitWidth: label.implicitWidth + (icon !== "" ? 26 : 0) + horizontalPadding * 2
-    implicitHeight: label.implicitHeight + verticalPadding * 2
+    implicitHeight: Math.max(44, label.implicitHeight + verticalPadding * 2)
 
     radius: Theme.shapeButton
     color: hoverHandler.hovered && !tapHandler.pressed ? Theme.panel : "transparent"

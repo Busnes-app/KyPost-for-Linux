@@ -35,6 +35,19 @@ TestCase {
         reader = null
         MailApp.metadataRow = null
     }
+    // The desktop toolbar has the pop-out button too: on a 360px window the
+    // row wraps instead of pushing the message past the right edge.
+    function test_toolbar_wraps_in_a_narrow_window() {
+        open(0)
+        reader.width = 360
+        const bar = button("toggleRead").parent
+        tryVerify(() => bar.height > button("toggleRead").height)
+        for (let i = 0; i < bar.children.length; ++i) {
+            const item = bar.children[i]
+            if (item.visible)
+                verify(item.mapToItem(reader, item.width, 0).x <= 360, item.tooltip)
+        }
+    }
     function button(name) { const b = findChild(reader, name); verify(b, name); return b }
     function banner() { return findChild(reader, "replyRefusalBanner") }
 

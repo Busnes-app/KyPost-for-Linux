@@ -95,10 +95,11 @@ Item {
         Repeater {
             model: root.tokens
             delegate: Rectangle {
-                radius: height / 2
+                radius: 16
                 color: Theme.panel
                 border.width: 1
                 border.color: modelData.valid ? Theme.line : Theme.dangerBorder
+                width: Math.min(chipRow.implicitWidth + 24, flow.width)
                 implicitWidth: chipRow.implicitWidth + 24
                 implicitHeight: Math.max(32, chipRow.implicitHeight + 12)
 
@@ -108,6 +109,8 @@ Item {
                     spacing: 6
 
                     Text {
+                        width: Math.min(implicitWidth, flow.width - 24 - chipRow.spacing - removeMark.width)
+                        wrapMode: Text.WrapAnywhere // the whole address stays readable
                         textFormat: Text.PlainText
                         text: modelData.email
                         color: modelData.valid ? Theme.inkStrong : Theme.danger
@@ -115,12 +118,14 @@ Item {
                         font.pixelSize: Theme.fontPreview
                     }
                     Text {
+                        id: removeMark
                         text: "✕"
                         color: Theme.ink
                         font.family: Theme.fontUi
                         font.pixelSize: Theme.fontDate
 
                         TapHandler {
+                            margin: 16
                             onTapped: root.removeTokenAt(index)
                         }
                     }

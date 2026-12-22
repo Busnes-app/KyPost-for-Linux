@@ -26,7 +26,7 @@ Rectangle {
     readonly property int verticalPadding: 12
 
     implicitWidth: label.implicitWidth + horizontalPadding * 2
-    implicitHeight: label.implicitHeight + verticalPadding * 2
+    implicitHeight: Math.max(44, label.implicitHeight + verticalPadding * 2)
 
     radius: Theme.shapeButton
     color: Theme.dangerSoft
