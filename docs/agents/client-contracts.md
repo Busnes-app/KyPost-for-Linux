@@ -362,7 +362,12 @@ has its own content-addressed entry; a public index retains historical revisions
 NetworkExecutor is its single writer. Import checks the entire ring and authenticated
 snapshot before writes and verifies each durable write by reading it back. Failed
 or cancelled import never acknowledges enrollment. Existing keys stay on failed
-imports, unpair and wipe, as they do in the user's GnuPG keyring. Go revisions
+imports and unpair. The full wipe (`LocalDataWipe::wipeEverything()`) deletes every
+Go-managed key through `clearGoPgpKeys()`; keys in the user's GnuPG keyring are theirs
+and stay. The Secret Service cannot be listed, so `storeGoPgpKey()` names each entry in
+a `written` list before it writes it, and the wipe removes the entries first and the
+lists last, so a failed deletion is found again. After a wipe the store takes no key
+until the process restarts or a startup recovery has finished. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
 
@@ -576,7 +581,8 @@ defect.
   "load() is empty right after sealing" is wrong and used to break mail sync
   for the rest of the session with no lock screen to explain it.
 - **The wipe path checks every result.** `wipeAllTables()`,
-  `SecurityWipe::*`, `PairingStore::clear()` and `AppLockStore::clear()` all
+  `SecurityWipe::*`, `PairingStore::clear()`, `AppLockStore::clear()` and
+  `clearGoPgpKeys()` all
   return `bool` and all can genuinely fail (no Secret Service, locked
   wallet). An unchecked wipe relaunches into a state that merely *looks*
   wiped. `PairingStore::clear()` returns `bool` for this reason -- don't
@@ -883,7 +889,8 @@ never once run.
   first byte is erased and comes up only after a wipe that reported every
   component gone; anything else leaves it armed, and finding it at startup
   means "do it again". Retrying is safe because every step of `LocalDataWipe`
-  is idempotent.
+  is idempotent. Every caller of a full wipe goes through `TrackedWipe`, the
+  account-replacement escalations included.
 
 - **Recovery runs before anything reads the state the recovery changes.**
   A completed recovery erases the stored PIN, so it happens above

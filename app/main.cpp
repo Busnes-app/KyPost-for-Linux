@@ -1069,6 +1069,8 @@ int main(int argc, char* argv[])
                                         "from the secret store; this device may still be able to reach the relay");
                           if (!wiped.lockCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the stored PIN material could not be removed");
+                          if (!wiped.mailKeysCleared)
+                              qCritical("App lock: WIPE INCOMPLETE -- the mail keys in the secret store could not be removed");
                           if (!wiped.databaseKeyCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the database encryption key is still in "
                                         "the secret store; a recovered copy of the database file is still "
@@ -1372,12 +1374,12 @@ int main(int argc, char* argv[])
         };
     pairingController.setAccountReplacementHandlers(
         purgeCachedAccountData,
-        [&localDataWipe]() {
+        [&trackedWipe]() {
             // A failed purge has no safe partial outcome: two accounts' data
             // on one device with no way to tell them apart is precisely what
             // must not ship. Erase everything and relaunch, the same response
             // as ten failed PIN attempts.
-            const LocalDataWipeResult wiped = localDataWipe.wipeEverything();
+            const LocalDataWipeResult wiped = trackedWipe.wipeEverything().result;
             if (!wiped.complete())
                 qCritical("main: the escalation wipe was itself incomplete -- this device still holds data");
             AppRelauncher::requestRelaunch();
@@ -1391,7 +1393,7 @@ int main(int argc, char* argv[])
                 qCritical("main: could not clear the previous account's cache mark");
         } else {
             qCritical("main: the previous account's on-disk cache could not be purged; erasing this device");
-            const LocalDataWipeResult wiped = localDataWipe.wipeEverything();
+            const LocalDataWipeResult wiped = trackedWipe.wipeEverything().result;
             if (!wiped.complete())
                 qCritical("main: the escalation wipe was itself incomplete -- this device still holds data");
             // Queued: exit() does nothing before the event loop runs.

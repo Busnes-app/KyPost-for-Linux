@@ -47,7 +47,8 @@ Commands and unlinked file paths below are relative to the repository root.
   notification.
 - **Security** — an optional PIN lock with a lockout, a configurable background-lock grace
   period, and a configurable erase-after-N-failures threshold (including "never", which
-  declines only the erase — the rate limit always stays). You can encrypt the pairing
+  declines only the erase — the rate limit always stays). The erase includes the OpenPGP
+  keys kept in the OS secret store, never the ones in your GnuPG keyring. You can encrypt the pairing
   credential behind that PIN. The local database is **encrypted at rest** with SQLCipher; an
   existing plaintext profile is converted on the next launch. The client pins the relay's TLS
   chain on first use, anchored to the issuer rather than the leaf so a routine certificate

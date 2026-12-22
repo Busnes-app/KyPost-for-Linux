@@ -23,7 +23,8 @@ security requirements:
 4. **OpenPGP keys stay with the user's `gpg-agent`.** KyPost asks GnuPG to sign and decrypt.
    It passes a private key to GnuPG when the key is enrolled and does not keep it.
 5. **Losing the device gives up as little as possible:** the app lock, the PIN lockout and
-   wipe, and Hostile Location Protection.
+   wipe, and Hostile Location Protection. The wipe deletes the mail keys the app keeps in the
+   Secret Service (`core/pgp/GoPgpBackend.cpp`) but not keys in the user's GnuPG keyring.
 6. **The app never archives, deletes or moves mail by itself**
    ([CONTRIBUTING.md](../CONTRIBUTING.md#the-user-contract)).
 

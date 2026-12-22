@@ -1,5 +1,6 @@
 #include "domain/TrackedWipe.h"
 
+#include "pgp/GoPgpBackend.h"
 #include "security/WipeTripwire.h"
 
 TrackedWipe::TrackedWipe(WipeTripwire& tripwire, LocalDataWipe& wipe) : m_tripwire(tripwire), m_wipe(wipe)
@@ -42,8 +43,12 @@ TrackedWipe::RecoveryOutcome TrackedWipe::recoverIfInterrupted()
     // be indistinguishable from success.
     outcome.result = m_wipe.wipeEverything();
     outcome.nowErased = outcome.result.complete();
-    if (outcome.nowErased)
+    if (outcome.nowErased) {
         m_tripwire.disarm();
+        // This session goes on, so it may enroll again. Not after an unfinished
+        // recovery: the next launch would delete that key.
+        allowGoPgpKeys();
+    }
 
     return outcome;
 }

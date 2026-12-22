@@ -27,6 +27,14 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- Erasing this device after too many wrong PINs now also deletes the OpenPGP v6 and post-quantum keys the app keeps in the system's secret store. A key that could not be deleted is deleted at the next start. Keys in your GnuPG keyring stay.
+
+### Upgrade impact
+- None until an erase happens. After one, pair and enroll the device again to read encrypted mail. No data, account, key or configuration migration is required.
+
+## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
+
+### Changes
 - **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
 
 ### Upgrade impact
