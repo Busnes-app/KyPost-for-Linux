@@ -185,8 +185,8 @@ Item {
             visible: !root.lockedOut && AppLock.wipeAfterAttempts > 0
                 && AppLock.failedAttempts * 2 >= AppLock.wipeAfterAttempts
             textFormat: Text.PlainText
-            text: i18np("Warning: after %1 failed attempt, all data %2 keeps on this computer is erased, including the mail keys in the system's secret store. You then have to set up your mail key here again from another copy.",
-                        "Warning: after %1 failed attempts, all data %2 keeps on this computer is erased, including the mail keys in the system's secret store. You then have to set up your mail key here again from another copy.",
+            text: i18np("Warning: after %1 failed attempt, all data %2 keeps on this computer is erased, including the mail keys. Keys in your own GnuPG keyring stay. You then have to set up your mail key here again from another copy.",
+                        "Warning: after %1 failed attempts, all data %2 keeps on this computer is erased, including the mail keys. Keys in your own GnuPG keyring stay. You then have to set up your mail key here again from another copy.",
                         AppLock.wipeAfterAttempts, brandName)
             color: Theme.danger
             font.family: Theme.fontUi

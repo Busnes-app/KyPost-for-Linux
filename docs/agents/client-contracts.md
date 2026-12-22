@@ -378,6 +378,12 @@ user's keyring. With an agent on the computer it holds public keys only and the 
 ones go to that agent. Without one, gpg starts an agent inside the sandbox and the
 secret keys are files in that folder. `main()` sets it to 0700 before anything uses
 gpg. `scripts/check-flatpak-keyring.sh` checks both cases on the built app in CI.
+The full wipe deletes every file in it (`clearAppKeyFolder()`), and the first starts
+after a wipe do so again until an account is paired, because an import that was running
+could still add a key. The directories stay and no agent is stopped: a running agent
+can't store a key without `private-keys-v1.d`, and it may be the computer's.
+`appKeyFolder()` is empty unless `~/.gnupg` and `~/.var/app/<id>/.gnupg` are the same
+directory: with `flatpak override --filesystem=home` it is the user's own keyring.
 
 Enrollment generates an ephemeral X-Wing seed held in SecureBytes for one ceremony;
 only its public key is published. Cancel/import completion clears it. Durable

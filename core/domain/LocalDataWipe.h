@@ -39,8 +39,9 @@ struct LocalDataWipeResult
     bool syncCursorsCleared = true;
     bool pairingCleared = true;
     bool lockCleared = true;
-    // The mail keys this app keeps in the secret store (v6 and ML-KEM). Keys in
-    // the user's GnuPG keyring are theirs and are never part of a wipe.
+    // The mail keys this app keeps: in the secret store (v6 and ML-KEM) and, in the
+    // Flatpak, in its own GnuPG folder (pgp/AppKeyFolder.h). Keys in the user's
+    // GnuPG keyring are theirs and are never part of a wipe.
     bool mailKeysCleared = true;
 
     // How the replacement profile was opened after the wipe unlinked the
@@ -73,10 +74,10 @@ public:
     LocalDataWipe(Database& database, DatabaseKeyStore& databaseKeyStore, PairingStore& pairingStore,
                   AppLockStore& appLockStore, SettingsStore& settingsStore, CursorStore& cursorStore,
                   const QString& dataDir, const QString& currentDatabasePath,
-                  const QStringList& legacyDatabasePaths);
+                  const QStringList& legacyDatabasePaths, const QString& appKeyFolder = {});
 
     // The wipe-after-ten-failed-PIN-attempts path: local caches, the pairing
-    // credential, the mail keys in the secret store, AND the lock itself. The lock goes too on purpose --
+    // credential, the mail keys this app keeps, AND the lock itself. The lock goes too on purpose --
     // leaving a PIN behind is a hint that there was an account here.
     //
     // The database file goes with them. It used to be kept, emptied, for the
@@ -102,6 +103,11 @@ public:
     // Hostile Location Protection or an unprotected data directory):
     // creating it there is the one thing those modes exist to prevent.
     LocalDataWipeResult wipeEverything();
+
+    // An import that was running during the wipe can put a key back into the app's
+    // GnuPG folder. Run at the start after a wipe, until an account is paired;
+    // false when something stays.
+    [[nodiscard]] bool clearLateKeys();
 
     // Hostile Location Protection being switched ON. Erases what is already
     // on disk (the mode would otherwise "protect" a machine still holding
@@ -165,4 +171,5 @@ private:
     QString m_dataDir;
     QString m_currentDatabasePath;
     QStringList m_legacyDatabasePaths;
+    QString m_appKeyFolder;
 };

@@ -26,7 +26,8 @@ security requirements:
    folder, with the protection `~/.gnupg` has (`docs/src/using.md`).
 5. **Losing the device gives up as little as possible:** the app lock, the PIN lockout and
    wipe, and Hostile Location Protection. The wipe deletes the mail keys the app keeps in the
-   Secret Service (`core/pgp/GoPgpBackend.cpp`) but not keys in the user's GnuPG keyring.
+   Secret Service (`core/pgp/GoPgpBackend.cpp`) and in the Flatpak's own GnuPG folder
+   (`core/pgp/AppKeyFolder.cpp`) but not keys in the user's GnuPG keyring.
 6. **The app never archives, deletes or moves mail by itself**
    ([CONTRIBUTING.md](../CONTRIBUTING.md#the-user-contract)).
 

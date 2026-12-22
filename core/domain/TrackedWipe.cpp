@@ -33,14 +33,15 @@ TrackedWipe::Outcome TrackedWipe::wipeEverything()
 TrackedWipe::RecoveryOutcome TrackedWipe::recoverIfInterrupted()
 {
     RecoveryOutcome outcome;
-    if (!m_tripwire.isArmed())
+    if (!m_tripwire.isArmed() && m_wipe.clearLateKeys())
         return outcome; // nothing was ever left half-done
 
     outcome.wasInterrupted = true;
 
     // Deliberately NOT re-armed first: the marker is already there, which is
     // the state arm() would produce anyway, and a failed re-arm would then
-    // be indistinguishable from success.
+    // be indistinguishable from success. Without the marker, a late key is what
+    // stays, and SettingsStore::deviceErased() brings the next launch back here.
     outcome.result = m_wipe.wipeEverything();
     outcome.nowErased = outcome.result.complete();
     if (outcome.nowErased) {
