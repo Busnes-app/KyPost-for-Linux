@@ -71,6 +71,10 @@ PgpDecryptStatus statusFromError(gpgme_error_t error)
     case GPG_ERR_FULLY_CANCELED:
     case GPG_ERR_BAD_PASSPHRASE:
         return PgpDecryptStatus::CancelledOrWrongPassphrase;
+    // About the key, not the message. libgcrypt 1.12.0 reports it for good
+    // keys now and then (docs/src/troubleshooting.md).
+    case GPG_ERR_BAD_SECKEY:
+        return PgpDecryptStatus::KeyRefused;
     default:
         return PgpDecryptStatus::Malformed;
     }

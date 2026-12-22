@@ -34,6 +34,9 @@ enum class PgpEncryptStatus
     // and the user can try again, which is the opposite of NoSigningKey.
     CancelledOrWrongPassphrase,
 
+    // GnuPG has the signing key and refused to use it ("Bad secret key").
+    KeyRefused,
+
     Failed,
     EngineUnavailable,
 };

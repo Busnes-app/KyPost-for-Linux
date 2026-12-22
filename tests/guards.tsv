@@ -649,3 +649,11 @@ core/pgp/DeviceEnrollmentCrypto.cpp	    preimage.append(publicKey);	    preimage
 # Spec A P3: a state write that omits openpgp makes the server store ["v4"].
 core/net/PgpDeviceEnrollmentClient.cpp	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}},	PgpDeviceEnrollmentClientTest:aStateReportKeepsTheReaderCapabilities
 core/net/PgpDeviceEnrollmentClient.cpp	                    {QStringLiteral("fingerprint"), held.activeFingerprint}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	                    {QStringLiteral("fingerprint"), held.activeFingerprint}},	PgpDeviceEnrollmentClientTest:acknowledgesExactlyTheDeliveredRing
+# --- "Bad secret key" is about GnuPG, not the message, and never downgrades a send or a draft
+core/pgp/OpenPgpDecryptor.cpp	    case GPG_ERR_BAD_SECKEY:		OpenPgpDecryptorTest:aKeyGnupgRefusesIsNotAMalformedMessage
+core/pgp/OpenPgpEncryptor.cpp	    case GPG_ERR_BAD_SECKEY:		OpenPgpEncryptorTest:aSigningKeyGnupgRefusesYieldsNoMessage
+core/pgp/EncryptedMessageReader.cpp	        return PgpReadStatus::KeyRefused;	        return PgpReadStatus::Malformed;	MailDecryptionTest:aKeyGnupgRefusesIsNamedAndNothingIsUploaded
+app/mail/MailController.cpp	                if (encrypted.status != PgpEncryptStatus::Encrypted) {	                if (false) {	MailDecryptionTest:aKeyGnupgRefusesIsNamedAndNothingIsUploaded
+app/mail/MailController.cpp	                    else if (outcome.encryption == PgpEncryptStatus::KeyRefused)	                    else if (false)	MailDecryptionTest:aKeyGnupgRefusesIsNamedAndNothingIsUploaded
+core/pgp/PgpSendPlanner.cpp	        return PgpSendPlanStatus::KeyRefused;	        return PgpSendPlanStatus::EncryptionFailed;	MailEncryptedSendTest:aKeyGnupgRefusesSendsNothing
+app/mail/MailController.cpp	    case PgpSendPlanStatus::KeyRefused:		MailEncryptedSendTest:aKeyGnupgRefusesSendsNothing
