@@ -373,17 +373,27 @@ what is gone until an account is paired. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
 
-**In the Flatpak, `~/.gnupg` is the app's own folder** (`--persist=.gnupg`), never the
-user's keyring. With an agent on the computer it holds public keys only and the secret
-ones go to that agent. Without one, gpg starts an agent inside the sandbox and the
-secret keys are files in that folder. `main()` sets it to 0700 before anything uses
-gpg. `scripts/check-flatpak-keyring.sh` checks both cases on the built app in CI.
-The full wipe deletes every file in it (`clearAppKeyFolder()`), and the first starts
-after a wipe do so again until an account is paired, because an import that was running
-could still add a key. The directories stay and no agent is stopped: a running agent
-can't store a key without `private-keys-v1.d`, and it may be the computer's.
-`appKeyFolder()` is empty unless `~/.gnupg` and `~/.var/app/<id>/.gnupg` are the same
-directory: with `flatpak override --filesystem=home` it is the user's own keyring.
+**In the Flatpak, `~/.gnupg` is the app's own folder** (`--persist=.gnupg`), not the
+user's keyring. With an agent on the computer, new secret keys go to that agent and the
+folder gets public keys only. Without one, gpg starts an agent inside the sandbox and
+secret keys are files in that folder. Files from a time without an agent stay there when
+the computer gets one, until a wipe or the user removes them.
+
+- The app names the folder `~/.var/app/<id>/.gnupg` (`appKeyFolder()`), never `~/.gnupg`:
+  with `flatpak override --filesystem=home` that is the user's own keyring. Nothing
+  there is checked, changed or erased.
+- **No key goes into a folder somebody else could read.** `gnupgMayTakeKeys()` wants a
+  real directory of this user with mode 0700 and closes it if it can. `main()` asks at
+  the start, `PgpEnrollmentController::start()` before any request, and `importInto()`
+  right before gpg writes. A refusal is `KeyFolderOpen` and gets its own message; reading
+  mail goes on. `PrivatePath` stays as it is, because its callers follow links.
+- **What erases it:** the full wipe, Hostile Location Protection when it is switched on,
+  and in that mode every start and exit. A key that stays makes each of them report
+  failure. Unpairing keeps the keys. The first starts after a wipe erase again until an
+  account is paired, because an import that was running could still add a key.
+- Only files are deleted and no agent is stopped: a running agent can't store a key
+  without `private-keys-v1.d`, and it may be the computer's.
+- `scripts/check-flatpak-keyring.sh` checks all this on the built app in CI.
 
 **While a wipe is owed, nothing is paired** (`PairingController::setWipeRecovery()`): the
 next launch retries it and would erase the new pairing too. The refusal comes before any

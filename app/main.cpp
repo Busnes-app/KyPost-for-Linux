@@ -210,12 +210,11 @@ int main(int argc, char* argv[])
     app.setWindowIcon(bundledAppIcon());
 
     // The key folder the manifest keeps (--persist=.gnupg). Flatpak makes it
-    // readable by other users; closed here, before anything can write a key.
-    if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))
-        && PrivatePath::ensureDirectory(QDir::homePath() + QStringLiteral("/.gnupg"))
-            != PrivatePath::Status::Ready) {
-        qCritical("main: the GnuPG folder of this Flatpak could not be closed to other users");
-    }
+    // readable by other users; closed here, before anything can write a key,
+    // and checked again before every import.
+    useAppKeyFolder(appKeyFolder());
+    if (!gnupgMayTakeKeys())
+        qCritical("main: the app's GnuPG folder is open to other users and could not be closed; no key will be imported");
 
     // Task 48: KI18n translation domain. Per KLocalizedString::
     // setApplicationDomain()'s own doc comment ("This function should be
@@ -697,11 +696,17 @@ int main(int argc, char* argv[])
         // rather than rediscovered; proven by
         // SecurityWipeTest::removesEveryCopyTheEncryptionMigrationCanLeave.
         hostileLocationResidue = !SecurityWipe::eraseOnDiskProfile(newDbPath, legacyDbPaths,
-                                                                    ContactPhotoCache::directoryFor(dataDir, true));
+                                                                    ContactPhotoCache::directoryFor(dataDir, true),
+                                                                    appKeyFolderInUse());
         if (hostileLocationResidue) {
             qCritical("main: Hostile Location Protection is on, but this device's on-disk data could "
-                       "NOT be erased -- cached mail or contacts may still be readable on this disk");
+                       "NOT be erased -- cached mail, contacts or mail keys may still be readable on this disk");
         }
+        // A key enrolled in this session goes with it. After a crash the next start erases it.
+        QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [] {
+            if (!clearAppKeyFolder(appKeyFolderInUse()))
+                qCritical("main: the mail keys of this memory-only session could NOT be erased from this disk");
+        });
         if (!database.open(QStringLiteral(":memory:")))
             qFatal("main: Database::open failed for in-memory database");
     } else if (!dataDirPrivate) {
@@ -828,9 +833,8 @@ int main(int argc, char* argv[])
     // Placed here, above AppLockManager, on purpose: a completed recovery
     // erases the stored PIN, and an AppLockManager constructed before that
     // would already be holding the pre-wipe answer to "is there a lock".
-    const QString ownKeyFolder = appKeyFolder();
     LocalDataWipe localDataWipe(database, databaseKeyStore, pairingStore, appLockStore, settingsStore,
-                                 cursorStore, dataDir, newDbPath, legacyDbPaths, ownKeyFolder);
+                                 cursorStore, dataDir, newDbPath, legacyDbPaths, appKeyFolderInUse());
     WipeTripwire wipeTripwire(dataDir + QStringLiteral("/wipe-pending"));
     TrackedWipe trackedWipe(wipeTripwire, localDataWipe);
 
@@ -1130,7 +1134,7 @@ int main(int argc, char* argv[])
         const LocalDataWipeResult wiped = localDataWipe.wipeOnDiskDataOnly();
         if (!wiped.complete()) {
             qCritical("Hostile Location Protection: could not erase all on-disk data; the mode has "
-                       "NOT been enabled and this device still holds cached mail");
+                       "NOT been enabled and this device still holds cached mail or mail keys");
         }
         return wiped.complete();
     });
@@ -1244,7 +1248,7 @@ int main(int argc, char* argv[])
     // KDBusService::activateRequested relay are covered by construction, since
     // both funnel through pairFromDeepLink().
     pairingController.setAppLocked(appLockManager.locked());
-    pairingController.setWipeRecovery(wipeRecovery, dataDir, ownKeyFolder);
+    pairingController.setWipeRecovery(wipeRecovery, dataDir, appKeyFolderInUse());
     QObject::connect(&appLockManager, &AppLockManager::lockedChanged, &pairingController,
                      [&pairingController, &appLockManager]() {
                          pairingController.setAppLocked(appLockManager.locked());

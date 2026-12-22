@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kypost\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 17:44-0500\n"
+"POT-Creation-Date: 2026-12-22 17:50-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -85,7 +85,7 @@ msgstr ""
 #: app/contacts/ContactsController.cpp:484
 #: app/contacts/ContactsController.cpp:554 app/mail/MailController.cpp:283
 #: app/mail/MailController.cpp:414 app/mail/MailController.cpp:1024
-#: app/mail/MailController.cpp:2520 app/mail/MailController.cpp:2911
+#: app/mail/MailController.cpp:2524 app/mail/MailController.cpp:2918
 #: app/pgp/PgpQrController.cpp:119 app/pgp/PgpQrController.cpp:159
 #, kde-format
 msgid "Not paired"
@@ -541,7 +541,7 @@ msgstr ""
 msgid "Could not mark the message as unread."
 msgstr ""
 
-#: app/mail/MailController.cpp:879 app/mail/MailController.cpp:2753
+#: app/mail/MailController.cpp:879 app/mail/MailController.cpp:2760
 #, kde-format
 msgid "This restored draft is no longer available. Reopen it from Drafts."
 msgstr ""
@@ -650,7 +650,7 @@ msgid ""
 "encrypt on its behalf. Continue in webmail to send it."
 msgstr ""
 
-#: app/mail/MailController.cpp:1390 app/mail/MailController.cpp:2585
+#: app/mail/MailController.cpp:1390 app/mail/MailController.cpp:2589
 #, kde-format
 msgid ""
 "Not sent: the server could not link this reply to the message it answers "
@@ -818,26 +818,26 @@ msgstr ""
 msgid "%1 (confirm the key in webmail)"
 msgstr ""
 
-#: app/mail/MailController.cpp:2575
+#: app/mail/MailController.cpp:2579
 #, kde-format
 msgid ""
 "Sent, but some Bcc recipients may not have received it, and it may be "
 "missing from Sent. Don't send it to everyone again."
 msgstr ""
 
-#: app/mail/MailController.cpp:2576
+#: app/mail/MailController.cpp:2580
 #, kde-format
 msgid ""
 "Sent, but some Bcc recipients may not have received it. Don't send it to "
 "everyone again."
 msgstr ""
 
-#: app/mail/MailController.cpp:2597
+#: app/mail/MailController.cpp:2601
 #, kde-format
 msgid "The message could not be sent. Try again."
 msgstr ""
 
-#: app/mail/MailController.cpp:2601
+#: app/mail/MailController.cpp:2605
 #, kde-format
 msgid ""
 "The server needs this device to be enrolled again before it sends encrypted "
@@ -845,54 +845,54 @@ msgid ""
 "Settings, then send it."
 msgstr ""
 
-#: app/mail/MailController.cpp:2605
+#: app/mail/MailController.cpp:2609
 #, kde-format
 msgid ""
 "This account has no mail configuration, so there is no address to send from."
 msgstr ""
 
-#: app/mail/MailController.cpp:2613
+#: app/mail/MailController.cpp:2617
 #, kde-format
 msgid "A recipient has no usable encryption key, so this message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2615
+#: app/mail/MailController.cpp:2619
 #, kde-format
 msgid "No usable encryption key for %1, so this message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2619
+#: app/mail/MailController.cpp:2623
 #, kde-format
 msgid ""
 "Your own OpenPGP key is not available, so this message could not be signed. "
 "It was not sent unsigned."
 msgstr ""
 
-#: app/mail/MailController.cpp:2623
+#: app/mail/MailController.cpp:2627
 #, kde-format
 msgid "Unlocking your key was cancelled, so the message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2626
+#: app/mail/MailController.cpp:2630
 #, kde-format
 msgid ""
 "A recipient's key did not match what the server said about it, so this "
 "message was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2630
+#: app/mail/MailController.cpp:2634
 #, kde-format
 msgid "The message could not be encrypted, so it was not sent."
 msgstr ""
 
-#: app/mail/MailController.cpp:2633
+#: app/mail/MailController.cpp:2637
 #, kde-format
 msgid ""
 "GnuPG is not available on this computer, so this message cannot be encrypted "
 "here."
 msgstr ""
 
-#: app/mail/MailController.cpp:2642
+#: app/mail/MailController.cpp:2649
 #, kde-format
 msgid ""
 "This message is too large to send encrypted. Each blind-copied recipient "
@@ -900,70 +900,70 @@ msgid ""
 "recipients will bring it under the limit."
 msgstr ""
 
-#: app/mail/MailController.cpp:2647
+#: app/mail/MailController.cpp:2654
 #, kde-format
 msgid ""
 "This account's key is held by the server, which encrypts on its own. Send it "
 "the usual way."
 msgstr ""
 
-#: app/mail/MailController.cpp:2716
+#: app/mail/MailController.cpp:2723
 #, kde-format
 msgid "Hostile Location Protection does not permit saving attachments."
 msgstr ""
 
-#: app/mail/MailController.cpp:2720
+#: app/mail/MailController.cpp:2727
 #, kde-format
 msgid "Choose a local file for this attachment."
 msgstr ""
 
-#: app/mail/MailController.cpp:2728
+#: app/mail/MailController.cpp:2735
 #, kde-format
 msgid "Could not save the attachment."
 msgstr ""
 
-#: app/mail/MailController.cpp:2999
+#: app/mail/MailController.cpp:3006
 #, kde-format
 msgid "This message exceeds the supported MIME size or complexity limits."
 msgstr ""
 
-#: app/mail/MailController.cpp:3000
+#: app/mail/MailController.cpp:3007
 #, kde-format
 msgid "This message contains malformed MIME content."
 msgstr ""
 
-#: app/mail/MailController.cpp:3011
+#: app/mail/MailController.cpp:3018
 #, kde-format
 msgid "This message contains no readable content."
 msgstr ""
 
-#: app/mail/MailController.cpp:3184
+#: app/mail/MailController.cpp:3191
 #, kde-format
 msgid "Search failed"
 msgstr ""
 
-#: app/mail/MailController.cpp:3420
+#: app/mail/MailController.cpp:3427
 #, kde-format
 msgid "%1 attachment could not be downloaded and is not included."
 msgid_plural "%1 attachments could not be downloaded and are not included."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/mail/MailController.cpp:3423
+#: app/mail/MailController.cpp:3430
 #, kde-format
 msgid "%1 attachment is too large to forward and is not included."
 msgid_plural "%1 attachments are too large to forward and are not included."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/mail/MailController.cpp:3488
+#: app/mail/MailController.cpp:3495
 #, kde-format
 msgid ""
 "The original draft has attachments that were not reopened, so it was kept in "
 "Drafts."
 msgstr ""
 
-#: app/mail/MailController.cpp:3490
+#: app/mail/MailController.cpp:3497
 #, kde-format
 msgid "The original draft could not be removed from Drafts."
 msgstr ""
@@ -1229,7 +1229,7 @@ msgstr ""
 msgid "Could not cancel it. Try again."
 msgstr ""
 
-#: app/main.cpp:466
+#: app/main.cpp:465
 #, kde-format
 msgid "Opening the system secret store..."
 msgstr ""
@@ -1440,102 +1440,102 @@ msgid ""
 "could also not be removed."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:59
+#: app/pgp/PgpEnrollmentController.cpp:60
 #, kde-format
 msgid "Pair and unlock %1 before enrolling this device."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:63
+#: app/pgp/PgpEnrollmentController.cpp:68
 #, kde-format
 msgid "Could not create this device's enrollment key."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:72
+#: app/pgp/PgpEnrollmentController.cpp:77
 #, kde-format
 msgid "Publishing this device's enrollment key…"
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:99
+#: app/pgp/PgpEnrollmentController.cpp:104
 #, kde-format
 msgid "This account does not use a client-protected OpenPGP key."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:100
+#: app/pgp/PgpEnrollmentController.cpp:105
 #, kde-format
 msgid "The enrollment key could not be published."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:108
+#: app/pgp/PgpEnrollmentController.cpp:113
 #, kde-format
 msgid ""
 "In webmail, open Security → Devices, choose this device, and enter the code "
 "shown here."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:132
+#: app/pgp/PgpEnrollmentController.cpp:137
 #, kde-format
 msgid "No envelope arrived yet. Finish the webmail step, then check again."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:154
+#: app/pgp/PgpEnrollmentController.cpp:159
 #, kde-format
 msgid "This device is no longer authorised to fetch its envelope."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:161
+#: app/pgp/PgpEnrollmentController.cpp:166
 #, kde-format
 msgid ""
 "The server sent a retired legacy enrollment format, which %1 no longer "
 "accepts. Update the mail server, then enroll this device again."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:177
+#: app/pgp/PgpEnrollmentController.cpp:182
 #, kde-format
 msgid "The envelope was not sealed for this device or this OpenPGP identity."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:180
+#: app/pgp/PgpEnrollmentController.cpp:185
 #, kde-format
 msgid "Saving the OpenPGP keys securely…"
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:211
+#: app/pgp/PgpEnrollmentController.cpp:216
 #, kde-format
 msgid "This device can now read encrypted mail with your OpenPGP keys."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:212
+#: app/pgp/PgpEnrollmentController.cpp:217
 #, kde-format
 msgid ""
 "The key was imported, but %1 could not update the device status on the "
 "server."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:217
+#: app/pgp/PgpEnrollmentController.cpp:222
 #, kde-format
 msgid "GnuPG is not available on this computer."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:220
+#: app/pgp/PgpEnrollmentController.cpp:228
 #, kde-format
 msgid ""
 "Your keyring includes an unpublished revocation certificate, which %1 cannot "
 "import. Nothing was imported."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:224
+#: app/pgp/PgpEnrollmentController.cpp:232
 #, kde-format
 msgid ""
 "The complete keyring could not be saved securely. Unlock the system keyring "
 "and enroll again."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:227
+#: app/pgp/PgpEnrollmentController.cpp:235
 #, kde-format
 msgid "The OpenPGP keyring was rejected or could not be saved securely."
 msgstr ""
 
-#: app/pgp/PgpEnrollmentController.cpp:241
+#: app/pgp/PgpEnrollmentController.cpp:249
 #, kde-format
 msgid "Checking for the envelope sealed by webmail…"
 msgstr ""
@@ -3133,7 +3133,7 @@ msgstr ""
 msgid "Pair this device…"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:496 app/qml/pages/Settings.qml:1440
+#: app/qml/pages/Settings.qml:496 app/qml/pages/Settings.qml:1441
 msgid "Remove pairing"
 msgstr ""
 
@@ -3344,7 +3344,9 @@ msgstr ""
 msgid ""
 "Mail, contacts and folders are held in memory only and are gone when %1 "
 "closes. Turning this on erases what is already stored and restarts the app. "
-"Attachments open in a temporary location instead of being saved to Downloads."
+"In the Flatpak that includes keys in the app's own GnuPG folder, now and "
+"each time it closes; other mail keys stay. Attachments open in a temporary "
+"location instead of being saved to Downloads."
 msgstr ""
 
 #: app/qml/pages/Settings.qml:1012
@@ -3523,7 +3525,11 @@ msgstr ""
 msgid "Remove this device's pairing?"
 msgstr ""
 
-#: app/qml/pages/Settings.qml:1441
+#: app/qml/pages/Settings.qml:1440
+msgid "Your mail keys stay on this computer."
+msgstr ""
+
+#: app/qml/pages/Settings.qml:1442
 msgid "Also remove this device's contacts"
 msgstr ""
 

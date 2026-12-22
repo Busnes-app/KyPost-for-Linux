@@ -1,5 +1,6 @@
 #include "pgp/AppKeyFolder.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QScopeGuard>
@@ -7,6 +8,9 @@
 #include <QTest>
 
 namespace {
+
+constexpr auto kOwner = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+constexpr auto kUser = QFileDevice::ReadUser | QFileDevice::WriteUser | QFileDevice::ExeUser; // the same bits again
 
 bool write(const QString& path)
 {
@@ -22,37 +26,75 @@ class AppKeyFolderTest : public QObject
 
 private slots:
     void init() { qputenv("FLATPAK_ID", "com.kysecurity.mail"); }
-    void cleanup() { qunsetenv("FLATPAK_ID"); }
+    void cleanup()
+    {
+        qunsetenv("FLATPAK_ID");
+        useAppKeyFolder({});
+    }
 
-    void onlyAFlatpaksOwnFolderIsTheApps();
+    void onlyAFlatpakHasAFolder();
+    void keysOnlyGoIntoAFolderNobodyElseCanRead();
     void everyFileGoesAndNothingOutside();
     void aFileThatStaysIsReported();
 };
 
-// Everything else is the user's keyring, which a wipe must never touch.
-void AppKeyFolderTest::onlyAFlatpaksOwnFolderIsTheApps()
+// The folder is named by the path only the app has. `~/.gnupg` may be the user's own,
+// so no code here may ever get that name.
+void AppKeyFolderTest::onlyAFlatpakHasAFolder()
 {
     QTemporaryDir dir;
-    const QString home = dir.path();
     const QString info = dir.filePath(QStringLiteral("flatpak-info"));
-    const QString kept = home + QStringLiteral("/.var/app/com.kysecurity.mail/.gnupg");
-    const QString folder = home + QStringLiteral("/.gnupg");
-    QVERIFY(QDir().mkpath(kept));
     QVERIFY(write(info));
+    QCOMPARE(appKeyFolder(QStringLiteral("/home/me"), info), QStringLiteral("/home/me/.var/app/com.kysecurity.mail/.gnupg"));
+    QCOMPARE(appKeyFolder(QStringLiteral("/home/me"), info + QStringLiteral("-missing")), QString());
+    qunsetenv("FLATPAK_ID");
+    QCOMPARE(appKeyFolder(QStringLiteral("/home/me"), info), QString());
+}
+
+void AppKeyFolderTest::keysOnlyGoIntoAFolderNobodyElseCanRead()
+{
+    QTemporaryDir dir;
+    const QString folder = dir.filePath(QStringLiteral("keys"));
+    const auto modeOf = [&](const QString& path) { return int(QFileInfo(path).permissions() & ~kUser); };
+
+    QVERIFY(gnupgMayTakeKeys()); // no Flatpak: the user's keyring
+
+    useAppKeyFolder(folder, folder);
+    QVERIFY(gnupgMayTakeKeys()); // Flatpak made none: the whole home is open to the app
 
     QVERIFY(QDir().mkpath(folder));
-    QCOMPARE(appKeyFolder(home, info), QString()); // the user's own, opened to the Flatpak
+    QFile::setPermissions(folder, kOwner | QFileDevice::ReadOther | QFileDevice::ExeOther);
+    QVERIFY(gnupgMayTakeKeys());
+    QCOMPARE(modeOf(folder), int(kOwner)); // closed first
 
-    QVERIFY(QDir(folder).removeRecursively());
-    QCOMPARE(appKeyFolder(home, info), QString()); // none at all
+    // The user's own keyring, opened to the Flatpak, is neither changed nor refused.
+    const QString theirs = dir.filePath(QStringLiteral("theirs"));
+    QVERIFY(QDir().mkpath(theirs));
+    const auto open = kOwner | QFileDevice::ReadOther | QFileDevice::ExeOther;
+    QFile::setPermissions(theirs, open);
+    QFile::setPermissions(folder, open);
+    useAppKeyFolder(folder, theirs);
+    QVERIFY(gnupgMayTakeKeys());
+    QCOMPARE(modeOf(theirs), int(open));
+    QCOMPARE(modeOf(folder), int(open));
 
-    // --persist mounts one directory under both names; a link does the same here.
-    QVERIFY(QFile::link(kept, folder));
-    QCOMPARE(appKeyFolder(home, info), folder);
+    // A link, even to a closed folder. Without --persist's mount there is no gpg home.
+    const QString link = dir.filePath(QStringLiteral("link"));
+    QFile::setPermissions(folder, kOwner);
+    QVERIFY(QFile::link(folder, link));
+    useAppKeyFolder(link, link);
+    QVERIFY(!gnupgMayTakeKeys());
+    useAppKeyFolder(link, dir.filePath(QStringLiteral("missing")));
+    QVERIFY(!gnupgMayTakeKeys());
 
-    QCOMPARE(appKeyFolder(home, info + QStringLiteral("-missing")), QString());
-    qunsetenv("FLATPAK_ID");
-    QCOMPARE(appKeyFolder(home, info), QString());
+    // A file, and a folder of ours whose mode cannot be changed.
+    const QString file = dir.filePath(QStringLiteral("file"));
+    QVERIFY(write(file));
+    useAppKeyFolder(file, file);
+    QVERIFY(!gnupgMayTakeKeys());
+    const QString fixed = QStringLiteral("/proc/%1").arg(QCoreApplication::applicationPid());
+    useAppKeyFolder(fixed, fixed);
+    QVERIFY(!gnupgMayTakeKeys());
 }
 
 void AppKeyFolderTest::everyFileGoesAndNothingOutside()
@@ -79,6 +121,12 @@ void AppKeyFolderTest::everyFileGoesAndNothingOutside()
     QVERIFY(clearAppKeyFolder(folder));                              // nothing left
     QVERIFY(clearAppKeyFolder(folder + QStringLiteral("-missing"))); // never made
     QVERIFY(clearAppKeyFolder({}));
+
+    // A link may lead to the user's keyring: nothing there is touched, and it is said.
+    const QString link = dir.filePath(QStringLiteral("link-to-outside"));
+    QVERIFY(QFile::link(outside, link));
+    QVERIFY(!clearAppKeyFolder(link));
+    QVERIFY(QFileInfo::exists(outside + QStringLiteral("/kept")));
 }
 
 void AppKeyFolderTest::aFileThatStaysIsReported()

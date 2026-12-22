@@ -18,6 +18,7 @@
 #include "net/PgpResolveClient.h"
 #include "net/PgpSendClient.h"
 #include "pgp/PgpSendPlanner.h"
+#include "pgp/KeyFolderText.h"
 #include "pgp/EncryptedMessageReader.h"
 #include "pgp/OpenPgpEncryptor.h"
 #include "pgp/OpenPgpKeyImporter.h"
@@ -2382,6 +2383,10 @@ MailController::ClientEncryptedOutcome runClientEncryptedSend(
         // Into the user's own keyring, so gpg owns the record -- AGENTS.md 4b.
         const PgpImportResult imported =
             importPublicKey(key.publicKey.toUtf8(), key.fingerprint, QString());
+        if (imported.status == PgpImportStatus::KeyFolderOpen) {
+            outcome.failure = Failure::KeyFolderOpen; // no key can be added, whoever's
+            return outcome;
+        }
         if (imported.status != PgpImportStatus::Imported
             && imported.status != PgpImportStatus::Unchanged) {
             // A key whose fingerprint disagrees with what the relay claimed
@@ -2632,6 +2637,9 @@ void MailController::finishClientEncryptedSend(quint64 token, const ClientEncryp
     case Failure::EngineUnavailable:
         setLastError(i18n("GnuPG is not available on this computer, so this message cannot be "
                            "encrypted here."));
+        break;
+    case Failure::KeyFolderOpen:
+        setLastError(keyFolderOpenText());
         break;
     case Failure::TooLarge:
         // Names the real constraint rather than "too big": this request

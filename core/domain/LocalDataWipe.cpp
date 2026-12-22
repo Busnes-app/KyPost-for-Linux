@@ -181,5 +181,8 @@ bool LocalDataWipe::clearLateKeys()
 
 LocalDataWipeResult LocalDataWipe::wipeOnDiskDataOnly()
 {
-    return wipeCaches(/*removeCurrentDatabase=*/true);
+    LocalDataWipeResult result = wipeCaches(/*removeCurrentDatabase=*/true);
+    // Files on this disk, unlike the keys in the secret store, which stay.
+    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder);
+    return result;
 }

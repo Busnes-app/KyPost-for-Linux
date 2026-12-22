@@ -390,6 +390,13 @@ kypost_add_app_test(PairingControllerTest
 )
 target_compile_definitions(PairingControllerTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
 
+kypost_add_app_test(PgpEnrollmentStartTest
+  SOURCES
+    app/pgp/PgpEnrollmentStartTest.cpp
+    ${CMAKE_SOURCE_DIR}/app/pgp/PgpEnrollmentController.cpp
+  LIBS KF6::I18n
+)
+
 # PgpQrController (PGP QR key exchange) lives in app/pgp/, not kypostcore --
 # same app/ test pattern as PairingControllerTest above.
 # Needs Qt6::Gui (QImage/QBuffer) and ZXing::ZXing (plain ZXing:: C++ API,

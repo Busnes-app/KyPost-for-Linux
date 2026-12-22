@@ -1,3 +1,4 @@
+#include "pgp/AppKeyFolder.h"
 #include "pgp/OpenPgpKeyImporter.h"
 #include "pgp/OpenPgpDecryptor.h"
 #include "pgp/OpenPgpEncryptor.h"
@@ -50,6 +51,7 @@ private slots:
     void protectedSecretPacketsAreRejected();
     void compressedKeyPacketsAreRefusedBeforeGpgExpansion();
     void jsonEscapesCaseAndNumberRepresentationsWork();
+    void noKeyGoesIntoAnOpenAppFolder();
 private:
     QJsonObject m_fixture;
     QJsonObject m_ring;
@@ -349,6 +351,51 @@ void OpenPgpKeyringTest::jsonEscapesCaseAndNumberRepresentationsWork()
     const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
     QCOMPARE(importPrivateKeyring(SecureBytes(std::move(bytes)), snapshot(m_ring), home),
              PgpKeyringImportStatus::Imported);
+}
+
+// The Flatpak's own folder: whatever is imported, it is asked first, and again right
+// before the write. Only an import into gpg's default home is the app's.
+void OpenPgpKeyringTest::noKeyGoesIntoAnOpenAppFolder()
+{
+    QTemporaryDir target, dir;
+    const auto home = GnupgFixture::emptyHome(target);
+    const QByteArray previous = qgetenv("GNUPGHOME");
+    qputenv("GNUPGHOME", home.toUtf8());
+    const auto cleanup = qScopeGuard([&] {
+        useAppKeyFolder({});
+        GnupgFixture::killAgent(home);
+        previous.isEmpty() ? qunsetenv("GNUPGHOME") : qputenv("GNUPGHOME", previous);
+    });
+    const SecureBytes bytes(encoded(m_ring));
+    const auto expected = snapshot(m_ring);
+    const auto member = m_ring["keys"].toArray()[0].toObject();
+    const auto fingerprint = member["fingerprint"].toString();
+    QTemporaryDir donor;
+    const auto donorHome = GnupgFixture::emptyHome(donor);
+    const auto cleanupDonor = qScopeGuard([&] { GnupgFixture::killAgent(donorHome); });
+    QCOMPARE(importPrivateKeyring(bytes, expected, donorHome), PgpKeyringImportStatus::Imported);
+    const auto publicKey = runGpg(donorHome, {"--armor", "--export", fingerprint});
+
+    const QString folder = dir.filePath("keys"), elsewhere = dir.filePath("elsewhere");
+    QVERIFY(QDir().mkpath(elsewhere) && QFile::link(elsewhere, folder));
+    useAppKeyFolder(folder, folder);
+    QCOMPARE(importPublicKey(publicKey, fingerprint).status, PgpImportStatus::KeyFolderOpen);
+    QCOMPARE(importPrivateKey(SecureBytes(member["privateKey"].toString().toUtf8()), fingerprint).status, PgpImportStatus::KeyFolderOpen);
+    QCOMPARE(importPrivateKeyring(bytes, expected), PgpKeyringImportStatus::KeyFolderOpen);
+    QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+
+    // Closed when it began, opened while the keys were being checked.
+    QVERIFY(QFile::remove(folder) && QDir().mkpath(folder));
+    const auto swap = [&] {
+        QDir(folder).removeRecursively();
+        return QFile::exists(folder) || QFile::link(elsewhere, folder);
+    };
+    QCOMPARE(importPrivateKeyring(bytes, expected, {}, swap), PgpKeyringImportStatus::ImportFailed);
+    QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+
+    QVERIFY(QFile::remove(folder) && QDir().mkpath(folder));
+    QCOMPARE(importPrivateKeyring(bytes, expected), PgpKeyringImportStatus::Imported);
+    QCOMPARE(GnupgFixture::fingerprintsIn(home).size(), 2);
 }
 
 QTEST_GUILESS_MAIN(OpenPgpKeyringTest)

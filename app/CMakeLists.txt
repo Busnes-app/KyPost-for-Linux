@@ -128,6 +128,7 @@ target_sources(kypost PRIVATE
 find_package(ZXing CONFIG REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Multimedia)
 target_sources(kypost PRIVATE
+  pgp/KeyFolderText.h
   pgp/PgpQrController.cpp
   pgp/PgpQrController.h
   pgp/PgpQrScanner.cpp

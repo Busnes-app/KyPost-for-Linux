@@ -354,7 +354,7 @@ void PairingControllerTest::nothingIsPairedWhileAWipeIsUnfinished()
     const QUrl link = buildLink({ { QStringLiteral("sub"), QStringLiteral("sub-1") },
                                   { QStringLiteral("srv"), server },
                                   { QStringLiteral("pt"), QStringLiteral("pair-tok") },
-                                  { QStringLiteral("reg"), server + QStringLiteral("/register") } });
+                                  { QStringLiteral("reg"), server + QStringLiteral("/api/notifications/native/register") } });
 
     TrackedWipe::RecoveryOutcome owed;
     owed.wasInterrupted = true;

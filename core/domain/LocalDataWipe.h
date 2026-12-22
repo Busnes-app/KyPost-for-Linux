@@ -111,7 +111,8 @@ public:
 
     // Hostile Location Protection being switched ON. Erases what is already
     // on disk (the mode would otherwise "protect" a machine still holding
-    // every cached message) but keeps the pairing and the lock: the user is
+    // every cached message; in a Flatpak also the keys in the app's own GnuPG
+    // folder) but keeps the pairing and the lock: the user is
     // not being wiped, they are changing where their mail lives. The
     // database key is not kept -- leaving it behind would mean any recovered
     // copy of the file it just unlinked is still readable. Unless the unlink

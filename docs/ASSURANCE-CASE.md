@@ -22,12 +22,14 @@ security requirements:
    ask for, navigate the reader, or reach another app through a link.
 4. **OpenPGP keys stay with the user's `gpg-agent`.** KyPost asks GnuPG to sign and decrypt.
    It passes a private key to GnuPG when the key is enrolled and does not keep it.
-   In the Flatpak without a GnuPG agent on the computer, GnuPG keeps it in the app's own
-   folder, with the protection `~/.gnupg` has (`docs/src/using.md`).
+   In the Flatpak without a GnuPG agent on the computer, the agent is one inside the app's
+   sandbox and the key is a file in the app's own folder. A key without a passphrase is
+   then protected only by file permissions, as in `~/.gnupg` (`docs/src/using.md`).
 5. **Losing the device gives up as little as possible:** the app lock, the PIN lockout and
    wipe, and Hostile Location Protection. The wipe deletes the mail keys the app keeps in the
-   Secret Service (`core/pgp/GoPgpBackend.cpp`) and in the Flatpak's own GnuPG folder
-   (`core/pgp/AppKeyFolder.cpp`) but not keys in the user's GnuPG keyring.
+   Secret Service (`core/pgp/GoPgpBackend.cpp`) and in the Flatpak's own GnuPG folder, but
+   not keys in the user's GnuPG keyring. Hostile Location Protection deletes that folder's
+   keys too.
 6. **The app never archives, deletes or moves mail by itself**
    ([CONTRIBUTING.md](../CONTRIBUTING.md#the-user-contract)).
 
@@ -67,7 +69,10 @@ the session can.
    (`core/db/Database.cpp`, `core/security/DatabaseKeyStore.h`). The device secret is in the
    Secret Service through QtKeychain (`app/platform/SecureStoreKeychain.h`) and, with the
    credential gate on, sealed under the app PIN (`core/security/CredentialCipher.cpp`).
-4. **App → GnuPG.** OpenPGP goes through GPGME to the user's `gpg-agent` (`core/pgp/`).
+4. **App → GnuPG.** OpenPGP goes through GPGME to the user's `gpg-agent` or, in the
+   Flatpak on a computer without one, to an agent inside the sandbox (`core/pgp/`). No key
+   is imported into the app's own folder unless only this user can open it
+   (`core/pgp/AppKeyFolder.cpp`).
    Older/search metadata classification calls only `PgpPayloadClient` on the pinned
    executor; it neither invokes GnuPG nor imports signer keys. Only a status crosses
    back, gated by account, lock, reader/query generation and request identity.
@@ -121,7 +126,7 @@ the session can.
 | PIN guessing | 6 to 64 characters; Argon2id (64 MiB, 3 passes); 3 free attempts, then delays; wipe after 10 by default (5 to 20, or never) | `core/security/PinPolicy.h`, `core/security/CredentialCipher.h`, `core/security/LockoutPolicy.h` |
 | Weak randomness | `QRandomGenerator::system()` for the database key, salts and IVs; OpenSSL `RAND_bytes` for push salts | `core/security/DatabaseKeyStore.cpp`, `AppLockStore.cpp`, `CredentialCipher.cpp`, `WebPushCrypto.cpp` |
 | Memory-safety defects | `-Wall -Wextra -Wshadow`, `_FORTIFY_SOURCE=3` in optimised builds, `_GLIBCXX_ASSERTIONS`, stack protector, full RELRO; the whole suite also runs under ASan and UBSan in CI (leak detection off) | `CMakeLists.txt`, `.github/workflows/ci.yml` (`build-and-test (sanitizers)`) |
-| A guard silently removed | 196 guards in `tests/guards.tsv`; `scripts/verify-guards.sh` removes each and requires its named test to fail. It is run by hand, not in CI | [CONTRIBUTING.md](../CONTRIBUTING.md#a-security-guard-is-not-proven-until-removing-it-turns-a-test-red) |
+| A guard silently removed | 250 guards in `tests/guards.tsv`; `scripts/verify-guards.sh` removes each and requires its named test to fail. It is run by hand, not in CI | [CONTRIBUTING.md](../CONTRIBUTING.md#a-security-guard-is-not-proven-until-removing-it-turns-a-test-red) |
 | Forged or plaintext push | RFC 8291 decryption under the pairing's keys; an unencrypted sign-in challenge is dropped | `core/security/WebPushCrypto.h`, `app/push/PushPayloadParser.cpp` |
 | Tampered packages | GPG-signed OSTree commits, summary and release bundles | `.github/workflows/flatpak.yml` (`publish`), [VERIFYING-RELEASES.md](VERIFYING-RELEASES.md) |
 

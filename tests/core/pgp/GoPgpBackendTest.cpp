@@ -226,7 +226,9 @@ void GoPgpBackendTest::importsV2OnlyAfterCheckingTheWholeSnapshot()
     setGoPgpSecretStore(&broken);
     QCOMPARE(importDeviceDelivery(6, SecureBytes(QJsonDocument(ring).toJson()), expected, "broken-home"),
              PgpKeyringImportStatus::ImportFailed);
-    QVERIFY(broken.text.isEmpty()); // Unverified writes never reach the durable index.
+    // Unverified writes never reach the durable index. They are only listed for a wipe to delete.
+    for (const auto& name : broken.text.keys())
+        QVERIFY2(name.endsWith(".written"), qPrintable(name));
     setGoPgpSecretStore(&store);
     const auto bytes = store.binary;
     QCOMPARE(importDeviceDelivery(6, SecureBytes(QJsonDocument(ring).toJson()), expected, home,

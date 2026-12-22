@@ -662,15 +662,24 @@ core/pgp/GoPgpBackend.cpp	        if (gate.wiped)	        if (false)	GoPgpBacken
 core/pgp/GoPgpBackend.cpp	    if (!recordBlob(home, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))	    if (!secretStore->setBytes(name, inspected.data.bytes()))	GoPgpBackendTest:aWipeFindsAKeyWhoseImportNeverFinished
 core/pgp/GoPgpBackend.cpp	        ids += blobIdsIn(held.value);	        ids += keyIndex(home).value_or(QStringList{});	GoPgpBackendTest:aWipeFindsTheKeysADamagedListNames
 core/pgp/GoPgpBackend.cpp	        ok = ok && secretStore->remove(list);	        ok = secretStore->remove(list) && ok;	GoPgpBackendTest:aKeyThatResistedTheWipeIsFoundAgain
-# In the Flatpak also the app's own GnuPG folder, and never the user's keyring.
+# In the Flatpak also the keys in the app's own GnuPG folder; never the user's keyring,
+# and no key goes into that folder while another user could read it.
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder) && result.mailKeysCleared;	    (void)0;	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
+core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder);	    (void)0;	LocalDataWipeTest:hostileLocationWipeUnlinksTheLiveDatabaseButKeepsThePairing
+core/db/SecurityWipe.cpp	    return clearAppKeyFolder(keyFolder) && erased;	    (void)clearAppKeyFolder(keyFolder); return erased;	SecurityWipeTest:eraseOnDiskProfileRemovesEveryPartOfTheProfile
 core/domain/TrackedWipe.cpp	    if (!m_tripwire.isArmed() && m_wipe.clearLateKeys())	    if (!m_tripwire.isArmed())	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
 core/domain/LocalDataWipe.cpp	    return !m_settingsStore.deviceErased() || clearAppKeyFolder(m_appKeyFolder);	    return clearAppKeyFolder(m_appKeyFolder);	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
-core/pgp/AppKeyFolder.cpp	    return same && !error ? folder : QString();	    return folder;	AppKeyFolderTest:onlyAFlatpaksOwnFolderIsTheApps
-core/pgp/AppKeyFolder.cpp	    if (id.isEmpty() || !QFileInfo::exists(flatpakInfo))	    if (id.isEmpty())	AppKeyFolderTest:onlyAFlatpaksOwnFolderIsTheApps
+core/pgp/AppKeyFolder.cpp	    if (id.isEmpty() || !QFileInfo::exists(flatpakInfo))	    if (id.isEmpty())	AppKeyFolderTest:onlyAFlatpakHasAFolder
+core/pgp/AppKeyFolder.cpp	    if (!S_ISDIR(info.st_mode))	    if (false)	AppKeyFolderTest:everyFileGoesAndNothingOutside
 core/pgp/AppKeyFolder.cpp	        if (it->symlink_status(unknown).type() != fs::file_type::directory)	        if (true)	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
 core/pgp/AppKeyFolder.cpp	        ok = ok && !failed;	        ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
 core/pgp/AppKeyFolder.cpp	    bool ok = !error;	    bool ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
+core/pgp/AppKeyFolder.cpp	    const int fd = open(path.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	    const int fd = open(path.constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
+core/pgp/AppKeyFolder.cpp	        closed = fstat(fd, &info) == 0 && (info.st_mode & 0777) == 0700;	        closed = true;	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
+core/pgp/AppKeyFolder.cpp	        && (own.st_dev != used.st_dev || own.st_ino != used.st_ino))	        && false)	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
+core/pgp/OpenPgpKeyImporter.cpp	    if (home.isEmpty() && !gnupgMayTakeKeys()) {	    if (false) {	OpenPgpKeyringTest:noKeyGoesIntoAnOpenAppFolder
+app/pgp/PgpEnrollmentController.cpp	    if (!gnupgMayTakeKeys()) {	    if (false) {	PgpEnrollmentStartTest:anOpenKeyFolderStopsItBeforeAnyRequest
+app/mail/MailController.cpp	        if (imported.status == PgpImportStatus::KeyFolderOpen) {	        if (false) {	MailEncryptedSendTest:anOpenKeyFolderStopsTheSendAndSaysWhy
 # While a wipe is owed, nothing is paired: the next launch would erase it too.
 app/pairing/PairingController.cpp	    if (refusedByUnfinishedWipe())	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
 app/pairing/PairingController.cpp	    if (m_inNetworkCall || m_approval || refusedByUnfinishedWipe())	    if (m_inNetworkCall || m_approval)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished

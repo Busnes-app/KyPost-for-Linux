@@ -55,8 +55,17 @@ void SecurityWipeTest::eraseOnDiskProfileRemovesEveryPartOfTheProfile()
     writeFile(dbPath + QStringLiteral("-wal"), "mail");
     writeFile(legacyPath, "older mail");
     writeFile(cacheDir + QStringLiteral("/face.png"), "image");
+    const QString keyFolder = dir.filePath(QStringLiteral("keys")); // the Flatpak's own
+    QVERIFY(QDir().mkpath(keyFolder));
+    writeFile(keyFolder + QStringLiteral("/A.key"), "key");
 
-    QVERIFY(SecurityWipe::eraseOnDiskProfile(dbPath, { legacyPath }, cacheDir));
+    QVERIFY(SecurityWipe::eraseOnDiskProfile(dbPath, { legacyPath }, cacheDir, keyFolder));
+    QVERIFY(!QFile::exists(keyFolder + QStringLiteral("/A.key")));
+
+    // Memory-only mode must not look on when a key stays: a link is not followed.
+    const QString link = dir.filePath(QStringLiteral("link"));
+    QVERIFY(QFile::link(keyFolder, link));
+    QVERIFY(!SecurityWipe::eraseOnDiskProfile(dbPath, { legacyPath }, cacheDir, link));
 
     QVERIFY(!QFile::exists(dbPath));
     QVERIFY(!QFile::exists(dbPath + QStringLiteral("-wal")));

@@ -388,13 +388,24 @@ void LocalDataWipeTest::hostileLocationWipeUnlinksTheLiveDatabaseButKeepsThePair
     QVERIFY(cursorStore.setMailCursor(QStringLiteral("sub-1"), QStringLiteral("INBOX"), QStringLiteral("4242")));
     QVERIFY(cursorStore.setNotificationCursor(77));
     DatabaseKeyStore databaseKeyStore(secureStore);
+    const QString keyFolder = dir.filePath(QStringLiteral("keys")); // the Flatpak's own
+    QVERIFY(QDir().mkpath(keyFolder));
+    writeDummyDatabase(keyFolder + QStringLiteral("/A.key"));
     LocalDataWipe wipe(database, databaseKeyStore, pairingStore, appLockStore, settingsStore, cursorStore,
-                        dir.path(), dbPath, {});
+                        dir.path(), dbPath, {}, keyFolder);
     const LocalDataWipeResult result = wipe.wipeOnDiskDataOnly();
     QVERIFY(result.complete());
 
     // Nothing left on disk -- the next launch opens ":memory:".
     QVERIFY(!QFile::exists(dbPath));
+    QVERIFY(!QFile::exists(keyFolder + QStringLiteral("/A.key")));
+
+    // A key that stays keeps the mode off (AppLockManager asks complete()).
+    const QString link = dir.filePath(QStringLiteral("link"));
+    QVERIFY(QFile::link(keyFolder, link));
+    LocalDataWipe blocked(database, databaseKeyStore, pairingStore, appLockStore, settingsStore, cursorStore,
+                          dir.path(), dbPath, {}, link);
+    QVERIFY(!blocked.wipeOnDiskDataOnly().complete());
 
     // But the user is not being wiped: they are still paired and still
     // locked. Taking their credential here would be a bug, not a feature.
