@@ -617,7 +617,7 @@ int main(int argc, char* argv[])
     if (!secureStoreWritable) {
         qCritical("main: the system secret store is not writable -- pairing and the app lock "
                   "cannot persist. Start a keyring service (gnome-keyring or kwallet) and "
-                  "relaunch KyPost.");
+                  "relaunch " KY_BRAND_NAME ".");
         // This warning is no longer the only thing standing between an
         // unreachable keyring and a silently-disabled app lock.
         // SecureStore::read() now reports Failed separately from Absent

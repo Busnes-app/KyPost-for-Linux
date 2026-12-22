@@ -74,12 +74,12 @@
     <release version="0.2.0" date="2026-08-24">
       <description>
         <p>
-          The first release published to the signed KyPost Flatpak channel,
+          The first release published to the signed @KY_BRAND_NAME@ Flatpak channel,
           for x86_64 and aarch64.
         </p>
         <ul>
           <li>End-to-end encrypted mail: for accounts whose private keys live
-          on the client, KyPost decrypts and verifies incoming OpenPGP mail
+          on the client, @KY_BRAND_NAME@ decrypts and verifies incoming OpenPGP mail
           and signs and encrypts outgoing mail, including attachments, before
           the relay sees it. The private key stays with gpg-agent.</li>
           <li>Mail and contacts held on disk are now stored in a

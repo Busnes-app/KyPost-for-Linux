@@ -641,7 +641,7 @@ jobs:
           # --gpg-import publishes the active keyring in xa.gpg-keys so
           # existing clients import the next key automatically during rollover.
           flatpak build-update-repo \
-            --title="KyPost" \
+            --title="$(jq -r .products.kypost.name packaging/brand/brand-krotri.json)" \
             --generate-static-deltas \
             --prune --prune-depth=3 \
             --gpg-import=_site/kypost.gpg \

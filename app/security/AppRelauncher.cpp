@@ -54,7 +54,7 @@ bool performPendingRelaunch()
     // vanishes -- right after wiping the user's local data, in the case the
     // wipe path triggers -- with nothing on screen to explain it.
     if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
-        qCritical("AppRelauncher: failed to relaunch %s -- start KyPost again manually",
+        qCritical("AppRelauncher: failed to relaunch %s -- start " KY_BRAND_NAME " again manually",
                   qPrintable(QCoreApplication::applicationFilePath()));
         return false;
     }
