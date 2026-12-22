@@ -367,7 +367,9 @@ Go-managed key through `clearGoPgpKeys()`; keys in the user's GnuPG keyring are 
 and stay. The Secret Service cannot be listed, so `storeGoPgpKey()` names each entry in
 a `written` list before it writes it, and the wipe removes the entries first and the
 lists last, so a failed deletion is found again. After a wipe the store takes no key
-until the process restarts or a startup recovery has finished. Go revisions
+until the process restarts or a startup recovery has finished. The wipe sets
+`SettingsStore::deviceErased()`, which names no account; the pairing page then says
+what is gone until an account is paired. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
 

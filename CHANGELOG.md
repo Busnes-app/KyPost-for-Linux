@@ -29,7 +29,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ### Changes
 - **Remove pairing** can now also remove the account's mail key from this computer: tick **Also remove this account's mail key from this computer**. It is off by default. A key in GnuPG is offered only when enrolling this device added it; one that was there before, or that the app can't tell it added, stays. If the removal fails, the unpairing still completes and Settings offers **Try again**. Pairing this device with another account asks the same question.
 - OpenPGP v6 and post-quantum keys in the system's secret store now belong to the account they were enrolled for. A key that stays after unpairing isn't used for another account and works again when the same account is paired.
-- Erasing this device after too many wrong PINs now also deletes the OpenPGP v6 and post-quantum keys the app keeps in the system's secret store. A key that could not be deleted is deleted at the next start. Keys in your GnuPG keyring stay.
+- Erasing this device after too many wrong PINs now also deletes the OpenPGP v6 and post-quantum keys the app keeps in the system's secret store. A key that could not be deleted is deleted at the next start. Keys in your GnuPG keyring stay. The unlock screen warns with the number of attempts you chose, and the pairing page says after an erase what is gone.
 
 ### Upgrade impact
 - Keys that an earlier version added to GnuPG were not recorded, so they count as your own and are not offered for removal. Nothing is removed unless you tick the box.

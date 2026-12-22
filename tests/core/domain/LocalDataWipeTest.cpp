@@ -145,6 +145,10 @@ void LocalDataWipeTest::wipeEverythingClearsCachesPairingAndLock()
     QVERIFY(!appLockStore.lockEnabled());
     // An erased device is a new install: the next pairing may offer a lock again.
     QVERIFY(!settingsStore.appLockOffered());
+    // In the file, not only in memory: the app relaunches right after this.
+    QFile settings(dir.filePath(QStringLiteral("settings.ini")));
+    QVERIFY(settings.open(QIODevice::ReadOnly));
+    QVERIFY(settings.readAll().contains("deviceErased=true"));
     QVERIFY(!QFile::exists(dir.filePath(QStringLiteral("contact-photos/abc.jpg"))));
 }
 

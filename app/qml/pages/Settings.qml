@@ -982,7 +982,7 @@ Item {
                     }
 
                     Explain {
-                        text: i18n("A PIN is required every time %1 starts, and whenever the window is hidden or minimised. After 10 failed attempts all local data is erased.", brandName)
+                        text: i18n("A PIN is required every time %1 starts, and whenever the window is hidden or minimised.", brandName)
                     }
 
                     // Says plainly what the PIN does not do.
@@ -1134,7 +1134,7 @@ Item {
                     Explain {
                         text: AppLock.wipeAfterAttempts === 0
                             ? i18n("%1 will not erase itself, however many attempts fail. Repeated failures are still slowed down and eventually refused until you restart the app. Anyone who takes this computer can keep guessing.", brandName)
-                            : i18n("Cached mail, contacts, this device's pairing and the mail keys kept in the system's secret store are erased after this many consecutive failed attempts. Keys in GnuPG stay, and your mail on the server is not affected.")
+                            : i18n("Cached mail, contacts, this device's pairing and the mail keys kept in the system's secret store are erased after this many consecutive failed attempts. Keys in GnuPG stay, and your mail on the server is not affected. To read encrypted mail here afterwards, you have to set up your mail key again from another copy, such as webmail.")
                     }
                 }
 

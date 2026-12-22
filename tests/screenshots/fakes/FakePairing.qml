@@ -8,6 +8,7 @@ QtObject {
     property bool pendingPairRepins: false
     property bool pendingPairReplacesAccount: false
     property string pairingError: ""
+    property bool deviceErased: false
     property string deviceId: "linux-7f3a2c"
     property string deliveryMode: "push"
     property string transport: "UnifiedPush"

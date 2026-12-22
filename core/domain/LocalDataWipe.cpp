@@ -154,6 +154,7 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // failure to reset it leaks nothing.
     m_settingsStore.setDeliveryMode(QString());
     m_settingsStore.clearAppLockOffered();
+    m_settingsStore.setDeviceErased(true);
 
     // A replacement profile on the same path, so the session that called
     // this is not left writing through a connection whose file no longer has
