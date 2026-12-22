@@ -152,8 +152,8 @@ jobs:
     # The neon layer is gone (2026-10-24); before re-adding arm64 here
     # (ubuntu-26.04-arm), resolve this list's closure, not its names.
     #
-    # The release and sanitizer builds of the same tree run as parallel legs;
-    # the release leg keeps the job's original check name.
+    # Krotri (the default brand), Ky and the sanitizer build of the same tree run
+    # as parallel legs; the Krotri leg keeps the job's original check name.
     name: ${{ matrix.name }}
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-26.04
@@ -165,9 +165,15 @@ jobs:
           - name: build-and-test
             build_type: Release
             sanitize: 'OFF'
+            brand: krotri
+          - name: build-and-test (ky)
+            build_type: Release
+            sanitize: 'OFF'
+            brand: ky
           - name: build-and-test (sanitizers)
             build_type: Debug
             sanitize: 'ON'
+            brand: krotri
     env:
       CCACHE_MAXSIZE: 1G
     steps:
@@ -329,9 +335,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ccache
-          key: ccache-ubuntu-26.04-gcc-${{ matrix.build_type }}-${{ matrix.sanitize }}-${{ github.sha }}
+          key: ccache-ubuntu-26.04-gcc-${{ matrix.build_type }}-${{ matrix.sanitize }}-${{ matrix.brand }}-${{ github.sha }}
           restore-keys: |
-            ccache-ubuntu-26.04-gcc-${{ matrix.build_type }}-${{ matrix.sanitize }}-
+            ccache-ubuntu-26.04-gcc-${{ matrix.build_type }}-${{ matrix.sanitize }}-${{ matrix.brand }}-
 
       # The sanitizers leg is a second build of the same tree under
       # AddressSanitizer and UndefinedBehaviorSanitizer.
@@ -356,7 +362,7 @@ jobs:
       - name: Configure
         run: |
           cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
-            -DKYPOST_SANITIZE=${{ matrix.sanitize }} -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DKY_BRAND=${{ matrix.brand }} -DKYPOST_SANITIZE=${{ matrix.sanitize }} -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
             -DKYPOST_SQLCIPHER_ROOT=/tmp/sqlcipher
 
       - name: Build
@@ -441,7 +447,7 @@ jobs:
       - name: Configure (core only, Qt 5.15)
         run: |
           set -o pipefail
-          # The Ky brand here, Krotri (the default) in every other job.
+          # The Ky brand here; build-and-test covers both.
           cmake -B build -S . -G Ninja -DKYPOST_CORE_ONLY=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DKY_BRAND=ky -DKYPOST_SQLCIPHER_ROOT=/tmp/sqlcipher | tee configure.log
           grep 'kypostcore: Qt 5\.15\.' configure.log \
