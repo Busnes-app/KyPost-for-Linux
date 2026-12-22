@@ -139,10 +139,10 @@ void ThemeControllerTest::statusColoursFollowHalf()
 
     theme.setSystemDark(true);
     QCOMPARE(theme.danger(), QColor(QStringLiteral("#ff8fb1")));
-    QCOMPARE(theme.dangerSoft(), QColor(QStringLiteral("#3a373e")));
+    QCOMPARE(theme.dangerSoft(), QColor(QStringLiteral("#423847")));
     QCOMPARE(theme.warning(), QColor(QStringLiteral("#ffd25e")));
     QCOMPARE(theme.success(), QColor(QStringLiteral("#86efac")));
-    QCOMPARE(theme.successSoft(), QColor(QStringLiteral("#2b433d")));
+    QCOMPARE(theme.successSoft(), QColor(QStringLiteral("#334346")));
 
     theme.setSystemDark(false);
     QCOMPARE(theme.danger(), QColor(QStringLiteral("#a8174e")));
