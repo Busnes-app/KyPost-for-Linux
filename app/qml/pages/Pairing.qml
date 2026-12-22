@@ -71,6 +71,20 @@ Item {
                 font.weight: Font.Bold
                 horizontalAlignment: Text.AlignHCenter
             }
+            // The only word about a wipe after it: the app has restarted.
+            // Not beside "could not finish" (StatusBanner), which contradicts it.
+            Text {
+                objectName: "deviceErasedNotice"
+                Layout.fillWidth: true
+                visible: Pairing.deviceErased && !AppLock.wipeIncomplete
+                textFormat: Text.PlainText
+                text: i18n("The data %1 kept on this computer was erased: cached mail and contacts, the pairing, the PIN and the mail keys in the system's secret store. Keys in GnuPG stay, and your mail on the server is not affected. To read encrypted mail here again, pair this device and then set up your mail key again from another copy, such as webmail.", brandName)
+                color: Theme.ink
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
             // Why the last approval wait returned here (#516): denied, timed out.
             Text {
                 Layout.fillWidth: true

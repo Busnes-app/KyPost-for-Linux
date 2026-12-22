@@ -242,6 +242,7 @@ void PairingControllerTest::pairFromDeepLinkHappyPathPairsAndPersists()
     QTemporaryDir settingsDir;
     QVERIFY(settingsDir.isValid());
     SettingsStore settingsStore(settingsDir.filePath(QStringLiteral("settings.ini")));
+    settingsStore.setDeviceErased(true);
 
     QNetworkAccessManager manager;
     HttpClient http(manager);
@@ -286,6 +287,8 @@ void PairingControllerTest::pairFromDeepLinkHappyPathPairsAndPersists()
     QVERIFY(controller.isPaired());
     // What the app-lock offer (Android #181) waits for.
     QCOMPARE(pairedFromLinkSpy.count(), 1);
+    // What was erased is old news once an account is paired.
+    QVERIFY(!controller.deviceErased());
     QCOMPARE(controller.deviceId(), QStringLiteral("dev-1"));
     QCOMPARE(controller.pairedServerHost(), QStringLiteral("127.0.0.1"));
     // Task 39: deliveryMode/transport read straight through SettingsStore,

@@ -60,6 +60,11 @@ public:
     [[nodiscard]] bool setAppLockOffered();
     void clearAppLockOffered(); // a full wipe makes this a new install again
 
+    // A full wipe ran and no account was paired since. Outlives the relaunch
+    // that follows a wipe, so the pairing page can say what is gone.
+    bool deviceErased() const;
+    void setDeviceErased(bool erased);
+
     // The account whose cached mail and contacts outlived "Remove pairing"
     // (which keeps the cache). The pairing store is empty after that, so this
     // is what tells the next pairing whether it is the same account:

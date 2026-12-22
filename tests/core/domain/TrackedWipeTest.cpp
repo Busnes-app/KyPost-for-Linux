@@ -1,5 +1,7 @@
 #include "domain/TrackedWipe.h"
 
+#include "../pgp/GnupgFixture.h"
+
 #include "db/Database.h"
 #include "domain/DevicePairing.h"
 #include "domain/PairingStore.h"
@@ -147,6 +149,7 @@ private slots:
     void aRecoveryThatStillFailsStaysArmed();
     void aFinishedRecoveryLeavesASessionWhoseWritesSurvive();
     void aMailKeyThatStaysIsDeletedOnTheNextLaunch();
+    void theUsersGnupgKeysStay();
 };
 
 // The ordinary path: everything erased, marker gone, next launch has nothing
@@ -348,6 +351,32 @@ void TrackedWipeTest::aMailKeyThatStaysIsDeletedOnTheNextLaunch()
     QVERIFY(!tripwire.isArmed());
     // This session goes on, so the device can be enrolled again.
     QVERIFY(storeGoPgpKey(key, fingerprint));
+}
+
+void TrackedWipeTest::theUsersGnupgKeysStay()
+{
+    GnupgFixture gnupg;
+    QVERIFY(gnupg.build());
+    const auto stopAgent = qScopeGuard([&] { GnupgFixture::killAgent(gnupg.path()); });
+    const QByteArray previous = qgetenv("GNUPGHOME");
+    qputenv("GNUPGHOME", gnupg.path().toUtf8());
+    const auto restore = qScopeGuard([&] {
+        if (previous.isEmpty())
+            qunsetenv("GNUPGHOME");
+        else
+            qputenv("GNUPGHOME", previous);
+    });
+
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
+    setGoPgpSecretStore(f.secureStore.get());
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    QVERIFY(TrackedWipe(tripwire, *f.wipe).wipeEverything().erased());
+
+    const QByteArray message = gnupg.encryptToTestKey("still readable");
+    QVERIFY(!message.isEmpty());
+    QCOMPARE(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext, QByteArray("still readable"));
 }
 
 QTEST_GUILESS_MAIN(TrackedWipeTest)

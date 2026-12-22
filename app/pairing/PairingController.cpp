@@ -247,6 +247,11 @@ PairingController::PairingController(DeviceRegistrationService& service, Pairing
     connect(&m_approvalTimer, &QTimer::timeout, this, &PairingController::pollApproval);
 }
 
+bool PairingController::deviceErased() const
+{
+    return m_settingsStore.deviceErased();
+}
+
 bool PairingController::isPaired() const
 {
     return m_isPaired;
@@ -1115,6 +1120,7 @@ void PairingController::applyRegistrationResult(const NativeRegistrationResult& 
         // A successful handshake just re-pinned this server's SPKI, so any
         // earlier mismatch is resolved by construction.
         setCertificateMismatch(false);
+        m_settingsStore.setDeviceErased(false);
         setPairingState(State::Paired);
         return;
     case RegistrationOutcome::Unauthorized:

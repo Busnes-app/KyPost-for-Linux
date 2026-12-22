@@ -7,6 +7,7 @@ constexpr auto kTrayIconEnabledKey = "general/trayIconEnabled";
 constexpr auto kMinimizeToTrayOnCloseKey = "general/minimizeToTrayOnClose";
 constexpr auto kHostileLocationKey = "security/hostileLocationProtection";
 constexpr auto kAppLockOfferedKey = "security/appLockOffered";
+constexpr auto kDeviceErasedKey = "security/deviceErased";
 constexpr auto kUnpairedCacheSubscriberKey = "account/unpairedCacheSubscriber";
 constexpr auto kUnpairedCacheServerKey = "account/unpairedCacheServer";
 constexpr auto kDeliveryModeKey = "push/deliveryMode";
@@ -105,6 +106,20 @@ bool SettingsStore::setAppLockOffered()
 void SettingsStore::clearAppLockOffered()
 {
     m_settings.remove(kAppLockOfferedKey);
+}
+
+bool SettingsStore::deviceErased() const
+{
+    return m_settings.value(kDeviceErasedKey, false).toBool();
+}
+
+void SettingsStore::setDeviceErased(bool erased)
+{
+    if (erased)
+        m_settings.setValue(kDeviceErasedKey, true);
+    else
+        m_settings.remove(kDeviceErasedKey);
+    m_settings.sync(); // the wipe's next act is a relaunch
 }
 
 std::optional<std::pair<QString, QString>> SettingsStore::unpairedCacheOwner() const

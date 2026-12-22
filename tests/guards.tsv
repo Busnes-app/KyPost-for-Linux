@@ -655,6 +655,8 @@ core/net/PgpDeviceEnrollmentClient.cpp	                    {QStringLiteral("fing
 # They open every message encrypted to this account. The secret store cannot be
 # listed, so each key is named before it is written and the names go last.
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearGoPgpKeys();	    result.mailKeysCleared = true;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
+core/domain/LocalDataWipe.cpp	    m_settingsStore.setDeviceErased(true);	    (void)0;	LocalDataWipeTest:wipeEverythingClearsCachesPairingAndLock
+app/pairing/PairingController.cpp	        m_settingsStore.setDeviceErased(false);	        (void)0;	PairingControllerTest:pairFromDeepLinkHappyPathPairsAndPersists
 core/domain/TrackedWipe.cpp	        allowGoPgpKeys();	        (void)0;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
 core/pgp/GoPgpBackend.cpp	        if (gate.wiped)	        if (false)	GoPgpBackendTest:aWipeDeletesEveryStoredKeyAndRefusesNewOnes
 core/pgp/GoPgpBackend.cpp	    if (!recordBlob(home, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))	    if (!secretStore->setBytes(name, inspected.data.bytes()))	GoPgpBackendTest:aWipeFindsAKeyWhoseImportNeverFinished

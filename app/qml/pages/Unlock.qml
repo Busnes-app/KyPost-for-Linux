@@ -179,10 +179,15 @@ Item {
 
         Text {
             Layout.fillWidth: true
-            // Warn before the wipe rather than after. The threshold is the
-            // policy's, not a number duplicated here.
-            visible: !root.lockedOut && AppLock.failedAttempts >= 5
-            text: i18n("Warning: after 10 failed attempts, all local data is erased.")
+            objectName: "eraseWarning"
+            // Warn before the wipe rather than after, from half the chosen
+            // threshold on. 0 is "never".
+            visible: !root.lockedOut && AppLock.wipeAfterAttempts > 0
+                && AppLock.failedAttempts * 2 >= AppLock.wipeAfterAttempts
+            textFormat: Text.PlainText
+            text: i18np("Warning: after %1 failed attempt, all data %2 keeps on this computer is erased, including the mail keys in the system's secret store. You then have to set up your mail key here again from another copy.",
+                        "Warning: after %1 failed attempts, all data %2 keeps on this computer is erased, including the mail keys in the system's secret store. You then have to set up your mail key here again from another copy.",
+                        AppLock.wipeAfterAttempts, brandName)
             color: Theme.danger
             font.family: Theme.fontUi
             font.pixelSize: Theme.fontSender

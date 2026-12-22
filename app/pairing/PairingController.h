@@ -56,6 +56,8 @@ class PairingController : public QObject
     // Meaningful when pairingState == "failed", and in "idle" right after an
     // approval wait ended without approval (the reason it returned to the start).
     Q_PROPERTY(QString pairingError READ pairingError NOTIFY pairingStateChanged)
+    // A full wipe ran and nothing was paired since: the page says what is gone.
+    Q_PROPERTY(bool deviceErased READ deviceErased NOTIFY pairingStateChanged)
     // Origin ("scheme://host[:port]") of the server a not-yet-confirmed
     // pairFromDeepLink()/pairFromPastedLink() call wants to pair with --
     // meaningful only when pairingState == "confirm". Lets the confirmation UI
@@ -185,6 +187,7 @@ public:
     State state() const;
     QString pairingState() const; // stateToString(state()) -- for existing QML bindings
     QString pairingError() const;
+    bool deviceErased() const;
     QString pendingPairOrigin() const;
     bool pendingPairInsecure() const;
     bool pendingPairRepins() const;
