@@ -139,6 +139,6 @@
   rows with hairlines, about 72px (64 on a phone). Folder names come from
   `standardFolderDisplayName()` ("INBOX" shows as "Inbox"). After a UI change
   run `scripts/screenshots.sh` (offscreen, fixture data from Android's demo
-  mailbox in `tests/screenshots/`, mobile 412x732 and desktop 1920x1080,
-  Heather Light and Dark) and look at `build-shots/compare.html` beside the
+  mailbox in `tests/screenshots/`, mobile 360x720 and desktop 1280x800,
+  the build's Heather or Busnes, light and dark) and look at `build-shots/compare.html` beside the
   Android shots before calling it done.

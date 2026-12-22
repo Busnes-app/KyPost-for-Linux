@@ -7,17 +7,20 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15929/badge)](https://www.bestpractices.dev/projects/15929)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Busnes-app/KyPost-for-Linux/badge)](https://scorecard.dev/viewer/?uri=github.com/Busnes-app/KyPost-for-Linux)
 
-A relay-only email client for KDE Plasma and Plasma Mobile, built with Qt6/Kirigami.
+A relay-only email client for Linux desktops and phones, built with Qt6/Kirigami. One source
+builds two brands: **Krotri Mail** for the hosted service (the default) and **KyPost** for a
+server you run yourself; see [Brand](docs/BUILDING.md#brand).
 
 ## What is this?
 
 KyPost is the Linux desktop and KDE Mobile client for a relay-based mail service. It does not
 use IMAP or SMTP. The KyPost relay backend carries all mail, contact, and push-notification
-traffic. One codebase targets two UI surfaces:
+traffic. One codebase targets two layouts:
 
-- **Linux Desktop** — KDE Plasma, packaged as a Flatpak, with a 3-column sidebar, list, and
-  detail layout.
-- **KDE Mobile** — Plasma Mobile, the same Flatpak, with a bottom-tab push-navigation layout.
+- **Desktop** — KDE Plasma and GNOME on Wayland or X11, packaged as a Flatpak, with a 3-column
+  sidebar, list, and detail layout.
+- **Phone** — Plasma Mobile and Phosh, the same Flatpak, with a bottom-tab layout from 360 pixels
+  wide.
 
 KyPost is a sibling client to [KyPost for Android](https://github.com/Busnes-app/KyPost-for-Android)
 and [KyPost for macOS and iOS](https://github.com/Busnes-app/KyPost-for-Mac). All three clients
@@ -25,7 +28,8 @@ use the same Go relay backend.
 
 ## Standalone client setup
 
-The client needs a separate [KyPost server](https://github.com/Busnes-app/KyPost-Server)
+The hosted build signs in at `mail.krotri.app` and needs no server of your own. For your own server,
+the client needs a separate [KyPost server](https://github.com/Busnes-app/KyPost-Server)
 over HTTPS and an everyday mailbox account. It cannot use IMAP/SMTP directly. Install the
 server first, configure its mail service, then build this client or install from its signed Flatpak remote.
 

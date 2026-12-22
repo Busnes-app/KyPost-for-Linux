@@ -24,7 +24,7 @@ Terse repository layout map (see `docs/ARCHITECTURE.md` for component boundaries
 core/       — libkypostcore: models/net/db/stores/domain/theme/version, QtCore+Network+Sql only
 app/        — main.cpp, push/ (KUnifiedPush glue, Qt6-only), platform/ (SecureStore backends), qml/ (AppShell root, pages, components, icons/)
 tests/      — QtTest, stubbed HttpClient; ctest-driven. tests/qml/ is the QML suite (QmlTests); tests/guards.tsv is the security-guard manifest (§5a)
-packaging/  — brand/ (ky-ui brand config, read by CMake into KY_BRAND_*), flatpak/ (manifest, desktop/metainfo/notifyrc templates, icons), dbus/ (session D-Bus activation .service), click/ (empty .gitkeep placeholder — the Ubuntu Touch app does not exist yet, there is no Clickable manifest)
+packaging/  — brand/ (both ky-ui brand configs; KY_BRAND picks one), flatpak/ (manifest, desktop/metainfo/notifyrc templates, icons), dbus/ (session D-Bus activation .service), click/ (empty .gitkeep placeholder — the Ubuntu Touch app does not exist yet, there is no Clickable manifest)
 fuzz/       — libFuzzer targets (-DKYPOST_FUZZ=ON, clang only) and their seed corpora; CI's `fuzz` job runs them on every non-draft PR
 po/         — gettext catalogs
 scripts/    — build-sqlcipher.sh, verify-guards.sh, verify-version.sh, release-notes.py, verify-pgp-against-relay.sh
@@ -238,20 +238,24 @@ Non-trivial logic must include one runnable check (unit test or minimal self-che
 - `docs/agents/live-system-gotchas.md` - known live-system operational constraints; read before changing related integrations.
 ## Product name
 
-The app shows as **Krotri Mail** (owner, 2 Dec 2026). Display names come only
-from `packaging/brand/` (vendored ky-ui `brand.json` + `brand-build.json`; refresh
-steps in `brand.cmake`): CMake turns them into `KY_BRAND_*` compile definitions,
-configures the `.in` desktop entry, metainfo, notifyrc and Flatpak page, and QML
-reads `brandName` (`app/Brand.h`). Never write a product name in a string: use a
-`%N` with `KY_BRAND_NAME`/`brandName`. Identifiers stay Ky (`com.kysecurity.mail`,
-`kypost`, `kypost://`, `KyPost.notifyrc`, `setApplicationName("mail")`, PRODID);
-ctest `BrandIdentity` pins them. New encrypted mail uses the brand's outer subject;
-recognise the placeholder with `isOuterPlaceholderSubject()`, which also accepts
-the legacy "[Encrypted] Email Sent by KyPost".
+`-DKY_BRAND=krotri` (default, hosted: **Krotri Mail**, Heather, legal links, built-in
+`mail.krotri.app`) or `ky` (self-hosted: **KyPost**, Busnes). Everything the brand picks
+comes from `packaging/brand/brand.cmake` (vendored ky-ui `brand-krotri.json` and
+`brand.json`; refresh steps in the file): `KY_BRAND_*` compile definitions for `core/`
+and `app/`, the `.in` desktop entry, metainfo, notifyrc and Flatpak page, the icon set,
+and QML's `brand*` properties (`app/Brand.h`). Never write a product name in a string: use a
+`%N` with `KY_BRAND_NAME`/`brandName`. Identifiers never change with the brand
+(`com.kysecurity.mail`, `kypost`, `kypost://`, `KyPost.notifyrc`,
+`setApplicationName("mail")`, PRODID); ctest `BrandIdentity` pins them. New encrypted mail
+uses the brand's outer subject; recognise the placeholder with
+`isOuterPlaceholderSubject()`, which accepts both brands' and the legacy one.
+A brand change is verified by building and running `ctest` for both values.
 
 ## Product icon
 
-App icons are the Krotri mark on Heather, matching the Android app. The scalable `packaging/flatpak/icons/hicolor/scalable/apps/com.kysecurity.mail.svg` is the source; render every PNG size from it.
+`packaging/flatpak/icons-krotri/` holds Krotri's icon (krotri-site `assets/icons/mail.svg`);
+`packaging/flatpak/icons/` holds Ky's Systems stamp, from the master in `../Busnes.app-site`.
+Regenerate the PNG sizes from the SVG and keep the file names.
 
 ## CI merge gate
 

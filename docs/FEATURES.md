@@ -53,11 +53,15 @@ Commands and unlinked file paths below are relative to the repository root.
   chain on first use, anchored to the issuer rather than the leaf so a routine certificate
   renewal is not reported as an impersonation. Hostile Location Protection writes nothing to
   disk, and refuses to turn on at all if it cannot first erase what is already there.
-- **Six light/dark theme pairs** — Heather, Matter, Keystone, Forest, Damson and Nord, the Krotri
-  palettes of ky-ui. Mode follows your desktop (System, the default) or stays Light or Dark; Heather
-  is the default pair. Danger, warning and success have their own colours in every theme; text
-  follows your system font size.
-- **Device pairing** — paste a link, or use a `kypost://` deep link.
+- **Six light/dark theme pairs** — Heather (Krotri build) or Busnes (Ky build), and Matter,
+  Keystone, Forest, Damson and Nord, from the suite's shared ky-ui palettes. Mode follows your
+  desktop (System, the default) or stays Light or Dark; Heather or Busnes is the default pair.
+  Danger, warning and success have their own colours in every theme; text follows your system
+  font size.
+- **Device pairing** — paste a link, or use a `kypost://` deep link. The Krotri build opens
+  Krotri Mail in your browser to make the link, so you never type a server address.
+- **Desktop and phone in one package** — Plasma and GNOME on Wayland and X11, Plasma Mobile and
+  Phosh, from 360 pixels wide.
 - **Localized** — the code wraps every user-facing string for translation (`po/`).
 
 OpenPGP v6/RFC 9980 reading uses the source-built gopenpgp backend. The shared

@@ -27,6 +27,18 @@ credential seal — Qt exposes neither. See `core/security/CredentialCipher.h`. 
 API, not the `gpgmepp` C++ wrapper, and it is what delegates OpenPGP custody to the user's
 `gpg-agent`. The Go c-archive adds v6/RFC 9980 reading and X-Wing enrollment; CMake builds it from source into the build directory. Go uses its normal persistent module/build caches. Flatpak installs the Go SDK extension and downloads SHA-256-pinned module sources before its offline build. Refresh those sources with `python3 scripts/go-flatpak-sources.py` after dependency changes.
 
+### Brand
+
+`-DKY_BRAND=krotri` (the default) builds **Krotri Mail**: Krotri names and icon, the Heather theme,
+the EULA and Privacy Policy links and the built-in `mail.krotri.app`. `-DKY_BRAND=ky` builds
+**KyPost** for a self-hosted server: Ky names and icon, the Busnes theme and no built-in host. The
+app ID, command, D-Bus name, settings and keyring entries are the same in both, so one profile
+opens in either.
+
+To point a Krotri build at staging, start it with `KY_HOSTED_DOMAIN=staging.krotri.app`; with the
+Flatpak, `flatpak run --env=KY_HOSTED_DOMAIN=staging.krotri.app com.kysecurity.mail`. Only
+`krotri.app` and its subdomains are accepted.
+
 ### Encryption at rest needs SQLCipher
 
 The command above builds a working client whose database is **not** encrypted — configure
@@ -73,6 +85,8 @@ flatpak-builder --user --force-clean --install-deps-from=flathub \
   build-flatpak packaging/flatpak/com.kysecurity.mail.yaml
 flatpak-builder --run build-flatpak packaging/flatpak/com.kysecurity.mail.yaml kypost
 ```
+
+The manifest builds the Krotri brand. `KY_BRAND=ky packaging/flatpak/build.sh` builds the Ky one.
 
 This manifest is the packaging target for Linux Desktop and for Plasma Mobile. The Click and
 Ubuntu Touch directory (`packaging/click/`) is a deliberate empty placeholder. It stays empty

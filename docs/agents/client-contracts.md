@@ -8,21 +8,35 @@
   `Data/Networking/*` (relay-only, live-verified, test-locked clients).
   **Never guess shapes** — guessed shapes have caused live 400s before.
 - **The theme palettes are a binding contract**, sourced from ky-ui
-  (`~/git/ky-redesign/ky-ui`, `src/themes.js` `pairsForBrand('krotri')`/`THEME_PALETTES`;
-  owner rules 2026-10-31 and 2026-12-22): six light/dark
-  pairs (Heather, Matter, Keystone, Forest, Damson, Nord), a Mode of System (the
+  (`src/themes.js` `THEME_PAIRS`/`THEME_PALETTES`, `src/tokens.css` for Busnes
+  and `src/brand-krotri.json` for Heather): six light/dark pairs, the brand's
+  own (Heather in a Krotri build, Busnes in a Ky build; never both) plus
+  Matter, Keystone, Forest, Damson and Nord, a Mode of System (the
   default), Light or Dark, and per-half status colours (danger, warning,
   success and their 12 % `*Soft` tints over panel). Copy values, don't
   approximate; rgba values are flattened over panel. Saved values follow
   ky-ui: a pair ID follows the system, a half's ID, name or alias forces that
-  half, a saved Busnes half is that Heather half, anything else is Heather following the system (`AppTheme::selectionFor`,
+  half, a saved Busnes half is that Heather half in the Krotri build, anything
+  else (the retired Ocean and Ky, the other brand's pair) is the
+  brand's pair following the system (`AppTheme::selectionFor`,
   never written back on read). Status colours pass `StatusColoursTest`, the
   port of ky-ui's `scripts/check-status-colours.mjs`; a status always shows a
-  word plus a dot or icon, never colour alone. Heather keeps Android's avatar
-  stops and the Android type scale; `AppTheme::pairs()`/`halves()` are the
+  word plus a dot or icon, never colour alone. The brand's pair keeps Android's
+  avatar stops and the Android type scale; `AppTheme::pairs()`/`halves()` are the
   source of truth, not a number here.
   QML text sizes come from `Theme.font*` tokens or
   `Math.round(N * Theme.fontScale)`, never a literal `font.pixelSize`.
+- **A Krotri build never asks for a server address.** The host is built in:
+  `mail.krotri.app`, or `mail.<domain>` when `KY_HOSTED_DOMAIN` names
+  `krotri.app` or a subdomain of it such as `staging.krotri.app`; anything else
+  is ignored (`Brand::hostedMailOrigin`). It only opens that server's web page,
+  where the user makes the pairing link. The link still decides the server, and
+  every pairing check stays the same in both brands.
+- **Phone layout.** Usable at 360x720 and 720x360, and with the on-screen
+  keyboard up: pages scroll, a dialog's rows sit in a `DialogColumn` with its
+  panel height clamped to the window, `AppShell.revealFocusedField()` keeps the focused
+  field in view, touch targets are at least 44 px, and no action needs hover, a
+  right click or the tray. Mobile mode is `GeneralController::startsInMobileMode()`.
 - **StandardFolder wire names**: `INBOX`, `Drafts`, `Junk`, `Sent`, `Trash`,
   `Archive`; display name splits on both `/` and `.`. Since plan L15 these are
   the fallback only: resolve a mailbox with `standardFolderPath()` (or
