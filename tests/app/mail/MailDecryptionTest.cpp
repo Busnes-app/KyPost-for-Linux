@@ -132,6 +132,8 @@ private slots:
     void draftCustodyFailuresNeverPost_data();
     void draftCustodyFailuresNeverPost();
     void serverCustodyDraftStillSaves();
+    void aDraftMarkedEncryptNeedsAKeyOfItsOwn_data();
+    void aDraftMarkedEncryptNeedsAKeyOfItsOwn();
     void decryptingAClientProtectedMessageShowsItsText();
     void aDecryptedMessageNeverReachesTheDatabase();
     void forgettingDropsTheHeldPlaintext();
@@ -943,6 +945,46 @@ void MailDecryptionTest::serverCustodyDraftStillSaves()
     QCOMPARE(fake.receivedRequests().size(), 2);
     QVERIFY(fake.receivedRequests().last().contains("draft body"));
     QVERIFY(!fake.receivedRequests().last().contains("pgpDraft"));
+}
+
+void MailDecryptionTest::aDraftMarkedEncryptNeedsAKeyOfItsOwn_data()
+{
+    QTest::addColumn<QByteArray>("bootstrap");
+    QTest::newRow("no-key") << QByteArray(R"({"hasIdentity":false,"protection":""})");
+    QTest::newRow("server-held-key") << QByteArray(R"({"hasIdentity":true,"protection":"server"})");
+}
+
+// Encrypt ticked and no key to encrypt a draft to: nothing is uploaded and the
+// composer is told why, before the save is reported over. With Encrypt off the
+// same account saves as before.
+void MailDecryptionTest::aDraftMarkedEncryptNeedsAKeyOfItsOwn()
+{
+    QFETCH(QByteArray, bootstrap);
+    FakeRelayServer fake(httpResponse(200, "OK", bootstrap));
+    fake.setResponseForPath("/api/mail/draft", httpResponse(200, "OK", R"({"ok":true})"));
+    DecryptHarness h;
+    QVERIFY(h.build(fake));
+    QStringList order;
+    connect(h.controller.get(), &MailController::draftEncryptionUnavailable, this,
+            [&](quint64 token) { order << QStringLiteral("unavailable %1").arg(token); });
+    connect(h.controller.get(), &MailController::draftSaveCompleted, this,
+            [&](quint64 token, bool ok) { order << QStringLiteral("completed %1 %2").arg(token).arg(ok); });
+    const auto save = [&](bool encrypt) {
+        return h.controller->saveDraft(QStringLiteral("to@example.com"), {}, {}, {}, QStringLiteral("draft body"), {}, {}, encrypt);
+    };
+
+    const quint64 refused = save(true);
+    QVERIFY(refused != 0);
+    QTRY_COMPARE_WITH_TIMEOUT(order, QStringList({ QStringLiteral("unavailable %1").arg(refused),
+                                                   QStringLiteral("completed %1 0").arg(refused) }), 10000);
+    QCOMPARE(fake.receivedRequests().size(), 1);
+    QVERIFY(fake.receivedRequests().first().startsWith("GET /api/pgp/bootstrap"));
+    QVERIFY(h.controller->lastError().isEmpty());
+
+    order.clear();
+    const quint64 saved = save(false);
+    QTRY_COMPARE_WITH_TIMEOUT(order, QStringList(QStringLiteral("completed %1 1").arg(saved)), 10000);
+    QVERIFY(fake.receivedRequests().last().contains("draft body"));
 }
 
 void MailDecryptionTest::decryptingAClientProtectedMessageShowsItsText()

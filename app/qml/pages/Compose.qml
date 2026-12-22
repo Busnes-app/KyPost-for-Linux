@@ -61,6 +61,9 @@ Item {
 
     property var attachmentPaths: []
     property string validationError: ""
+    // The last Save draft was refused: Encrypt is on and the account has no
+    // key of its own. Stays until the next save or send, or Encrypt goes off.
+    property bool draftEncryptionBlocked: false
 
     // The token MailApp.sendMail() returned for the send THIS instance
     // started, or 0 when it has none outstanding.
@@ -245,6 +248,7 @@ Item {
                 return
             }
             root.validationError = ""
+            root.draftEncryptionBlocked = false
             if (readiness === "confirmSubject") {
                 emptySubjectDialog.sendAt = sendAt
                 emptySubjectDialog.open()
@@ -290,12 +294,14 @@ Item {
         bodyEditor.requestSendableHtml(function(result) {
             root.readingBody = false
             root.validationError = ""
+            root.draftEncryptionBlocked = false
             // Acknowledged by onDraftSaveCompleted below, once the draft has
             // actually reached the server.
             root.savedSnapshot = { to: toField.joinedText, cc: ccField.joinedText, bcc: bccField.joinedText,
                                    subject: subjectField.text, html: result.html, paths: root.attachmentPaths.join("\n") }
             root.myDraftToken = MailApp.saveDraft(toField.joinedText, ccField.joinedText, bccField.joinedText,
-                                                   subjectField.text, result.html, root.attachmentPaths, root.restoredDraft.token || "")
+                                                   subjectField.text, result.html, root.attachmentPaths, root.restoredDraft.token || "",
+                                                   encryptToggle.checked)
             root.draftHandoffToWebmail = false
             if (!root.myDraftToken)
                 root.failDraftLeave() // refused before any request; lastError says why
@@ -646,6 +652,7 @@ Item {
 
             CheckBox {
                 id: encryptToggle
+                objectName: "encryptToggle"
                 visible: MailApp.pgpCanEncrypt
                 text: i18n("Encrypt")
                 contentItem: Text {
@@ -663,10 +670,12 @@ Item {
                 // the warning it would produce is not shown while Encrypt is
                 // off, so the request would be pure waste.
                 onCheckedChanged: {
-                    if (checked)
+                    if (checked) {
                         preflightTimer.restart()
-                    else
+                    } else {
                         preflightTimer.stop()
+                        root.draftEncryptionBlocked = false
+                    }
                 }
             }
             CheckBox {
@@ -787,6 +796,43 @@ Item {
                 icon: "close"
                 tooltip: i18n("Dismiss")
                 onClicked: root.notice = ""
+            }
+        }
+
+        ColumnLayout {
+            objectName: "draftEncryptionBlocked"
+            Layout.fillWidth: true
+            visible: root.draftEncryptionBlocked
+            spacing: 6
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: draftEncryptionText.text
+
+            Text {
+                id: draftEncryptionText
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                text: i18n("This draft can't be saved encrypted until you set up a key, so nothing was saved to Drafts. Your message is still here.")
+                color: Theme.danger
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                wrapMode: Text.WordWrap
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                GhostButton {
+                    objectName: "draftSetUpKey"
+                    text: i18n("Set up a key")
+                    // Empty when the pairing is not https: nothing to open.
+                    visible: String(MailApp.keySetupUrl()) !== ""
+                    onClicked: Qt.openUrlExternally(MailApp.keySetupUrl())
+                }
+                GhostButton {
+                    objectName: "draftTurnOffEncrypt"
+                    text: i18n("Turn off Encrypt")
+                    onClicked: encryptToggle.checked = false
+                }
+                Item { Layout.fillWidth: true }
             }
         }
 
@@ -980,6 +1026,12 @@ Item {
         function onReplyThreadingRefused(token) {
             if (token === root.mySendToken)
                 root.replyTo = {}
+        }
+
+        // Precedes draftSaveCompleted(token, false), which releases the token.
+        function onDraftEncryptionUnavailable(token) {
+            if (token === root.myDraftToken)
+                root.draftEncryptionBlocked = true
         }
 
         function onDraftSaveCompleted(token, ok) {

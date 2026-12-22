@@ -92,6 +92,46 @@ TestCase {
         compare(shell.destination, "contacts")
     }
 
+    // Encrypt is on and the account has no key of its own: the save is refused,
+    // the message stays, and turning Encrypt off lets the next save through.
+    function test_a_draft_refused_for_encryption_stays_and_says_why() {
+        MailApp.pgpCanEncrypt = true
+        writing()
+        const encrypt = findChild(shell.contentItem, "encryptToggle")
+        const notice = findChild(shell.contentItem, "draftEncryptionBlocked")
+        verify(!notice.visible)
+        encrypt.checked = true
+        shell.navigate("contacts")
+        tryVerify(() => dialog.isOpen)
+        let before = MailApp.draftSaves
+        dialog.accept()
+        tryVerify(() => MailApp.draftSaves === before + 1)
+        compare(MailApp.lastDraftSave[7], true) // the Encrypt choice goes along
+
+        MailApp.draftEncryptionUnavailable(MailApp.draftSaves + 100)
+        verify(!notice.visible) // another composer's save
+        MailApp.draftEncryptionUnavailable(MailApp.draftSaves)
+        MailApp.draftSaveCompleted(MailApp.draftSaves, false)
+        compare(shell.detailMode, "compose")
+        verify(notice.visible)
+        verify(findChild(shell.contentItem, "draftSetUpKey").visible)
+
+        findChild(shell.contentItem, "draftTurnOffEncrypt").clicked()
+        verify(!encrypt.checked)
+        verify(!notice.visible)
+
+        shell.navigate("contacts")
+        tryVerify(() => dialog.isOpen)
+        before = MailApp.draftSaves
+        dialog.accept()
+        tryVerify(() => MailApp.draftSaves === before + 1)
+        compare(MailApp.lastDraftSave[0], "someone@example.com")
+        compare(MailApp.lastDraftSave[7], false)
+        MailApp.draftSaveCompleted(MailApp.draftSaves, true)
+        tryCompare(shell, "detailMode", "empty")
+        MailApp.pgpCanEncrypt = false
+    }
+
     function test_an_empty_composer_leaves_without_asking() {
         shell.openCompose("", "", "")
         shell.selectEmail(mail, "INBOX")
