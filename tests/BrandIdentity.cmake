@@ -1,7 +1,7 @@
 # ctest BrandIdentity: the brand (KY_BRAND) changes display names only.
 # Every identifier below is data: renaming it would orphan users' settings,
 # keyring secrets, notification settings, pairing links or Flatpak updates.
-# Run by tests/CMakeLists.txt with SRC, BIN, BRAND_NAME, ICON_DIR and the validators.
+# Run by tests/CMakeLists.txt with SRC, BIN, BRAND_NAME, BINDIR, ICON_DIR and the validators.
 set(failures "")
 macro(expect file text)
   file(READ "${file}" _content)
@@ -46,6 +46,7 @@ if(NOT failures)
   expect("${metainfo}" "<developer id=\"com.kysecurity\">")
   expect("${metainfo}" "<launchable type=\"desktop-id\">com.kysecurity.mail.desktop</launchable>")
   expect("${service}" "\nName=com.kysecurity.mail\n")
+  expect("${service}" "\nExec=${BINDIR}/kypost\n")
   expect("${desktop}" "\nX-Purism-FormFactor=Workstation;Mobile;\n")
   expect("${metainfo}" "<display_length compare=\"ge\">360</display_length>")
   expect("${metainfo}" "<control>touch</control>")

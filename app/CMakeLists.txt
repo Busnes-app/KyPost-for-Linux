@@ -287,11 +287,12 @@ if(UPDATE_DESKTOP_DATABASE_EXECUTABLE)
   ")
 endif()
 
-# Install D-Bus service file (Task 45): activation metadata. The Exec= path
-# (/usr/bin/kypost) is only correct once make install puts the binary
-# there, which is now the case for real system installs.
+# Install D-Bus service file (Task 45): activation metadata, with the path the
+# binary is installed to.
+configure_file(${PROJECT_SOURCE_DIR}/packaging/dbus/com.kysecurity.mail.service.in
+  packaging/com.kysecurity.mail.service @ONLY)
 install(FILES
-  ${PROJECT_SOURCE_DIR}/packaging/dbus/com.kysecurity.mail.service
+  ${CMAKE_CURRENT_BINARY_DIR}/packaging/com.kysecurity.mail.service
   DESTINATION ${CMAKE_INSTALL_DATADIR}/dbus-1/services
 )
 

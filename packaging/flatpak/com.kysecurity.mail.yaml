@@ -58,7 +58,7 @@ finish-args:
 
   # KDBusService(KDBusService::Unique) in app/main.cpp claims this
   # well-known bus name for duplicate-launch detection and D-Bus
-  # activation (packaging/dbus/com.kysecurity.mail.service, wired by
+  # activation (packaging/dbus/com.kysecurity.mail.service.in, wired by
   # Task 45). KUnifiedPush::Connector (app/push/UnifiedPushConnector.cpp)
   # registers under this same serviceName on the session bus without
   # claiming it itself -- its constructor's own comment documents

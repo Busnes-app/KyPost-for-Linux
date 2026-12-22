@@ -34,6 +34,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 - "EULA · Privacy Policy" links and "Krotri, built on Ky Technologies." now end the pairing and Settings pages of the Krotri build.
 - Phones: the app starts in its phone layout on Phosh as well as Plasma Mobile. Pages, prompts and dialogs fit 360 pixels and scroll on short screens, the side bar shows all five places with the phone on its side, the on-screen keyboard no longer covers the field you are typing in, buttons are at least 44 pixels tall, and a long press on a message opens its menu. App stores and Phosh now list the app as phone-ready.
 - Narrow desktop windows: the message toolbar wraps instead of pushing the message off the right edge. Message scrollbars follow the theme, and a long recipient address wraps inside its field.
+- The Flatpak can now start itself for a push message that arrives while it is closed; its D-Bus service named a path that does not exist inside the Flatpak.
 
 ### Upgrade impact
 - To save such a draft, set up a key in webmail or turn off **Encrypt**. Accounts with a key of their own, and drafts without **Encrypt**, save as before. No data, account, key or configuration migration is required.
