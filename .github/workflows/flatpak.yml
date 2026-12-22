@@ -375,6 +375,15 @@ jobs:
             exit 1
           fi
 
+      # `flatpak-builder --run` does not apply --persist, so this installs what
+      # was exported and runs it the way a user does.
+      - name: Check that enrolled keys survive a restart
+        run: |
+          set -euo pipefail
+          flatpak --user remote-add --no-gpg-verify built "repo-${{ matrix.arch }}"
+          flatpak --user install -y --noninteractive built "$APP_ID"
+          ./scripts/check-flatpak-keyring.sh
+
       # Generated rather than committed so the embedded public key can never
       # drift out of sync with the key the repo was actually signed with.
 
