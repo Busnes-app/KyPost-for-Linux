@@ -23,6 +23,10 @@ class PgpEnrollmentController : public QObject
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString verificationCode READ verificationCode NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
+    // Unpair's "Also remove this account's mail key": its outcome, and whether
+    // it can be tried again.
+    Q_PROPERTY(QString keyRemovalStatus READ keyRemovalStatus NOTIFY keyRemovalChanged)
+    Q_PROPERTY(bool canRetryKeyRemoval READ canRetryKeyRemoval NOTIFY keyRemovalChanged)
 
 public:
     enum State { Idle, Starting, Waiting, TimedOut, Importing, Enrolled, Failed };
@@ -40,9 +44,19 @@ public:
     Q_INVOKABLE void cancel();
     void pairingMayHaveChanged();
 
+    QString keyRemovalStatus() const { return m_keyRemovalStatus; }
+    bool canRetryKeyRemoval() const;
+    // True only when enrolling here added the paired account's key to GnuPG.
+    Q_INVOKABLE bool canRemoveAccountKey() const;
+    // Called once the pairing is gone. Keeping the key makes it the user's
+    // own: it was in GnuPG before whatever is paired next.
+    Q_INVOKABLE void unpaired(bool removeKey);
+    Q_INVOKABLE void retryKeyRemoval();
+
 signals:
     void changed();
     void enrolled();
+    void keyRemovalChanged();
 
 private:
     struct StartResult;
@@ -50,6 +64,7 @@ private:
     void refreshCode();
     void poll();
     void finishWithFailure(const QString& status);
+    void setKeyRemovalStatus(const QString& status);
 
     PairingStore& m_pairingStore;
     SettingsStore& m_settingsStore;
@@ -61,6 +76,8 @@ private:
     State m_state = Idle;
     QString m_status;
     QString m_code;
+    QString m_keyRemovalStatus;
+    bool m_removingKey = false;
     QString m_fingerprint;
     QUrl m_serverBaseUrl;
     RelayAuth m_auth;

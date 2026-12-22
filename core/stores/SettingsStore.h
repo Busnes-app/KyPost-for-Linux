@@ -1,5 +1,8 @@
 #pragma once
 
+#include "pgp/AddedPgpKey.h"
+
+#include <QList>
 #include <QSettings>
 #include <QString>
 #include <QStringList>
@@ -75,6 +78,19 @@ public:
     std::optional<qint64> pgpMaterialGeneration(const QString& subscriberId, const QString& serverBaseUrl) const;
     [[nodiscard]] bool setPgpMaterialGeneration(const QString& subscriberId, const QString& serverBaseUrl,
                                                 qint64 generation);
+
+    // The private keys enrollment added to GnuPG for {subscriberId,
+    // serverBaseUrl}: what unpair may offer to remove. One account at a time;
+    // recording for another account forgets the previous one's, which then
+    // count as the user's own. Fingerprints and keygrips, no secret.
+    QList<AddedPgpKey> addedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl) const;
+    [[nodiscard]] bool recordAddedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl,
+                                          const QList<AddedPgpKey>& keys);
+    void forgetAddedPgpKeys();
+    // Unpair was asked to remove the recorded keys and hasn't managed to yet.
+    // Outlives a restart so that it can be tried again.
+    QList<AddedPgpKey> pgpKeysAwaitingRemoval() const;
+    void setPgpKeysAwaitRemoval(bool waiting);
 
     // pushServerBaseUrl (the embedded ntfy subscriber's server, default
     // https://ntfy.sh) lived here until 2026-07-26. It went away with that

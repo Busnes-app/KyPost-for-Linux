@@ -27,6 +27,14 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- **Remove pairing** can now also remove the account's mail key from this computer's GnuPG keyring: tick **Also remove this account's mail key from this computer**. It is off by default, and is offered only when enrolling this device added that key. A key that was in GnuPG before, or that the app can't tell it added, stays and isn't offered. If the removal fails, the unpairing still completes and Settings offers **Try again**.
+
+### Upgrade impact
+- Keys enrolled with an earlier version were not recorded, so they count as your own and are not offered for removal. Nothing is removed unless you tick the box. No data, account, key or configuration migration is required.
+
+## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
+
+### Changes
 - **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
 
 ### Upgrade impact

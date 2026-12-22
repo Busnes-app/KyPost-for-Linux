@@ -143,6 +143,62 @@ bool SettingsStore::setPgpMaterialGeneration(const QString& subscriberId, const 
     return m_settings.status() == QSettings::NoError;
 }
 
+namespace {
+constexpr auto kAddedKeysSubscriberKey = "pgp/addedKeysSubscriber";
+constexpr auto kAddedKeysServerKey = "pgp/addedKeysServer";
+constexpr auto kAddedKeysKey = "pgp/addedKeys"; // "<fingerprint>:<keygrip>:<keygrip>..." each
+constexpr auto kAddedKeysAwaitRemovalKey = "pgp/addedKeysAwaitRemoval";
+
+QList<AddedPgpKey> readAddedPgpKeys(const QSettings& settings)
+{
+    QList<AddedPgpKey> out;
+    for (const QString& entry : settings.value(kAddedKeysKey).toStringList()) {
+        QStringList parts = entry.split(QLatin1Char(':'));
+        const QString fingerprint = parts.takeFirst();
+        out.append({fingerprint, parts});
+    }
+    return out;
+}
+} // namespace
+
+QList<AddedPgpKey> SettingsStore::addedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl) const
+{
+    if (subscriberId.isEmpty() || m_settings.value(kAddedKeysSubscriberKey).toString() != subscriberId
+        || m_settings.value(kAddedKeysServerKey).toString() != serverBaseUrl)
+        return {};
+    return readAddedPgpKeys(m_settings);
+}
+
+bool SettingsStore::recordAddedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl,
+                                       const QList<AddedPgpKey>& keys)
+{
+    QStringList entries;
+    for (const AddedPgpKey& key : addedPgpKeys(subscriberId, serverBaseUrl) + keys)
+        entries.append((QStringList{key.fingerprint} + key.keygrips).join(QLatin1Char(':')));
+    entries.removeDuplicates();
+    m_settings.setValue(kAddedKeysSubscriberKey, subscriberId);
+    m_settings.setValue(kAddedKeysServerKey, serverBaseUrl);
+    m_settings.setValue(kAddedKeysKey, entries);
+    m_settings.sync();
+    return m_settings.status() == QSettings::NoError;
+}
+
+void SettingsStore::forgetAddedPgpKeys()
+{
+    for (const auto* key : {kAddedKeysSubscriberKey, kAddedKeysServerKey, kAddedKeysKey, kAddedKeysAwaitRemovalKey})
+        m_settings.remove(key);
+}
+
+QList<AddedPgpKey> SettingsStore::pgpKeysAwaitingRemoval() const
+{
+    return m_settings.value(kAddedKeysAwaitRemovalKey).toBool() ? readAddedPgpKeys(m_settings) : QList<AddedPgpKey>{};
+}
+
+void SettingsStore::setPgpKeysAwaitRemoval(bool waiting)
+{
+    m_settings.setValue(kAddedKeysAwaitRemovalKey, waiting);
+}
+
 void SettingsStore::clearUnpairedCacheOwner()
 {
     m_settings.remove(kUnpairedCacheSubscriberKey);

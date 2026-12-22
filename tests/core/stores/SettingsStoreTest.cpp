@@ -15,6 +15,7 @@ private slots:
     void pushDeliveryFieldsRoundTrip();
     void keywordVisibleDefaultsTrueUntilExplicitlyToggled();
     void keywordOrderRoundTrips();
+    void addedPgpKeysBelongToOneAccount();
     void aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFailed();
 
 private:
@@ -129,6 +130,30 @@ void SettingsStoreTest::aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFa
     // within a process, so a second store would answer from the same unwritten
     // copy and prove nothing about the next launch.
     QVERIFY2(QDir(blocked).isEmpty(), "something was written where the settings file could not go");
+}
+
+void SettingsStoreTest::addedPgpKeysBelongToOneAccount()
+{
+    QTemporaryDir dir;
+    const QString path = tempFilePath(dir, QStringLiteral("settings.ini"));
+    SettingsStore store(path);
+    const QString one = QStringLiteral("one"), two = QStringLiteral("two"), server = QStringLiteral("https://a.example");
+    QVERIFY(store.recordAddedPgpKeys(one, server, {{QStringLiteral("AA"), {QStringLiteral("11"), QStringLiteral("22")}}}));
+    QVERIFY(store.recordAddedPgpKeys(one, server, {{QStringLiteral("BB"), {QStringLiteral("33")}}}));
+
+    SettingsStore reloaded(path);
+    const auto keys = reloaded.addedPgpKeys(one, server);
+    QCOMPARE(keys.size(), 2);
+    QCOMPARE(keys[0].fingerprint, QStringLiteral("AA"));
+    QCOMPARE(keys[0].keygrips, QStringList({QStringLiteral("11"), QStringLiteral("22")}));
+    QCOMPARE(keys[1].fingerprint, QStringLiteral("BB"));
+    QVERIFY(reloaded.addedPgpKeys(two, server).isEmpty());
+    QVERIFY(reloaded.addedPgpKeys(one, QStringLiteral("https://b.example")).isEmpty());
+    QVERIFY(reloaded.pgpKeysAwaitingRemoval().isEmpty()); // only once unpair asks
+
+    QVERIFY(reloaded.recordAddedPgpKeys(two, server, {{QStringLiteral("CC"), {QStringLiteral("44")}}}));
+    QVERIFY(reloaded.addedPgpKeys(one, server).isEmpty());
+    QCOMPARE(reloaded.addedPgpKeys(two, server).size(), 1);
 }
 
 QTEST_GUILESS_MAIN(SettingsStoreTest)

@@ -1,10 +1,12 @@
 #pragma once
 
 #include <QByteArray>
+#include <QList>
 #include <QString>
 #include <QStringList>
 #include <functional>
 
+#include "pgp/AddedPgpKey.h"
 #include "security/SecureBytes.h"
 
 // Puts a recipient's public key where gpg can encrypt to it: the user's own
@@ -107,8 +109,22 @@ enum class ContactKeyProblem
 };
 ContactKeyProblem contactKeyProblem(const QByteArray& armored, const QStringList& emails);
 
+// `added`, if supplied, gains the key only when GnuPG provably had neither its
+// public key nor any of its secret keys before. The agent is asked as well as
+// the keyring: a Flatpak's keyring starts empty while the host's agent does not.
 PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QString& expectedFingerprint,
-                                  const QString& homeDirectory = QString());
+                                  const QString& homeDirectory = QString(), QList<AddedPgpKey>* added = nullptr);
+
+enum class PgpKeyRemoval
+{
+    Removed, // Also when a key was already gone.
+    Kept,    // Changed since the import (another secret subkey, or moved to a card): the user's own now.
+    Failed,  // Something is still there; the same call can be repeated.
+};
+
+// Deletes exactly these keys from GnuPG, secret keys first. Never prompts:
+// gpg-agent would otherwise ask through pinentry and block the worker.
+PgpKeyRemoval removeAddedKeys(const QList<AddedPgpKey>& keys, const QString& homeDirectory = {});
 
 struct PgpKeyringSnapshot
 {
@@ -138,7 +154,8 @@ enum class PgpKeyringImportStatus
 // between imports and after the last one. GnuPG imports cannot be rolled back.
 PgpKeyringImportStatus importPrivateKeyring(
     const SecureBytes& keyringJson, const PgpKeyringSnapshot& expected,
-    const QString& homeDirectory = {}, const std::function<bool()>& stillCurrent = {});
+    const QString& homeDirectory = {}, const std::function<bool()>& stillCurrent = {},
+    QList<AddedPgpKey>* added = nullptr);
 
 // Imports what DeviceEnrollmentCrypto::openDelivery returned for `version`:
 // one armored key bound to expected.activeFingerprint (4), or the complete
@@ -146,4 +163,4 @@ PgpKeyringImportStatus importPrivateKeyring(
 // Anything else, including retired 2/3, is Rejected.
 PgpKeyringImportStatus importDeviceDelivery(int version, const SecureBytes& plaintext,
     const PgpKeyringSnapshot& expected, const QString& homeDirectory = {},
-    const std::function<bool()>& stillCurrent = {});
+    const std::function<bool()>& stillCurrent = {}, QList<AddedPgpKey>* added = nullptr);

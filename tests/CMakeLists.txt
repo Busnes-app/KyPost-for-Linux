@@ -388,6 +388,14 @@ kypost_add_app_test(PairingControllerTest
   LIBS KF6::I18n
 )
 
+# Enrollment's record of the keys it added, and unpair's removal of them.
+kypost_add_app_test(PgpEnrollmentControllerTest
+  SOURCES
+    app/pgp/PgpEnrollmentControllerTest.cpp
+    ${CMAKE_SOURCE_DIR}/app/pgp/PgpEnrollmentController.cpp
+  LIBS KF6::I18n
+)
+
 # PgpQrController (PGP QR key exchange) lives in app/pgp/, not kypostcore --
 # same app/ test pattern as PairingControllerTest above.
 # Needs Qt6::Gui (QImage/QBuffer) and ZXing::ZXing (plain ZXing:: C++ API,

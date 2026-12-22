@@ -493,6 +493,7 @@ Item {
                         onClicked: pairingPopup.open()
                     }
                     DangerButton {
+                        objectName: "removePairingButton"
                         text: i18n("Remove pairing")
                         visible: Pairing.isPaired
                         onClicked: {
@@ -502,8 +503,25 @@ Item {
                                                                  "%1 contact changes haven't synced yet. Removing the contacts loses them.",
                                                                  unsynced)
                                                 : "")
+                            const canRemoveKey = PgpEnrollment.canRemoveAccountKey()
+                            removePairingDialog.secondCheckText = canRemoveKey
+                                ? i18n("Also remove this account's mail key from this computer") : ""
+                            removePairingDialog.secondNote = canRemoveKey
+                                ? i18n("Other programs may use this key, and mail encrypted with it can't be read here afterwards.")
+                                : i18n("If this account's mail key is in GnuPG on this computer, it stays: it's your own key, or %1 can't tell that it added it.", brandName)
                             removePairingDialog.open()
                         }
+                    }
+                    Explain {
+                        objectName: "keyRemovalStatus"
+                        visible: PgpEnrollment.keyRemovalStatus.length > 0
+                        text: PgpEnrollment.keyRemovalStatus
+                    }
+                    GhostButton {
+                        objectName: "keyRemovalRetry"
+                        visible: PgpEnrollment.canRetryKeyRemoval
+                        text: i18n("Try again")
+                        onClicked: PgpEnrollment.retryKeyRemoval()
                     }
                 }
 
@@ -1441,8 +1459,12 @@ Item {
         checkText: i18n("Also remove this device's contacts")
         onAccepted: {
             const removeContacts = removePairingDialog.checked
+            const removeKey = removePairingDialog.secondChecked
             Pairing.removePairing()
-            if (removeContacts && !Pairing.isPaired)
+            if (Pairing.isPaired)
+                return
+            PgpEnrollment.unpaired(removeKey)
+            if (removeContacts)
                 ContactsApp.removeLocalContacts()
         }
     }

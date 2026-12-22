@@ -25,6 +25,10 @@ Item {
     // device's contacts"); off on every open.
     property string checkText: ""
     property bool checked: false
+    // A second one, with a sentence about it that shows without it too.
+    property string secondCheckText: ""
+    property bool secondChecked: false
+    property string secondNote: ""
 
     signal accepted()
     signal rejected()
@@ -32,6 +36,7 @@ Item {
 
     function open() {
         root.checked = false
+        root.secondChecked = false
         root.isOpen = true
         panel.forceActiveFocus()
     }
@@ -134,6 +139,25 @@ Item {
                 text: root.checkText
                 checked: root.checked
                 onToggled: root.checked = checked
+            }
+            CheckBox {
+                objectName: "confirmDialogSecondCheck"
+                Layout.fillWidth: true
+                visible: root.secondCheckText !== ""
+                text: root.secondCheckText
+                checked: root.secondChecked
+                onToggled: root.secondChecked = checked
+            }
+            Text {
+                objectName: "confirmDialogSecondNote"
+                Layout.fillWidth: true
+                visible: root.secondNote !== ""
+                textFormat: Text.PlainText
+                text: root.secondNote
+                color: Theme.ink
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                wrapMode: Text.WordWrap
             }
             RowLayout {
                 Layout.fillWidth: true

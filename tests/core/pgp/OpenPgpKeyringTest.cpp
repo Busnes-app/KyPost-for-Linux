@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QScopeGuard>
+#include <QElapsedTimer>
 #include <QTest>
 
 namespace {
@@ -18,6 +19,18 @@ PgpKeyringSnapshot snapshot(const QJsonObject& ring)
     for (const auto& value : ring["keyFingerprints"].toArray())
         out.keyFingerprints.append(value.toString());
     return out;
+}
+QStringList fingerprints(const QList<AddedPgpKey>& keys)
+{
+    QStringList out;
+    for (const auto& key : keys)
+        out.append(key.fingerprint);
+    out.sort();
+    return out;
+}
+int secretKeyFiles(const QString& home)
+{
+    return QDir(home + "/private-keys-v1.d").entryList({"*.key"}, QDir::Files).size();
 }
 QByteArray encoded(const QJsonObject& ring) { return QJsonDocument(ring).toJson(QJsonDocument::Compact); }
 // All private keys handled by QJson in this test are PUBLIC synthetic fixtures.
@@ -50,6 +63,11 @@ private slots:
     void protectedSecretPacketsAreRejected();
     void compressedKeyPacketsAreRefusedBeforeGpgExpansion();
     void jsonEscapesCaseAndNumberRepresentationsWork();
+    void onlyKeysGnupgDidNotHaveAreReportedAsAdded();
+    void removalTakesExactlyTheAddedKeysWithoutPrompting();
+    void removalKeepsAKeyWithAnotherSecretSubkey();
+    void aFailedRemovalCanBeRepeated();
+    void recordedTextNeverReachesTheAgentUnchecked();
 private:
     QJsonObject m_fixture;
     QJsonObject m_ring;
@@ -349,6 +367,133 @@ void OpenPgpKeyringTest::jsonEscapesCaseAndNumberRepresentationsWork()
     const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
     QCOMPARE(importPrivateKeyring(SecureBytes(std::move(bytes)), snapshot(m_ring), home),
              PgpKeyringImportStatus::Imported);
+}
+
+void OpenPgpKeyringTest::onlyKeysGnupgDidNotHaveAreReportedAsAdded()
+{
+    const SecureBytes bytes(encoded(m_ring));
+    const auto expected = snapshot(m_ring);
+    const auto members = m_ring["keys"].toArray();
+    const auto first = members[0].toObject()["fingerprint"].toString();
+    const auto second = members[1].toObject()["fingerprint"].toString();
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
+
+    QList<AddedPgpKey> added;
+    QCOMPARE(importPrivateKeyring(bytes, expected, home, {}, &added), PgpKeyringImportStatus::Imported);
+    QStringList both{first, second};
+    both.sort();
+    QCOMPARE(fingerprints(added), both);
+    QCOMPARE(added[0].keygrips.size() + added[1].keygrips.size(), secretKeyFiles(home));
+
+    QList<AddedPgpKey> again;
+    QCOMPARE(importPrivateKeyring(bytes, expected, home, {}, &again), PgpKeyringImportStatus::Unchanged);
+    QVERIFY(again.isEmpty());
+
+    // A Flatpak's public keyring starts empty while the host's agent still
+    // holds the user's keys: only the agent can tell.
+    GnupgFixture::killAgent(home);
+    QVERIFY(QFile::remove(home + "/pubring.kbx"));
+    QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+    QCOMPARE(importPrivateKeyring(bytes, expected, home, {}, &again), PgpKeyringImportStatus::Imported);
+    QVERIFY(again.isEmpty());
+
+    // The public half alone also means it was there before.
+    QTemporaryDir other;
+    const auto otherHome = GnupgFixture::emptyHome(other);
+    const auto cleanupOther = qScopeGuard([&] { GnupgFixture::killAgent(otherHome); });
+    QCOMPARE(importPublicKey(runGpg(home, {"--armor", "--export", first}), first, otherHome).status, PgpImportStatus::Imported);
+    QCOMPARE(importPrivateKeyring(bytes, expected, otherHome, {}, &again), PgpKeyringImportStatus::Imported);
+    QCOMPARE(fingerprints(again), QStringList{second});
+}
+
+void OpenPgpKeyringTest::removalTakesExactlyTheAddedKeysWithoutPrompting()
+{
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
+    // A pinentry that never answers: any question would block this test.
+    QFile pinentry(home + "/pinentry"), config(home + "/gpg-agent.conf");
+    QVERIFY(pinentry.open(QIODevice::WriteOnly) && config.open(QIODevice::WriteOnly));
+    pinentry.write("#!/bin/sh\ntouch '" + home.toUtf8() + "/asked'\nsleep 60\n");
+    pinentry.close();
+    QVERIFY(pinentry.setPermissions(QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    config.write("pinentry-program " + home.toUtf8() + "/pinentry\n");
+    config.close();
+    runGpg(home, {"--passphrase", "", "--quick-generate-key", "Mine <mine@example.test>", "default", "default", "never"});
+    const auto mine = GnupgFixture::firstFingerprint(home, "mine@example.test");
+    const int mineFiles = secretKeyFiles(home);
+
+    QList<AddedPgpKey> added;
+    QCOMPARE(importPrivateKeyring(SecureBytes(encoded(m_ring)), snapshot(m_ring), home, {}, &added), PgpKeyringImportStatus::Imported);
+    QCOMPARE(added.size(), 2);
+    QVERIFY(secretKeyFiles(home) > mineFiles);
+    GnupgFixture::killAgent(home); // removal starts its own
+    QElapsedTimer timer;
+    timer.start();
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Removed);
+    QVERIFY(timer.elapsed() < 30000);
+    QVERIFY(!QFile::exists(home + "/asked"));
+    QCOMPARE(GnupgFixture::fingerprintsIn(home), QStringList{mine});
+    QCOMPARE(secretKeyFiles(home), mineFiles);
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Removed); // already gone
+
+    // Without the public keyring (Flatpak) the agent's copies still go.
+    QCOMPARE(importPrivateKeyring(SecureBytes(encoded(m_ring)), snapshot(m_ring), home), PgpKeyringImportStatus::Imported);
+    GnupgFixture::killAgent(home);
+    QVERIFY(QFile::remove(home + "/pubring.kbx"));
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Removed);
+    QCOMPARE(secretKeyFiles(home), mineFiles);
+}
+
+void OpenPgpKeyringTest::removalKeepsAKeyWithAnotherSecretSubkey()
+{
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
+    QList<AddedPgpKey> added;
+    QCOMPARE(importPrivateKeyring(SecureBytes(encoded(m_ring)), snapshot(m_ring), home, {}, &added), PgpKeyringImportStatus::Imported);
+    const int imported = secretKeyFiles(home);
+    runGpg(home, {"--passphrase", "", "--quick-add-key", added[0].fingerprint, "ed25519", "sign", "never"});
+    QCOMPARE(secretKeyFiles(home), imported + 1);
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Kept);
+    QCOMPARE(GnupgFixture::fingerprintsIn(home), QStringList{added[0].fingerprint});
+    QCOMPARE(secretKeyFiles(home), int(added[0].keygrips.size()) + 1);
+}
+
+void OpenPgpKeyringTest::aFailedRemovalCanBeRepeated()
+{
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
+    QList<AddedPgpKey> added;
+    QCOMPARE(importPrivateKeyring(SecureBytes(encoded(m_ring)), snapshot(m_ring), home, {}, &added), PgpKeyringImportStatus::Imported);
+    const auto keys = home + "/private-keys-v1.d";
+    QVERIFY(QFile::setPermissions(keys, QFileDevice::ReadOwner | QFileDevice::ExeOwner));
+    const auto result = removeAddedKeys(added, home);
+    QVERIFY(QFile::setPermissions(keys, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    QCOMPARE(result, PgpKeyRemoval::Failed);
+    QCOMPARE(GnupgFixture::fingerprintsIn(home).size(), 2); // the public halves wait for the secret ones
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Removed);
+    QCOMPARE(secretKeyFiles(home), 0);
+    QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+}
+
+void OpenPgpKeyringTest::recordedTextNeverReachesTheAgentUnchecked()
+{
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
+    QList<AddedPgpKey> added;
+    QCOMPARE(importPrivateKeyring(SecureBytes(encoded(m_ring)), snapshot(m_ring), home, {}, &added), PgpKeyringImportStatus::Imported);
+    const int before = secretKeyFiles(home);
+    // "--ttl <grip>" is a command the agent would answer.
+    for (const QString& grip : {QString(), "--ttl " + added[0].keygrips[0], added[0].keygrips[0].left(39)})
+        QCOMPARE(removeAddedKeys({{added[0].fingerprint, added[0].keygrips + QStringList{grip}}}, home), PgpKeyRemoval::Failed);
+    QCOMPARE(removeAddedKeys({{added[0].fingerprint, {}}}, home), PgpKeyRemoval::Failed);
+    QCOMPARE(removeAddedKeys({{QStringLiteral("test@example.test"), {QString(40, 'A')}}}, home), PgpKeyRemoval::Failed);
+    QCOMPARE(secretKeyFiles(home), before);
 }
 
 QTEST_GUILESS_MAIN(OpenPgpKeyringTest)

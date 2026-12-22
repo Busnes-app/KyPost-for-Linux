@@ -28,6 +28,7 @@ QtObject {
     function pairFromDeepLink() {}
     function pairFromPastedLink() {}
     function reset() {}
-    function removePairing() {}
+    property bool removalRefused: false
+    function removePairing() { if (!removalRefused) isPaired = false }
     function reconnectToServer() {}
 }

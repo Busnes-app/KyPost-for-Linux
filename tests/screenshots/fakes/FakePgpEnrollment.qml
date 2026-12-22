@@ -8,4 +8,12 @@ QtObject {
     function start() {}
     function cancel() {}
     function checkAgain() {}
+    property bool accountKeyRemovable: false
+    property string keyRemovalStatus: ""
+    property bool canRetryKeyRemoval: false
+    property int retries: 0
+    property var unpairedCalls: []
+    function canRemoveAccountKey() { return accountKeyRemovable }
+    function unpaired(removeKey) { unpairedCalls = unpairedCalls.concat([removeKey]) }
+    function retryKeyRemoval() { ++retries }
 }

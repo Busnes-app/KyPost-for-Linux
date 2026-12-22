@@ -12,6 +12,7 @@
 #include <QProcess>
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string_view>
 #include <vector>
 #include <QTemporaryDir>
@@ -491,6 +492,7 @@ bool boundedKeyPackets(const SecureBytes& armor)
 struct KeyInfo {
     QByteArray grip;
     bool clear = false;
+    bool onDisk = false;
     int replies = 0;
 };
 gpgme_error_t keyInfoStatus(void* opaque, const char* status, const char* args)
@@ -499,8 +501,8 @@ gpgme_error_t keyInfoStatus(void* opaque, const char* status, const char* args)
     if (qstrcmp(status, "KEYINFO") == 0) {
         ++info.replies;
         const auto fields = QByteArray(args).split(' ');
-        info.clear = fields.size() >= 6 && fields[0] == info.grip
-            && fields[1] == "D" && fields[5] == "C";
+        info.onDisk = fields.size() >= 6 && fields[0] == info.grip && fields[1] == "D";
+        info.clear = info.onDisk && fields[5] == "C";
     }
     return GPG_ERR_NO_ERROR;
 }
@@ -509,9 +511,12 @@ bool agentContext(ContextHandle& context, const QString& home)
 {
     // Assuan's home_dir does NOT select an agent. Resolve the socket for the
     // disposable home explicitly, or KEYINFO would query the user's agent.
+    // An empty home means the user's agent.
     QProcess locate;
-    locate.start(QStringLiteral("gpgconf"), {QStringLiteral("--homedir"), home,
-        QStringLiteral("--list-dirs"), QStringLiteral("agent-socket")});
+    QStringList arguments{QStringLiteral("--list-dirs"), QStringLiteral("agent-socket")};
+    if (!home.isEmpty())
+        arguments = QStringList{QStringLiteral("--homedir"), home} + arguments;
+    locate.start(QStringLiteral("gpgconf"), arguments);
     if (!locate.waitForStarted(5000) || !locate.waitForFinished(5000)
         || locate.exitStatus() != QProcess::NormalExit || locate.exitCode() != 0)
         return false;
@@ -597,7 +602,141 @@ bool secretInventory(const QString& home, const QString& fingerprint,
     return true;
 }
 
+enum class GripState { Absent, OnDisk, Elsewhere, Unknown };
+
+GripState gripState(const ContextHandle& agent, const QString& grip)
+{
+    // These also come from the settings file, so nothing but a keygrip may
+    // reach the Assuan command line.
+    if (grip.size() != 40 || normalizedFingerprint(grip.toLatin1()) != grip)
+        return GripState::Unknown;
+    KeyInfo info{grip.toLatin1()};
+    gpgme_error_t operation = GPG_ERR_GENERAL;
+    if (gpgme_op_assuan_transact_ext(agent.handle, ("KEYINFO " + info.grip).constData(), nullptr, nullptr,
+                                     nullptr, nullptr, keyInfoStatus, &info, &operation) != GPG_ERR_NO_ERROR)
+        return GripState::Unknown;
+    if (gpgme_err_code(operation) == GPG_ERR_NOT_FOUND)
+        return GripState::Absent;
+    if (operation != GPG_ERR_NO_ERROR || info.replies != 1)
+        return GripState::Unknown;
+    return info.onDisk ? GripState::OnDisk : GripState::Elsewhere;
+}
+
+// The agent of `home`, started if need be: gpg would start it on first use.
+bool runningAgent(ContextHandle& agent, const QString& home)
+{
+    QStringList arguments{QStringLiteral("--launch"), QStringLiteral("gpg-agent")};
+    if (!home.isEmpty())
+        arguments = QStringList{QStringLiteral("--homedir"), home} + arguments;
+    QProcess launch;
+    launch.start(QStringLiteral("gpgconf"), arguments);
+    return launch.waitForStarted(5000) && launch.waitForFinished(5000)
+        && launch.exitStatus() == QProcess::NormalExit && launch.exitCode() == 0 && agentContext(agent, home);
+}
+
+struct LookedUpKey
+{
+    bool known = false; // GnuPG answered; a null key then means it has none.
+    gpgme_key_t key = nullptr;
+    LookedUpKey() = default;
+    LookedUpKey(const LookedUpKey&) = delete;
+    LookedUpKey& operator=(const LookedUpKey&) = delete;
+    ~LookedUpKey() { if (key) gpgme_key_unref(key); }
+};
+
+void lookUp(LookedUpKey& out, ContextHandle& context, const QString& home, const QString& fingerprint)
+{
+    const auto path = home.toUtf8();
+    if (gpgme_new(&context.handle) != GPG_ERR_NO_ERROR
+        || gpgme_ctx_set_engine_info(context.handle, GPGME_PROTOCOL_OpenPGP, nullptr,
+                                     path.isEmpty() ? nullptr : path.constData()) != GPG_ERR_NO_ERROR
+        || gpgme_set_keylist_mode(context.handle, GPGME_KEYLIST_MODE_LOCAL | GPGME_KEYLIST_MODE_WITH_SECRET
+                                      | GPGME_KEYLIST_MODE_WITH_KEYGRIP) != GPG_ERR_NO_ERROR)
+        return;
+    const auto error = gpgme_get_key(context.handle, fingerprint.toLatin1().constData(), &out.key, 0);
+    out.known = error == GPG_ERR_NO_ERROR || (gpgme_err_code(error) == GPG_ERR_EOF && !out.key);
+}
+
+QStringList secretKeygrips(gpgme_key_t key)
+{
+    QStringList out;
+    for (auto sub = key->subkeys; sub; sub = sub->next)
+        if (sub->secret && sub->keygrip)
+            out.append(QString::fromLatin1(sub->keygrip));
+    return out;
+}
+
+// What importing `fingerprint` from the scratch home would add to `home`, or
+// nothing when any part is there already or that can't be established.
+std::optional<AddedPgpKey> newTo(const QString& home, const QString& scratchHome, const QString& fingerprint)
+{
+    ContextHandle scratchContext, homeContext, agent;
+    LookedUpKey incoming, existing;
+    lookUp(incoming, scratchContext, scratchHome, fingerprint);
+    lookUp(existing, homeContext, home, fingerprint);
+    if (!incoming.key || !existing.known || existing.key)
+        return std::nullopt;
+    const AddedPgpKey out{fingerprint, secretKeygrips(incoming.key)};
+    if (out.keygrips.isEmpty() || !runningAgent(agent, home))
+        return std::nullopt;
+    for (const auto& grip : out.keygrips)
+        if (gripState(agent, grip) != GripState::Absent) // the agent may know a key the keyring doesn't
+            return std::nullopt;
+    return out;
+}
+
+PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& added, const QString& home)
+{
+    if (normalizedFingerprint(added.fingerprint.toLatin1()) != added.fingerprint || added.fingerprint.isEmpty())
+        return PgpKeyRemoval::Failed; // never a name or address: GnuPG would match any key with it
+    ContextHandle context;
+    LookedUpKey held;
+    lookUp(held, context, home, added.fingerprint);
+    if (!held.known || added.keygrips.isEmpty())
+        return PgpKeyRemoval::Failed;
+    if (held.key)
+        for (const auto& grip : secretKeygrips(held.key))
+            if (!added.keygrips.contains(grip))
+                return PgpKeyRemoval::Kept;
+    // ponytail: a secret key the user since reused in another certificate is
+    // not noticed; list all secret keys by keygrip if anyone does that.
+    for (const auto& grip : added.keygrips) {
+        const auto state = gripState(agent, grip);
+        if (state == GripState::Unknown)
+            return PgpKeyRemoval::Failed;
+        if (state == GripState::Elsewhere)
+            return PgpKeyRemoval::Kept;
+    }
+    for (const auto& grip : added.keygrips) {
+        if (gripState(agent, grip) == GripState::Absent)
+            continue;
+        // Without --force the agent asks through pinentry.
+        gpgme_error_t operation = GPG_ERR_GENERAL;
+        gpgme_op_assuan_transact_ext(agent.handle, ("DELETE_KEY --force " + grip.toLatin1()).constData(), nullptr,
+                                     nullptr, nullptr, nullptr, nullptr, nullptr, &operation);
+        if (gripState(agent, grip) != GripState::Absent)
+            return PgpKeyRemoval::Failed;
+    }
+    if (held.key && gpgme_op_delete_ext(context.handle, held.key, GPGME_DELETE_FORCE) != GPG_ERR_NO_ERROR)
+        return PgpKeyRemoval::Failed;
+    return PgpKeyRemoval::Removed;
+}
+
 } // namespace
+
+PgpKeyRemoval removeAddedKeys(const QList<AddedPgpKey>& keys, const QString& homeDirectory)
+{
+    if (keys.isEmpty())
+        return PgpKeyRemoval::Removed;
+    ensureGpgmeInitialised();
+    ContextHandle agent;
+    if (!runningAgent(agent, homeDirectory))
+        return PgpKeyRemoval::Failed;
+    auto worst = PgpKeyRemoval::Removed;
+    for (const auto& key : keys)
+        worst = std::max(worst, removeAddedKey(agent, key, homeDirectory));
+    return worst;
+}
 
 PgpImportResult importPublicKey(const QByteArray& armoredPublicKey, const QString& expectedFingerprint,
                                  const QString& homeDirectory)
@@ -771,7 +910,7 @@ ContactKeyProblem contactKeyProblem(const QByteArray& armored, const QStringList
 }
 
 PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QString& expectedFingerprint,
-                                  const QString& homeDirectory)
+                                  const QString& homeDirectory, QList<AddedPgpKey>* added)
 {
     const auto info = goKeyInfo(armoredPrivateKey.bytes());
     const bool modern = info.value(QStringLiteral("modern")).toBool();
@@ -824,6 +963,7 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
         out.detail = QStringLiteral("fingerprint mismatch");
         return out;
     }
+    const auto addition = added ? newTo(homeDirectory, scratch.path(), observed) : std::nullopt;
     QString imported;
     bool changed = false;
     if (!importInto(homeDirectory, armoredPrivateKey.bytes(), true, &imported, &changed, &detail)) {
@@ -831,6 +971,8 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
         out.detail = detail;
         return out;
     }
+    if (addition)
+        added->append(*addition);
     if ((modern || goPgpHasKey(observed, homeDirectory)) && !storeGoPgpKey(armoredPrivateKey.bytes(), observed, homeDirectory)) {
         out.status = PgpImportStatus::Rejected;
         out.detail = QStringLiteral("could not retain the complete OpenPGP certificate");
@@ -843,7 +985,7 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
 
 PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
     const PgpKeyringSnapshot& expected, const QString& homeDirectory,
-    const std::function<bool()>& stillCurrent)
+    const std::function<bool()>& stillCurrent, QList<AddedPgpKey>* added)
 {
     RingPayload ring;
     if (!RingReader(keyringJson.bytes()).read(ring))
@@ -887,7 +1029,7 @@ PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
             if (!storeGoPgpKey(member.privateKey.bytes(), member.fingerprint, homeDirectory)) return PgpKeyringImportStatus::ImportFailed;
             // Preserve classical v4 sending through the existing agent.
             if (goKeyInfo(member.privateKey.bytes()).value(QStringLiteral("version")).toInt() == 4) {
-                const auto legacy = importPrivateKey(member.privateKey, member.fingerprint, homeDirectory).status;
+                const auto legacy = importPrivateKey(member.privateKey, member.fingerprint, homeDirectory, added).status;
                 if (legacy != PgpImportStatus::Imported && legacy != PgpImportStatus::Unchanged) return PgpKeyringImportStatus::ImportFailed;
             }
         }
@@ -918,11 +1060,14 @@ PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
     for (const auto& member : ring.members) {
         if (stillCurrent && !stillCurrent())
             return PgpKeyringImportStatus::Cancelled;
+        const auto addition = added ? newTo(homeDirectory, scratch.directory.path(), member.fingerprint) : std::nullopt;
         QString observed, detail;
         bool changed = false;
         if (!importInto(homeDirectory, member.privateKey.bytes(), true, &observed, &changed, &detail)
             || observed != member.fingerprint)
             return PgpKeyringImportStatus::ImportFailed;
+        if (addition)
+            added->append(*addition);
         QSet<QString> persisted;
         if (!secretInventory(homeDirectory, member.fingerprint, false, persisted))
             return PgpKeyringImportStatus::ImportFailed;
@@ -940,18 +1085,19 @@ PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
 }
 
 PgpKeyringImportStatus importDeviceDelivery(int version, const SecureBytes& plaintext,
-    const PgpKeyringSnapshot& expected, const QString& homeDirectory, const std::function<bool()>& stillCurrent)
+    const PgpKeyringSnapshot& expected, const QString& homeDirectory, const std::function<bool()>& stillCurrent,
+    QList<AddedPgpKey>* added)
 {
     // The authenticated generation selects complete-ring import, never the
     // plaintext's apparent shape. Converted accounts cannot acknowledge one key.
     if (version == 5 || (version == 6 && expected.materialGeneration > 0))
-        return importPrivateKeyring(plaintext, expected, homeDirectory, stillCurrent);
+        return importPrivateKeyring(plaintext, expected, homeDirectory, stillCurrent, added);
     if (version == 6 && (expected.materialGeneration != 0 || !expected.keyFingerprints.isEmpty()
         || !expected.activeV4.isEmpty() || !expected.activeV6.isEmpty()))
         return PgpKeyringImportStatus::Rejected;
     if (version != 4 && version != 6)
         return PgpKeyringImportStatus::Rejected;
-    switch (importPrivateKey(plaintext, expected.activeFingerprint, homeDirectory).status) {
+    switch (importPrivateKey(plaintext, expected.activeFingerprint, homeDirectory, added).status) {
     case PgpImportStatus::Imported: return PgpKeyringImportStatus::Imported;
     case PgpImportStatus::Unchanged: return PgpKeyringImportStatus::Unchanged;
     case PgpImportStatus::EngineUnavailable: return PgpKeyringImportStatus::EngineUnavailable;

@@ -22,12 +22,18 @@ namespace {
 struct ImportResult
 {
     PgpKeyringImportStatus imported = PgpKeyringImportStatus::EngineUnavailable;
+    QList<AddedPgpKey> added;
     bool enrollmentStateReported = false;
 };
 
 bool importSucceeded(PgpKeyringImportStatus status)
 {
     return status == PgpKeyringImportStatus::Imported || status == PgpKeyringImportStatus::Unchanged;
+}
+
+QString keyRemovalFailed()
+{
+    return i18n("The mail key could not be removed from GnuPG. The pairing itself is gone.");
 }
 }
 
@@ -40,6 +46,9 @@ PgpEnrollmentController::PgpEnrollmentController(PairingStore& pairingStore, Set
     connect(&m_pollTimer, &QTimer::timeout, this, &PgpEnrollmentController::poll);
     m_codeTimer.setInterval(1000);
     connect(&m_codeTimer, &QTimer::timeout, this, &PgpEnrollmentController::refreshCode);
+    pairingMayHaveChanged();
+    if (canRetryKeyRemoval())
+        m_keyRemovalStatus = keyRemovalFailed();
 }
 
 void PgpEnrollmentController::setState(State state, const QString& status)
@@ -184,7 +193,7 @@ void PgpEnrollmentController::poll()
                  url = m_serverBaseUrl, auth = m_auth](HttpClient& http) mutable {
                     ImportResult importResult;
                     importResult.imported = importDeviceDelivery(version, key, expected, {},
-                                                                 [cancelled] { return !cancelled->load(); });
+                                                                 [cancelled] { return !cancelled->load(); }, &importResult.added);
                     key.clear();
                     if (importSucceeded(importResult.imported)) {
                         const PgpDeviceEnrollmentClient client(http);
@@ -195,7 +204,13 @@ void PgpEnrollmentController::poll()
                     }
                     return importResult;
                 },
-                [this, attempt = m_attempt, ring, generation = expected.materialGeneration](const ImportResult& importResult) {
+                [this, attempt = m_attempt, ring, generation = expected.materialGeneration, identity = m_identity,
+                 subscriberId = m_subscriberId, serverBase = m_serverBaseText](const ImportResult& importResult) {
+                    // Also after a failed or cancelled import, which may have
+                    // added some of the keys. Unrecorded keys stay.
+                    if (!importResult.added.isEmpty() && m_pairingStore.stillCurrent(identity)
+                        && !m_settingsStore.recordAddedPgpKeys(subscriberId, serverBase, importResult.added))
+                        qWarning("PgpEnrollmentController: could not record which keys were added to GnuPG");
                     if (attempt != m_attempt)
                         return;
                     if (!m_pairingStore.stillCurrent(m_identity)) {
@@ -271,4 +286,58 @@ void PgpEnrollmentController::pairingMayHaveChanged()
 {
     if (m_state != Idle && !m_pairingStore.stillCurrent(m_identity))
         cancel();
+    // Whatever is paired now may use the key a failed removal left behind.
+    if (!m_settingsStore.pgpKeysAwaitingRemoval().isEmpty() && m_pairingStore.load().has_value()) {
+        m_settingsStore.setPgpKeysAwaitRemoval(false);
+        setKeyRemovalStatus({});
+    }
+}
+
+void PgpEnrollmentController::setKeyRemovalStatus(const QString& status)
+{
+    m_keyRemovalStatus = status;
+    emit keyRemovalChanged();
+}
+
+bool PgpEnrollmentController::canRetryKeyRemoval() const
+{
+    return !m_removingKey && !m_settingsStore.pgpKeysAwaitingRemoval().isEmpty();
+}
+
+bool PgpEnrollmentController::canRemoveAccountKey() const
+{
+    const std::optional<DevicePairing> pairing = m_pairingStore.load();
+    return pairing.has_value()
+        && !m_settingsStore.addedPgpKeys(pairing->subscriberId, pairing->serverBaseUrl).isEmpty();
+}
+
+void PgpEnrollmentController::unpaired(bool removeKey)
+{
+    if (!removeKey) {
+        m_settingsStore.forgetAddedPgpKeys();
+        return;
+    }
+    m_settingsStore.setPgpKeysAwaitRemoval(true);
+    retryKeyRemoval();
+}
+
+void PgpEnrollmentController::retryKeyRemoval()
+{
+    // The pairing check repeats pairingMayHaveChanged()'s: never delete a key in use.
+    if (!canRetryKeyRemoval() || m_pairingStore.load().has_value())
+        return;
+    m_removingKey = true;
+    setKeyRemovalStatus(i18n("Removing the mail key from GnuPG…"));
+    m_executor.run(
+        this, [keys = m_settingsStore.pgpKeysAwaitingRemoval()](HttpClient&) { return removeAddedKeys(keys); },
+        [this](PgpKeyRemoval removal) {
+            m_removingKey = false;
+            if (removal != PgpKeyRemoval::Failed)
+                m_settingsStore.forgetAddedPgpKeys();
+            setKeyRemovalStatus(removal == PgpKeyRemoval::Failed ? keyRemovalFailed()
+                : removal == PgpKeyRemoval::Kept
+                ? i18n("The mail key was changed after %1 added it, so it stays in GnuPG as your own key.", QStringLiteral(KY_BRAND_NAME))
+                : i18n("The mail key was removed from this computer."));
+            pairingMayHaveChanged();
+        });
 }

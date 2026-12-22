@@ -362,9 +362,25 @@ has its own content-addressed entry; a public index retains historical revisions
 NetworkExecutor is its single writer. Import checks the entire ring and authenticated
 snapshot before writes and verifies each durable write by reading it back. Failed
 or cancelled import never acknowledges enrollment. Existing keys stay on failed
-imports, unpair and wipe, as they do in the user's GnuPG keyring. Go revisions
+imports, unpair and wipe, as they do in the user's GnuPG keyring unless the user
+asks unpair to remove them (below). Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
+
+**Unpair may remove the account's key from GnuPG** (owner decision 2026-12-22),
+off by default. Rules that must hold:
+- Offer it only for keys enrollment recorded as added (`AddedPgpKey`, in
+  `SettingsStore`): GnuPG had neither the public key nor any of its secret keys.
+  Ask the agent as well as the keyring, because a Flatpak's keyring starts empty
+  while the host's agent does not. No record means it is the user's own key.
+- One account's record at a time. Unpairing with the key kept drops the record,
+  so the key counts as the user's own from then on.
+- Delete by exact fingerprint and keygrip, secret keys before the public key. A
+  key that gained another secret subkey or moved to a card stays.
+- `DELETE_KEY --force` only: without it the agent asks through pinentry and
+  blocks the network worker.
+- Unpair completes first. A failed removal is shown, survives a restart and can
+  be repeated until something is paired again.
 
 Enrollment generates an ephemeral X-Wing seed held in SecureBytes for one ceremony;
 only its public key is published. Cancel/import completion clears it. Durable
