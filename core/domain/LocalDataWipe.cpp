@@ -4,6 +4,7 @@
 #include "db/ProfileDatabase.h"
 #include "db/SecurityWipe.h"
 #include "domain/PairingStore.h"
+#include "pgp/AppKeyFolder.h"
 #include "pgp/GoPgpBackend.h"
 #include "security/AppLockStore.h"
 #include "security/DatabaseKeyStore.h"
@@ -18,7 +19,7 @@ LocalDataWipe::LocalDataWipe(Database& database, DatabaseKeyStore& databaseKeySt
                               PairingStore& pairingStore, AppLockStore& appLockStore,
                               SettingsStore& settingsStore, CursorStore& cursorStore,
                               const QString& dataDir, const QString& currentDatabasePath,
-                              const QStringList& legacyDatabasePaths)
+                              const QStringList& legacyDatabasePaths, const QString& appKeyFolder)
     : m_database(database)
     , m_databaseKeyStore(databaseKeyStore)
     , m_pairingStore(pairingStore)
@@ -28,6 +29,7 @@ LocalDataWipe::LocalDataWipe(Database& database, DatabaseKeyStore& databaseKeySt
     , m_dataDir(dataDir)
     , m_currentDatabasePath(currentDatabasePath)
     , m_legacyDatabasePaths(legacyDatabasePaths)
+    , m_appKeyFolder(appKeyFolder)
 {
 }
 
@@ -149,6 +151,7 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     result.pairingCleared = m_pairingStore.clear();
     result.lockCleared = m_appLockStore.clear();
     result.mailKeysCleared = clearGoPgpKeys();
+    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder) && result.mailKeysCleared;
 
     // Not part of the result: this is a preference, not a secret, and a
     // failure to reset it leaks nothing.
@@ -169,6 +172,11 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
         result.databaseReopenedAs = openProfileDatabase(m_database, m_databaseKeyStore, m_currentDatabasePath);
 
     return result;
+}
+
+bool LocalDataWipe::clearLateKeys()
+{
+    return !m_settingsStore.deviceErased() || clearAppKeyFolder(m_appKeyFolder);
 }
 
 LocalDataWipeResult LocalDataWipe::wipeOnDiskDataOnly()

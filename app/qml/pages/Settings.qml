@@ -1134,7 +1134,7 @@ Item {
                     Explain {
                         text: AppLock.wipeAfterAttempts === 0
                             ? i18n("%1 will not erase itself, however many attempts fail. Repeated failures are still slowed down and eventually refused until you restart the app. Anyone who takes this computer can keep guessing.", brandName)
-                            : i18n("Cached mail, contacts, this device's pairing and the mail keys kept in the system's secret store are erased after this many consecutive failed attempts. Keys in GnuPG stay, and your mail on the server is not affected. To read encrypted mail here afterwards, you have to set up your mail key again from another copy, such as webmail.")
+                            : i18n("Cached mail, contacts, this device's pairing and the mail keys %1 keeps itself are erased after this many consecutive failed attempts. Keys in your own GnuPG keyring stay, and your mail on the server is not affected. To read encrypted mail here afterwards, you have to set up your mail key again from another copy, such as webmail.", brandName)
                     }
                 }
 

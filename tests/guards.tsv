@@ -662,6 +662,15 @@ core/pgp/GoPgpBackend.cpp	        if (gate.wiped)	        if (false)	GoPgpBacken
 core/pgp/GoPgpBackend.cpp	    if (!recordBlob(filed, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))	    if (!secretStore->setBytes(name, inspected.data.bytes()))	GoPgpBackendTest:aWipeFindsAKeyWhoseImportNeverFinished
 core/pgp/GoPgpBackend.cpp	        ids += blobIdsIn(held.value);	        ids += keyIndex(home).value_or(QStringList{});	GoPgpBackendTest:aWipeFindsTheKeysADamagedListNames
 core/pgp/GoPgpBackend.cpp	        ok = ok && secretStore->remove(list);	        ok = secretStore->remove(list) && ok;	GoPgpBackendTest:aKeyThatResistedTheWipeIsFoundAgain
+# In the Flatpak also the app's own GnuPG folder, and never the user's keyring.
+core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder) && result.mailKeysCleared;	    (void)0;	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
+core/domain/TrackedWipe.cpp	    if (!m_tripwire.isArmed() && m_wipe.clearLateKeys())	    if (!m_tripwire.isArmed())	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/domain/LocalDataWipe.cpp	    return !m_settingsStore.deviceErased() || clearAppKeyFolder(m_appKeyFolder);	    return clearAppKeyFolder(m_appKeyFolder);	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/pgp/AppKeyFolder.cpp	    return same && !error ? folder : QString();	    return folder;	AppKeyFolderTest:onlyAFlatpaksOwnFolderIsTheApps
+core/pgp/AppKeyFolder.cpp	    if (id.isEmpty() || !QFileInfo::exists(flatpakInfo))	    if (id.isEmpty())	AppKeyFolderTest:onlyAFlatpaksOwnFolderIsTheApps
+core/pgp/AppKeyFolder.cpp	        if (it->symlink_status(unknown).type() != fs::file_type::directory)	        if (true)	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
+core/pgp/AppKeyFolder.cpp	        ok = ok && !failed;	        ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
+core/pgp/AppKeyFolder.cpp	    bool ok = !error;	    bool ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
 
 # --- unpair may remove the account's mail key from GnuPG (2026-12-22): only a
 # key enrollment provably added, only for that account, by exact keygrip, never

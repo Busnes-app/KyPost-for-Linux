@@ -14,7 +14,9 @@
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QJsonObject>
 #include <QScopeGuard>
@@ -70,6 +72,16 @@ private:
     QHash<QString, QString> m_values;
 };
 
+// A public test key, stored the way an enrollment stores one.
+bool storeTestMailKey()
+{
+    QFile file(QStringLiteral(KYPOST_GO_TESTDATA "/openpgp-v6/v6-pqc.sec.asc"));
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray key = file.readAll();
+    return storeGoPgpKey(key, goKeyInfo(key).value(QStringLiteral("fingerprint")).toString());
+}
+
 // Everything LocalDataWipe needs, plus a seeded row so "the tables were
 // wiped" is an observable change rather than a no-op.
 struct WipeFixture
@@ -85,6 +97,7 @@ struct WipeFixture
     std::unique_ptr<SettingsStore> settingsStore;
     std::unique_ptr<CursorStore> cursorStore;
     std::unique_ptr<LocalDataWipe> wipe;
+    QString appKeyFolder; // set before build(): the Flatpak case
 
     // `databasePath` empty keeps the session in memory, which is what main()
     // does under Hostile Location Protection. Passing a path is the ordinary
@@ -122,7 +135,7 @@ struct WipeFixture
         cursorStore = std::make_unique<CursorStore>(dataDir.filePath(QStringLiteral("cursors.ini")));
         wipe = std::make_unique<LocalDataWipe>(database, *databaseKeyStore, *pairingStore, *appLockStore,
                                                 *settingsStore, *cursorStore, dataDir.path(), databasePath,
-                                                QStringList{});
+                                                QStringList{}, appKeyFolder);
         return true;
     }
 
@@ -150,6 +163,9 @@ private slots:
     void aFinishedRecoveryLeavesASessionWhoseWritesSurvive();
     void aMailKeyThatStaysIsDeletedOnTheNextLaunch();
     void theUsersGnupgKeysStay();
+    void theFlatpaksOwnGnupgKeysGo();
+    void aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch();
+    void replacingAnAccountKeepsTheMailKeys();
 };
 
 // The ordinary path: everything erased, marker gone, next launch has nothing
@@ -370,15 +386,102 @@ void TrackedWipeTest::theUsersGnupgKeysStay()
     });
 
     WipeFixture f;
-    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
-    setGoPgpSecretStore(f.secureStore.get());
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
     const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeTestMailKey());
     WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
     QVERIFY(TrackedWipe(tripwire, *f.wipe).wipeEverything().erased());
+    QVERIFY(store.blobs.isEmpty());
 
     const QByteArray message = gnupg.encryptToTestKey("still readable");
     QVERIFY(!message.isEmpty());
     QCOMPARE(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext, QByteArray("still readable"));
+}
+
+// In the Flatpak the GnuPG folder is the app's own, so its keys are erased and owed
+// like the rest. The agent keeps running and takes the key of the next enrollment.
+void TrackedWipeTest::theFlatpaksOwnGnupgKeysGo()
+{
+    GnupgFixture gnupg;
+    QVERIFY(gnupg.build());
+    const auto stopAgent = qScopeGuard([&] { GnupgFixture::killAgent(gnupg.path()); });
+    const QByteArray message = gnupg.encryptToTestKey("readable");
+    const QByteArray copy = gnupg.exportSecretKeys({QStringLiteral("test@example.com")});
+    QVERIFY(!copy.isEmpty());
+    QCOMPARE(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext, QByteArray("readable"));
+
+    WipeFixture f;
+    f.appKeyFolder = gnupg.path();
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    TrackedWipe tracked(tripwire, *f.wipe);
+
+    QVERIFY(f.wipe->wipeCachedAccountData().complete()); // another account: the keys stay
+    QCOMPARE(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext, QByteArray("readable"));
+
+    const QString secrets = gnupg.path() + QStringLiteral("/private-keys-v1.d");
+    QFile::setPermissions(secrets, QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+    if (QFileInfo(secrets).isWritable())
+        QSKIP("root can delete from a read-only directory");
+    const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.result.mailKeysCleared);
+    QVERIFY(!outcome.erased());
+    QVERIFY(tripwire.isArmed());
+
+    QFile::setPermissions(secrets, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    QVERIFY(tracked.recoverIfInterrupted().nowErased);
+    QVERIFY(!tripwire.isArmed());
+    QVERIFY(QDir(secrets).entryList(QDir::Files | QDir::Hidden).isEmpty());
+    QVERIFY(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext.isEmpty());
+
+    gnupg.importKeys(copy);
+    QCOMPARE(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext, QByteArray("readable"));
+}
+
+void TrackedWipeTest::aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch()
+{
+    QTemporaryDir folder;
+    WipeFixture f;
+    f.appKeyFolder = folder.path();
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    TrackedWipe tracked(tripwire, *f.wipe);
+    const QString late = folder.filePath(QStringLiteral("late.key"));
+    const auto write = [&] {
+        QFile file(late);
+        return file.open(QIODevice::WriteOnly) && file.write("x") == 1;
+    };
+
+    QVERIFY(tracked.wipeEverything().erased());
+    QVERIFY(write()); // the import that was running ends now
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+    QVERIFY(!QFileInfo::exists(late));
+
+    f.settingsStore->setDeviceErased(false); // paired again: the key is the new one
+    QVERIFY(write());
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+    QVERIFY(QFileInfo::exists(late));
+}
+
+// Only the full wipe takes them: replacing an account and Hostile Location
+// Protection clear caches, not keys.
+void TrackedWipeTest::replacingAnAccountKeepsTheMailKeys()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeTestMailKey());
+
+    QVERIFY(f.wipe->wipeCachedAccountData().tablesWiped);
+    QVERIFY(f.wipe->wipeOnDiskDataOnly().tablesWiped);
+    QCOMPARE(store.blobs.size(), 1);
+    QVERIFY(!loadGoPgpKeys().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TrackedWipeTest)

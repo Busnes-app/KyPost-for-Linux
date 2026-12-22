@@ -29,12 +29,14 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ### Changes
 - **Remove pairing** can now also remove the account's mail key from this computer: tick **Also remove this account's mail key from this computer**. It is off by default. A key in GnuPG is offered only when enrolling this device added it; one that was there before, or that the app can't tell it added, stays. If the removal fails, the unpairing still completes and Settings offers **Try again**. Pairing this device with another account asks the same question.
 - OpenPGP v6 and post-quantum keys in the system's secret store now belong to the account they were enrolled for. A key that stays after unpairing isn't used for another account and works again when the same account is paired.
-- Erasing this device after too many wrong PINs now also deletes the OpenPGP v6 and post-quantum keys the app keeps in the system's secret store. A key that could not be deleted is deleted at the next start. Keys in your GnuPG keyring stay. The unlock screen warns with the number of attempts you chose, and the pairing page says after an erase what is gone.
+- Erasing this device after too many wrong PINs now also deletes the mail keys the app keeps itself: OpenPGP v6 and post-quantum keys in the system's secret store and, in the Flatpak, every key in the app's own GnuPG folder. A key that could not be deleted is deleted at the next start. Keys in your GnuPG keyring stay. The unlock screen warns with the number of attempts you chose, and the pairing page says after an erase what is gone.
+- **Flatpak:** an enrolled GnuPG key stays after the app is closed. The Flatpak kept GnuPG's list of keys in memory only, so encrypted mail could not be read or signed after a restart. The list is now kept in `~/.var/app/com.kysecurity.mail/.gnupg`, readable by you alone. On a computer without a running GnuPG agent the key itself is stored there too, with the same protection as in `~/.gnupg` with the other packages: a key without a passphrase is not encrypted. Enrolling also works now when `GNUPGHOME` is set on the computer.
 
 ### Upgrade impact
 - Keys that an earlier version added to GnuPG were not recorded, so they count as your own and are not offered for removal. Nothing is removed unless you tick the box.
 - Keys already in the secret store go to the account paired when this version first starts. If no account is paired then, they stay unused; enroll the device again after pairing.
-- After an erase, pair and enroll the device again to read encrypted mail.
+- Erase after wrong PINs: nothing to do until one happens. After one, pair and enroll the device again to read encrypted mail.
+- Flatpak: if a GnuPG key was enrolled before, enroll this device once more from webmail. Other packages: nothing to do. No data, account or configuration migration is required.
 
 ## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
 

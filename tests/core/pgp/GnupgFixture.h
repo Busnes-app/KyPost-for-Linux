@@ -171,6 +171,11 @@ public:
                        + uids);
     }
 
+    void importKeys(const QByteArray& armored) const
+    {
+        runWithInput(QStringLiteral("gpg"), { QStringLiteral("--batch"), QStringLiteral("--import") }, armored);
+    }
+
     // The armored PRIVATE key(s) -- what the enrollment path imports. One uid
     // or several; the several-uid form is the smuggling case for that path.
     QByteArray exportSecretKeys(const QStringList& uids) const

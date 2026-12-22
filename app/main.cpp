@@ -10,6 +10,7 @@
 #include "pairing/MfaController.h"
 #include "pairing/PairingController.h"
 #include "pgp/PgpQrController.h"
+#include "pgp/AppKeyFolder.h"
 #include "pgp/GoPgpBackend.h"
 #include "pgp/PgpQrScanner.h"
 #include "pgp/PgpEnrollmentController.h"
@@ -207,6 +208,14 @@ int main(int argc, char* argv[])
     // Icon-only buttons need named icons outside a KDE session too.
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
     app.setWindowIcon(bundledAppIcon());
+
+    // The key folder the manifest keeps (--persist=.gnupg). Flatpak makes it
+    // readable by other users; closed here, before anything can write a key.
+    if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))
+        && PrivatePath::ensureDirectory(QDir::homePath() + QStringLiteral("/.gnupg"))
+            != PrivatePath::Status::Ready) {
+        qCritical("main: the GnuPG folder of this Flatpak could not be closed to other users");
+    }
 
     // Task 48: KI18n translation domain. Per KLocalizedString::
     // setApplicationDomain()'s own doc comment ("This function should be
@@ -820,7 +829,7 @@ int main(int argc, char* argv[])
     // erases the stored PIN, and an AppLockManager constructed before that
     // would already be holding the pre-wipe answer to "is there a lock".
     LocalDataWipe localDataWipe(database, databaseKeyStore, pairingStore, appLockStore, settingsStore,
-                                 cursorStore, dataDir, newDbPath, legacyDbPaths);
+                                 cursorStore, dataDir, newDbPath, legacyDbPaths, appKeyFolder());
     WipeTripwire wipeTripwire(dataDir + QStringLiteral("/wipe-pending"));
     TrackedWipe trackedWipe(wipeTripwire, localDataWipe);
 
@@ -1081,7 +1090,7 @@ int main(int argc, char* argv[])
                           if (!wiped.lockCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the stored PIN material could not be removed");
                           if (!wiped.mailKeysCleared)
-                              qCritical("App lock: WIPE INCOMPLETE -- the mail keys in the secret store could not be removed");
+                              qCritical("App lock: WIPE INCOMPLETE -- the mail keys this app keeps could not be removed");
                           if (!wiped.databaseKeyCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the database encryption key is still in "
                                         "the secret store; a recovered copy of the database file is still "

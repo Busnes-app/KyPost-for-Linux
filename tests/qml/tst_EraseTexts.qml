@@ -75,7 +75,7 @@ TestCase {
         verify(!notice.visible, "nothing was erased")
         Pairing.deviceErased = true
         verify(notice.visible)
-        for (const part of ["mail keys", "GnuPG stay", "another copy"])
+        for (const part of ["mail keys", "GnuPG keyring stay", "another copy"])
             verify(notice.text.indexOf(part) >= 0, notice.text)
         AppLock.wipeIncomplete = true
         verify(!notice.visible, "the banner says that not everything is gone")

@@ -8,17 +8,21 @@
 #include "net/NetworkExecutor.h"
 #include "net/HttpClient.h"
 #include "net/NativeRegistrationClient.h"
+#include "pgp/GoPgpBackend.h"
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
 
 #include "../../core/net/FakeRelayServer.h"
 #include "../../core/net/TestTls.h"
 
+#include <QFile>
+#include <QHash>
 #include <QJsonObject>
 #include <QMap>
 #include <QNetworkAccessManager>
 #include <QDateTime>
 #include <QElapsedTimer>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QSslSocket>
 #include <QTemporaryDir>
@@ -845,11 +849,44 @@ void PairingControllerTest::pairFromPastedLinkRejectsNonLinkTextWithNoNetworkCal
     QVERIFY(fake.receivedRequest().isEmpty());
 }
 
+namespace {
+// The file store of the tests takes no binary values, so the keys sit beside it.
+class KeyHoldingStore : public SecureStoreFile
+{
+public:
+    using SecureStoreFile::SecureStoreFile;
+    bool setBytes(const QString& key, const QByteArray& value) override
+    {
+        blobs.insert(key, QByteArray(value.constData(), value.size())); // deep: the caller wipes its copy
+        return true;
+    }
+    BytesResult readBytes(const QString& key) const override
+    {
+        if (!blobs.contains(key))
+            return { ReadStatus::Absent, {} };
+        const QByteArray held = blobs.value(key);
+        return { ReadStatus::Found, SecureBytes(QByteArray(held.constData(), held.size())) };
+    }
+    bool remove(const QString& key) override
+    {
+        blobs.remove(key);
+        return SecureStoreFile::remove(key);
+    }
+    QHash<QString, QByteArray> blobs;
+};
+} // namespace
+
 void PairingControllerTest::refreshFromStoreReflectsPreSeededPairingStoreAndRemovePairingClears()
 {
     QTemporaryDir secureDir;
     QVERIFY(secureDir.isValid());
-    SecureStoreFile secureStore(secureDir.path());
+    KeyHoldingStore secureStore(secureDir.path());
+    setGoPgpSecretStore(&secureStore);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QFile keyFile(QStringLiteral(KYPOST_GO_TESTDATA "/openpgp-v6/v6-pqc.sec.asc")); // public test key
+    QVERIFY(keyFile.open(QIODevice::ReadOnly));
+    const QByteArray key = keyFile.readAll();
+    QVERIFY(storeGoPgpKey(key, goKeyInfo(key).value(QStringLiteral("fingerprint")).toString()));
     PairingStore pairingStore(secureStore);
 
     DevicePairing pairing;
@@ -895,6 +932,9 @@ void PairingControllerTest::refreshFromStoreReflectsPreSeededPairingStoreAndRemo
     QVERIFY(controller.deviceId().isEmpty());
     QVERIFY(controller.pairedServerHost().isEmpty());
     QVERIFY(!pairingStore.load().has_value());
+    // Unpairing keeps the mail keys; only the full wipe deletes them.
+    QCOMPARE(secureStore.blobs.size(), 1);
+    QVERIFY(!loadGoPgpKeys().isEmpty());
 }
 
 void PairingControllerTest::removePairingSkipsNetworkCallWhenNoDeviceSecretStored()
