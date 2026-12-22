@@ -8,6 +8,7 @@
 - **Flatpak: "no key" after a restart:** versions up to 0.6.1 lost the enrolled GnuPG key when the app ended. Update, then enroll this device once more from webmail; the key stays from then on.
 - **Flatpak: the key is gone after a GnuPG agent was set up:** without a GnuPG agent on the computer the app keeps the key in its own folder. Once an agent runs, the app uses that one, and it doesn't have the key. Enroll this device once more.
 - **No notifications:** inspect UnifiedPush or wait for the polling fallback, then check actual synchronization.
+- **"Has not finished erasing this device" when pairing:** an erase after too many wrong PINs could not delete everything. Check that the OS secret store is running and unlocked, then restart the app; it tries again at every start. If the message stays, it names what is left and where: delete that by hand and restart. Your mail on the server is not affected.
 - **Keyring waits on startup:** unlock the session keyring and inspect Secret Service availability.
 
 When reporting a problem, include the product version, platform, failed task and a redacted error. Exclude pairing links, device secrets, recovery codes, custodian shares and private content.

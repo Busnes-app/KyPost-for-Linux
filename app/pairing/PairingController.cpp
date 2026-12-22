@@ -379,6 +379,47 @@ void PairingController::setAppLocked(bool locked)
     pollApproval();
 }
 
+void PairingController::setWipeRecovery(const TrackedWipe::RecoveryOutcome& recovery, const QString& dataDir,
+                                        const QString& keyFolder)
+{
+    m_unfinishedWipe.clear();
+    if (!recovery.wasInterrupted || recovery.nowErased)
+        return;
+    const LocalDataWipeResult& left = recovery.result;
+    QStringList lines;
+    if (!left.tablesWiped || !left.currentDatabaseRemoved || !left.legacyDatabasesRemoved
+        || !left.photoCacheCleared || !left.syncCursorsCleared)
+        lines += i18n("Folder %1: cached mail and contacts", dataDir);
+    QStringList secrets;
+    if (!left.pairingCleared)
+        secrets += i18n("the pairing");
+    if (!left.lockCleared)
+        secrets += i18n("the PIN");
+    if (!left.databaseKeyCleared)
+        secrets += i18n("the database key");
+    if (!left.mailKeysCleared)
+        secrets += i18n("mail keys");
+    if (!secrets.isEmpty()) // the service name main() gives SecureStoreKeychain
+        lines += i18n("Secret store, entries of com.kysecurity.mail: %1", secrets.join(QStringLiteral(", ")));
+    if (!left.mailKeysCleared && !keyFolder.isEmpty())
+        lines += i18n("Folder %1: mail keys", keyFolder);
+    m_unfinishedWipe = lines.join(QLatin1Char('\n'));
+}
+
+bool PairingController::refusedByUnfinishedWipe()
+{
+    if (m_unfinishedWipe.isEmpty())
+        return false;
+    m_pendingPair.reset();
+    setPairingState(State::Failed,
+                    i18n("%1 has not finished erasing this device, so it can't be paired yet. Check that the "
+                         "system's secret store is running and unlocked, then close %1 and start it again to finish. "
+                         "If this message comes back, remove by hand what is left, then start %1 again:\n%2",
+                         QStringLiteral(KY_BRAND_NAME), m_unfinishedWipe),
+                    /*forceNotify=*/true);
+    return true;
+}
+
 QString PairingController::deliveryMode() const
 {
     return m_settingsStore.deliveryMode();
@@ -443,6 +484,9 @@ bool PairingController::pairFromDeepLink(const QUrl& url)
         setPairingState(State::Failed, i18n("Unlock %1 first, then open the pairing link again.", QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
+
+    if (refusedByUnfinishedWipe())
+        return false;
 
     const std::optional<ParsedPairingLink> parsed = parseNativePairLink(url);
     if (!parsed.has_value()) {
@@ -924,7 +968,7 @@ void PairingController::reconnectToServer()
     // boundary (AGENTS.md 6d).
     if (m_appLocked)
         return;
-    if (m_inNetworkCall || m_approval)
+    if (m_inNetworkCall || m_approval || refusedByUnfinishedWipe())
         return;
 
     const std::optional<DevicePairing> pairing = m_pairingStore.load();

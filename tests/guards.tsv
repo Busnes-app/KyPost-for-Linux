@@ -671,3 +671,7 @@ core/pgp/AppKeyFolder.cpp	    if (id.isEmpty() || !QFileInfo::exists(flatpakInfo
 core/pgp/AppKeyFolder.cpp	        if (it->symlink_status(unknown).type() != fs::file_type::directory)	        if (true)	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
 core/pgp/AppKeyFolder.cpp	        ok = ok && !failed;	        ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
 core/pgp/AppKeyFolder.cpp	    bool ok = !error;	    bool ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
+# While a wipe is owed, nothing is paired: the next launch would erase it too.
+app/pairing/PairingController.cpp	    if (refusedByUnfinishedWipe())	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
+app/pairing/PairingController.cpp	    if (m_inNetworkCall || m_approval || refusedByUnfinishedWipe())	    if (m_inNetworkCall || m_approval)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
+app/pairing/PairingController.cpp	    if (!recovery.wasInterrupted || recovery.nowErased)	    if (!recovery.wasInterrupted)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished

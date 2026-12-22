@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kypost\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 17:39-0500\n"
+"POT-Creation-Date: 2026-12-22 17:44-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1298,63 +1298,109 @@ msgstr ""
 msgid "Could not reach your server. The request is still open; try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:443 app/pairing/PairingController.cpp:494
+#: app/pairing/PairingController.cpp:392
+#, kde-format
+msgid "Folder %1: cached mail and contacts"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:395
+#, kde-format
+msgid "the pairing"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:397
+#, kde-format
+msgid "the PIN"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:399
+#, kde-format
+msgid "the database key"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:401
+#, kde-format
+msgid "mail keys"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:403
+#, kde-format
+msgid "Secret store, entries of com.kysecurity.mail: %1"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:405
+#, kde-format
+msgid "Folder %1: mail keys"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:415
+#, kde-format
+msgid ""
+"%1 has not finished erasing this device, so it can't be paired yet. Check "
+"that the system's secret store is running and unlocked, then close %1 and "
+"start it again to finish. If this message comes back, remove by hand what is "
+"left, then start %1 again:\n"
+"%2"
+msgstr ""
+
+#: app/pairing/PairingController.cpp:484 app/pairing/PairingController.cpp:538
 #, kde-format
 msgid "Unlock %1 first, then open the pairing link again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:450
+#: app/pairing/PairingController.cpp:494
 #, kde-format
 msgid "This pairing link is invalid or incomplete."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:499
+#: app/pairing/PairingController.cpp:543
 #, kde-format
 msgid "There is no pending pairing request to confirm."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:555 app/pairing/PairingController.cpp:663
+#: app/pairing/PairingController.cpp:599 app/pairing/PairingController.cpp:707
 #, kde-format
 msgid "Could not verify the server's certificate. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:588 app/pairing/PairingController.cpp:644
+#: app/pairing/PairingController.cpp:632 app/pairing/PairingController.cpp:688
 #, kde-format
 msgid "Not approved: denied or timed out. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:647 app/pairing/PairingController.cpp:1154
+#: app/pairing/PairingController.cpp:691 app/pairing/PairingController.cpp:1198
 #, kde-format
 msgid "Pairing failed, please try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:652
+#: app/pairing/PairingController.cpp:696
 #, kde-format
 msgid ""
 "The server's certificate changed while waiting for approval, so pairing was "
 "stopped. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:675 app/pairing/PairingController.cpp:1097
+#: app/pairing/PairingController.cpp:719 app/pairing/PairingController.cpp:1141
 #, kde-format
 msgid ""
 "Could not remove the previous account's data from this device, so this "
 "device has been erased instead. Pair again to continue."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:743
+#: app/pairing/PairingController.cpp:787
 #, kde-format
 msgid ""
 "Unpaired, but some credentials could not be removed from this system's "
 "secret store. Check that your keyring is unlocked."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:932
+#: app/pairing/PairingController.cpp:976
 #, kde-format
 msgid "This device is not paired, so there is nothing to reconnect."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:962 app/pairing/PairingController.cpp:1051
+#: app/pairing/PairingController.cpp:1006
+#: app/pairing/PairingController.cpp:1095
 #, kde-format
 msgid ""
 "Could not read this system's secret store, so %1 cannot tell whether pairing "
@@ -1362,22 +1408,22 @@ msgid ""
 "keyring or kwallet) is running and unlocked, then pair again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1128
+#: app/pairing/PairingController.cpp:1172
 #, kde-format
 msgid "This pairing link was rejected. Check the link and try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1131
+#: app/pairing/PairingController.cpp:1175
 #, kde-format
 msgid "The server is not configured for pairing yet."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1134
+#: app/pairing/PairingController.cpp:1178
 #, kde-format
 msgid "Unlock %1 first, then try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1140
+#: app/pairing/PairingController.cpp:1184
 #, kde-format
 msgid ""
 "Registered with the server, but the credentials could not be saved to this "
@@ -1385,7 +1431,7 @@ msgid ""
 "kwallet) is running, then pair again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1146
+#: app/pairing/PairingController.cpp:1190
 #, kde-format
 msgid ""
 "Registered with the server, but the credentials could not be saved to this "
