@@ -9,6 +9,17 @@ GeneralController::GeneralController(SettingsStore& settingsStore, bool isDeskto
 {
 }
 
+bool GeneralController::startsInMobileMode(const QString& preferredMode, const QString& controlsMobile,
+                                           const QString& currentDesktop)
+{
+    if (preferredMode == QLatin1String("mobile"))
+        return true;
+    if (preferredMode == QLatin1String("desktop"))
+        return false;
+    return controlsMobile == QLatin1String("1") || controlsMobile.compare(QLatin1String("true"), Qt::CaseInsensitive) == 0
+        || currentDesktop.split(QLatin1Char(':')).contains(QLatin1String("Phosh"), Qt::CaseInsensitive);
+}
+
 QString GeneralController::preferredMode() const
 {
     return m_settingsStore.preferredMode();

@@ -380,12 +380,11 @@ int main(int argc, char* argv[])
     // process's resolved mode at construction time (its isDesktopMode
     // property is CONSTANT -- fixed for the process lifetime, distinct from
     // the pending settingsStore.preferredMode() preference for next launch).
-    // A persisted "desktop"/"mobile" preference overrides the env var;
-    // "auto" (the default) preserves today's env-var-only behavior.
-    const QString preferredMode = settingsStore.preferredMode();
-    const bool isMobile = preferredMode == QStringLiteral("mobile")    ? true
-                         : preferredMode == QStringLiteral("desktop")  ? false
-                         : qEnvironmentVariableIntValue("QT_QUICK_CONTROLS_MOBILE") != 0;
+    // A persisted "desktop"/"mobile" preference wins; "auto" (the default)
+    // follows the session.
+    const bool isMobile = GeneralController::startsInMobileMode(
+        settingsStore.preferredMode(), qEnvironmentVariable("QT_QUICK_CONTROLS_MOBILE"),
+        qEnvironmentVariable("XDG_CURRENT_DESKTOP"));
 
     // Task 28: wraps core::ThemeManager (which itself wraps settingsStore
     // above) for QML consumption. Constructed before the engine and
