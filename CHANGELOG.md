@@ -27,6 +27,14 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
+
+### Upgrade impact
+- To save such a draft, set up a key in webmail or turn off **Encrypt**. Accounts with a key of their own, and drafts without **Encrypt**, save as before. No data, account, key or configuration migration is required.
+
+## Source notes at 3628f7b451057dba95e708ffc64578171a0c32b1
+
+### Changes
 - Documentation only: split the detailed agent guidance into indexed `docs/agents/` topics and add a root `CLAUDE.md` import.
 
 - The Krotri brand data now carries the operator line "Krotri, built on Ky Technologies." (ky-ui 0.19.1; Krotri is a registered d/b/a). The app does not display this line, so nothing on screen changes.

@@ -171,7 +171,9 @@ Added 2026-07-25 (parity work with `kypost-android`):
   is plaintext (`reopenDraft`) or encrypted (`reopenDecryptedDraft`); only an
   encrypted one forces encrypted save/send. Its source is deleted after the
   first successful save or send (`settleDraftReplacement`), except a plaintext
-  source holding attachments the session did not reopen. Never reopen a
+  source holding attachments the session did not reopen. A draft saved with
+  Encrypt on is never uploaded readable: without a client-held key the save
+  ends in `draftEncryptionUnavailable`. Never reopen a
   search hit with an empty body: without PGP flags it may be an encrypted
   draft, and the replacement would delete it. `HttpClient` percent-encodes
   every query key and value: `addQueryItem` alone sent `+` bare (Go reads a

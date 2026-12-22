@@ -56,6 +56,7 @@ QtObject {
     signal attachmentsListed(string mailbox, string messageId, var attachments)
     signal decryptedChanged()
     signal draftSaveCompleted(var token, bool ok)
+    signal draftEncryptionUnavailable(var token)
     signal folderMutationCompleted(bool ok)
     signal foldersChanged()
     signal forwardComposeRequested(var draft)
@@ -149,7 +150,9 @@ QtObject {
     function sendMail() { return true }
     function sendClientEncrypted() { return true }
     property int draftSaves: 0
-    function saveDraft() { return ++draftSaves }
+    property var lastDraftSave: []
+    function saveDraft() { lastDraftSave = Array.from(arguments); return ++draftSaves }
+    function keySetupUrl() { return "https://mail.example/settings/account?tab=mail" }
     function reopenDraft() {}
     function reopenDecryptedDraft() {}
     function releaseDraft() {}
