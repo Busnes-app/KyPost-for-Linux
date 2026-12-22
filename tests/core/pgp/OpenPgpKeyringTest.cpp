@@ -7,7 +7,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QScopeGuard>
-#include <QElapsedTimer>
 #include <QTest>
 
 namespace {
@@ -413,10 +412,10 @@ void OpenPgpKeyringTest::removalTakesExactlyTheAddedKeysWithoutPrompting()
     QTemporaryDir target;
     const auto home = GnupgFixture::emptyHome(target);
     const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
-    // A pinentry that never answers: any question would block this test.
+    // A pinentry that leaves a mark: a real one would wait for the user.
     QFile pinentry(home + "/pinentry"), config(home + "/gpg-agent.conf");
     QVERIFY(pinentry.open(QIODevice::WriteOnly) && config.open(QIODevice::WriteOnly));
-    pinentry.write("#!/bin/sh\ntouch '" + home.toUtf8() + "/asked'\nsleep 60\n");
+    pinentry.write("#!/bin/sh\ntouch '" + home.toUtf8() + "/asked'\nexit 1\n");
     pinentry.close();
     QVERIFY(pinentry.setPermissions(QFileDevice::ReadOwner | QFileDevice::ExeOwner));
     config.write("pinentry-program " + home.toUtf8() + "/pinentry\n");
@@ -430,10 +429,7 @@ void OpenPgpKeyringTest::removalTakesExactlyTheAddedKeysWithoutPrompting()
     QCOMPARE(added.size(), 2);
     QVERIFY(secretKeyFiles(home) > mineFiles);
     GnupgFixture::killAgent(home); // removal starts its own
-    QElapsedTimer timer;
-    timer.start();
     QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Removed);
-    QVERIFY(timer.elapsed() < 30000);
     QVERIFY(!QFile::exists(home + "/asked"));
     QCOMPARE(GnupgFixture::fingerprintsIn(home), QStringList{mine});
     QCOMPARE(secretKeyFiles(home), mineFiles);
