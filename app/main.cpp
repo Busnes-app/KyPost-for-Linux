@@ -828,8 +828,9 @@ int main(int argc, char* argv[])
     // Placed here, above AppLockManager, on purpose: a completed recovery
     // erases the stored PIN, and an AppLockManager constructed before that
     // would already be holding the pre-wipe answer to "is there a lock".
+    const QString ownKeyFolder = appKeyFolder();
     LocalDataWipe localDataWipe(database, databaseKeyStore, pairingStore, appLockStore, settingsStore,
-                                 cursorStore, dataDir, newDbPath, legacyDbPaths, appKeyFolder());
+                                 cursorStore, dataDir, newDbPath, legacyDbPaths, ownKeyFolder);
     WipeTripwire wipeTripwire(dataDir + QStringLiteral("/wipe-pending"));
     TrackedWipe trackedWipe(wipeTripwire, localDataWipe);
 
@@ -1254,6 +1255,7 @@ int main(int argc, char* argv[])
     // KDBusService::activateRequested relay are covered by construction, since
     // both funnel through pairFromDeepLink().
     pairingController.setAppLocked(appLockManager.locked());
+    pairingController.setWipeRecovery(wipeRecovery, dataDir, ownKeyFolder);
     QObject::connect(&appLockManager, &AppLockManager::lockedChanged, &pairingController,
                      [&pairingController, &appLockManager]() {
                          pairingController.setAppLocked(appLockManager.locked());

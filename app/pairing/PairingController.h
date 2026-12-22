@@ -2,6 +2,7 @@
 
 #include "domain/DeviceRegistrationService.h"
 #include "domain/DevicePairing.h"
+#include "domain/TrackedWipe.h"
 
 #include <QDateTime>
 #include <QObject>
@@ -327,6 +328,13 @@ public slots:
     // KDBusService::activateRequested relay by construction.
     void setAppLocked(bool locked);
 
+    // Host-set at startup with the outcome of the retry of an unfinished wipe.
+    // While one is owed, nothing is paired: the next launch would erase the new
+    // pairing too. The refusal names what is left, so that it can be removed by
+    // hand if the retry keeps failing. `dataDir` and `keyFolder` are where.
+    void setWipeRecovery(const TrackedWipe::RecoveryOutcome& recovery, const QString& dataDir,
+                         const QString& keyFolder);
+
     // Called by main.cpp with the outcome of every background
     // reregisterIfPaired() -- true only for RegistrationOutcome::
     // Unauthorized, which is the expired-pairing-token case. Cleared by any
@@ -390,6 +398,7 @@ private:
     // property bindings only re-evaluate on the declared NOTIFY signal, not
     // on every call to this setter. See pairFromDeepLink()'s call site.
     void setPairingState(State state, const QString& error = QString(), bool forceNotify = false);
+    bool refusedByUnfinishedWipe();
 
     DeviceRegistrationService& m_service;
     PairingStore& m_pairingStore;
@@ -467,4 +476,5 @@ private:
     bool m_reregistrationRejected = false;
     bool m_certificateMismatch = false;
     bool m_appLocked = false;
+    QString m_unfinishedWipe; // what is left of it; empty: none is owed
 };

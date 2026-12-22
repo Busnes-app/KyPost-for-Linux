@@ -42,6 +42,7 @@ private slots:
     void confirmPendingPairWithNoPendingRequestFails();
     void cancelPendingPairDiscardsRequestWithNoNetworkCall();
     void pairFromDeepLinkHappyPathPairsAndPersists();
+    void nothingIsPairedWhileAWipeIsUnfinished();
     void pairFromDeepLinkSendsDeviceTokenWhenSet();
     void pairFromDeepLinkDerivesRegistrationUrlFromSrvWhenRegOmitted();
     void pairFromDeepLinkMissingRequiredParam_data();
@@ -326,6 +327,71 @@ void PairingControllerTest::pairFromDeepLinkHappyPathPairsAndPersists()
     // reported an endpoint). See pairFromDeepLinkSendsDeviceTokenWhenSet
     // below for the real-endpoint case.
     QCOMPARE(sent.value(QStringLiteral("deviceToken")).toString(), QString());
+}
+
+// The next launch retries an owed wipe and would erase a new pairing with it.
+void PairingControllerTest::nothingIsPairedWhileAWipeIsUnfinished()
+{
+    FakeRelayServer fake(httpResponse(200, "OK",
+                                      R"({"ok":true,"synced":true,"deviceId":"dev-1","deviceSecret":"secret-1",)"
+                                      R"("devices":1,"deliveryMode":"pull",)"
+                                      R"("pullEndpoint":"http://relay.example/api/notifications/native/pull",)"
+                                      R"("transport":"unifiedpush"})"));
+    QTemporaryDir secureDir;
+    SecureStoreFile secureStore(secureDir.path());
+    PairingStore pairingStore(secureStore);
+    QTemporaryDir settingsDir;
+    SettingsStore settingsStore(settingsDir.filePath(QStringLiteral("settings.ini")));
+    QNetworkAccessManager manager;
+    HttpClient http(manager);
+    NativeRegistrationClient client(http);
+    HttpClientPinSink pinSink(http);
+    NetworkExecutor executor(3000);
+    DeviceRegistrationService service(client, pairingStore, settingsStore, pinSink);
+    PairingController controller(service, pairingStore, settingsStore, pinSink, executor);
+
+    const QString server = QStringLiteral("http://127.0.0.1:%1").arg(fake.port());
+    const QUrl link = buildLink({ { QStringLiteral("sub"), QStringLiteral("sub-1") },
+                                  { QStringLiteral("srv"), server },
+                                  { QStringLiteral("pt"), QStringLiteral("pair-tok") },
+                                  { QStringLiteral("reg"), server + QStringLiteral("/register") } });
+
+    TrackedWipe::RecoveryOutcome owed;
+    owed.wasInterrupted = true;
+    owed.result.currentDatabaseRemoved = false;
+    owed.result.mailKeysCleared = false;
+    controller.setWipeRecovery(owed, QStringLiteral("/data-dir"), QStringLiteral("/key-folder"));
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QCOMPARE(controller.pairingState(), QStringLiteral("failed"));
+    QVERIFY(controller.pendingPairOrigin().isEmpty());
+    QVERIFY(!controller.confirmPendingPair());
+    // It says what is left and where, and nothing that is gone.
+    QVERIFY(!controller.pairFromPastedLink(link.toString()));
+    for (const char* part : { "start it again", "/data-dir", "mail keys", "com.kysecurity.mail", "/key-folder" })
+        QVERIFY2(controller.pairingError().contains(QLatin1String(part)), qPrintable(controller.pairingError()));
+    QVERIFY(!controller.pairingError().contains(QLatin1String("the PIN")));
+
+    // A pairing the wipe could not delete does not get a new credential either.
+    DevicePairing survivor;
+    survivor.subscriberId = QStringLiteral("sub-1");
+    survivor.serverBaseUrl = server;
+    survivor.deviceId = QStringLiteral("dev-0");
+    survivor.deviceSecret = QStringLiteral("secret-0");
+    QVERIFY(pairingStore.save(survivor));
+    controller.reconnectToServer();
+    QCOMPARE(controller.pairingState(), QStringLiteral("failed"));
+    QVERIFY(pairingStore.clear());
+
+    QTest::qWait(100);
+    QCOMPARE(fake.connectionCount(), 0);
+    QVERIFY(!pairingStore.load().has_value());
+
+    owed.nowErased = true; // the retry worked
+    controller.setWipeRecovery(owed, QStringLiteral("/data-dir"), QString());
+    QVERIFY(controller.pairFromDeepLink(link));
+    QVERIFY(controller.confirmPendingPair());
+    QTRY_COMPARE_WITH_TIMEOUT(controller.pairingState(), QStringLiteral("paired"), 5000);
+    QCOMPARE(pairingStore.load()->deviceId, QStringLiteral("dev-1"));
 }
 
 void PairingControllerTest::pairFromDeepLinkSendsDeviceTokenWhenSet()

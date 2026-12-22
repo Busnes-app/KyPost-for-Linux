@@ -412,6 +412,11 @@ can't store a key without `private-keys-v1.d`, and it may be the computer's.
 `appKeyFolder()` is empty unless `~/.gnupg` and `~/.var/app/<id>/.gnupg` are the same
 directory: with `flatpak override --filesystem=home` it is the user's own keyring.
 
+**While a wipe is owed, nothing is paired** (`PairingController::setWipeRecovery()`): the
+next launch retries it and would erase the new pairing too. The refusal comes before any
+request and names what is left and where. A new part of `LocalDataWipeResult` needs a name
+there.
+
 Enrollment generates an ephemeral X-Wing seed held in SecureBytes for one ceremony;
 only its public key is published. Cancel/import completion clears it. Durable
 OpenPGP custody uses Secret Service; it requires an available binary backend and
