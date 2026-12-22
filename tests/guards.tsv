@@ -655,7 +655,7 @@ core/net/PgpDeviceEnrollmentClient.cpp	                    {QStringLiteral("fing
 # They open every message encrypted to this account. The secret store cannot be
 # listed, so each key is named before it is written and the names go last.
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearGoPgpKeys();	    result.mailKeysCleared = true;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
-core/domain/LocalDataWipe.cpp	    m_settingsStore.setDeviceErased(true);	    (void)0;	LocalDataWipeTest:wipeEverythingClearsCachesPairingAndLock
+core/domain/LocalDataWipe.cpp	    m_settingsStore.setDeviceErased(true); // last: it writes the file out	    (void)0;	LocalDataWipeTest:wipeEverythingClearsCachesPairingAndLock
 app/pairing/PairingController.cpp	        m_settingsStore.setDeviceErased(false);	        (void)0;	PairingControllerTest:pairFromDeepLinkHappyPathPairsAndPersists
 core/domain/TrackedWipe.cpp	        allowGoPgpKeys();	        (void)0;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
 core/pgp/GoPgpBackend.cpp	        if (gate.wiped)	        if (false)	GoPgpBackendTest:aWipeDeletesEveryStoredKeyAndRefusesNewOnes
@@ -675,6 +675,7 @@ core/pgp/AppKeyFolder.cpp	    bool ok = !error;	    bool ok = true;	AppKeyFolder
 app/pairing/PairingController.cpp	    if (refusedByUnfinishedWipe())	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
 app/pairing/PairingController.cpp	    if (m_inNetworkCall || m_approval || refusedByUnfinishedWipe())	    if (m_inNetworkCall || m_approval)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
 app/pairing/PairingController.cpp	    if (!recovery.wasInterrupted || recovery.nowErased)	    if (!recovery.wasInterrupted)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
+core/domain/LocalDataWipe.cpp	    m_settingsStore.forgetAddedPgpKeys();	    (void)0;	LocalDataWipeTest:wipeEverythingClearsCachesPairingAndLock
 
 # --- unpair may remove the account's mail key from GnuPG (2026-12-22): only a
 # key enrollment provably added, only for that account, by exact keygrip, never

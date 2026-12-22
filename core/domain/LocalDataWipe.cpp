@@ -157,7 +157,9 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // failure to reset it leaks nothing.
     m_settingsStore.setDeliveryMode(QString());
     m_settingsStore.clearAppLockOffered();
-    m_settingsStore.setDeviceErased(true);
+    // Which keys enrollment added to GnuPG: it names the account. The keys stay.
+    m_settingsStore.forgetAddedPgpKeys();
+    m_settingsStore.setDeviceErased(true); // last: it writes the file out
 
     // A replacement profile on the same path, so the session that called
     // this is not left writing through a connection whose file no longer has
