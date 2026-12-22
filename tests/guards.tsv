@@ -337,6 +337,7 @@ app/mail/MailController.cpp	    if (!decryptedStillOurs() || token != m_decrypte
 app/mail/MailController.cpp	    if (m_settingsStore.hostileLocationProtectionEnabled()) { // protected file export	    if (false) { // protected file export	MailDecryptionTest:decryptedAttachmentsStayLocalAndRequireTheCurrentToken
 app/mail/MailController.cpp	        || url.host() != m_decryptedToken || url.hasQuery() || url.hasFragment()	        || url.hasQuery() || url.hasFragment()	MailDecryptionTest:cidImagesAreBoundToTheCurrentUnlockedMessage
 app/mail/MailController.cpp	            if (!identity.ok || (!client && !plaintextAllowed)) {	            if (false) {	MailDecryptionTest:draftCustodyFailuresNeverPost
+app/mail/MailController.cpp	            if (encrypt && !client) {	            if (false) {	MailDecryptionTest:aDraftMarkedEncryptNeedsAKeyOfItsOwn
 app/mail/MailController.cpp	            if (client) {	            if (false) {	MailDecryptionTest:encryptedDraftNeverUploadsPlaintext
 core/net/RelayMailSource.cpp	    if (QJsonDocument(request).toJson(QJsonDocument::Compact).size() > 25 * 1024 * 1024) {	    if (false) {	RelayMailSourceTest:oversizedEncryptedDraftNeverPosts
 

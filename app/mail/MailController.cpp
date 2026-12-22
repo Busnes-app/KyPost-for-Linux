@@ -348,6 +348,11 @@ QUrl MailController::encryptionSetupUrl() const
     return webmailEncryptionSetupUrl(webmailBaseUrl());
 }
 
+QUrl MailController::keySetupUrl() const
+{
+    return webmailKeySetupUrl(webmailBaseUrl());
+}
+
 void MailController::noteEncryptionSetupRequired(const QUrl& answeredBy, const QString& relayMessage)
 {
     // Another server (a scanned contact-key QR host) cannot pause this account.
@@ -1095,9 +1100,10 @@ void MailController::deleteFolder(const QString& folder)
 }
 
 quint64 MailController::saveDraft(const QString& to, const QString& cc, const QString& bcc, const QString& subject,
-                                    const QString& body, const QStringList& attachmentFilePaths, const QString& draftToken)
+                                    const QString& body, const QStringList& attachmentFilePaths, const QString& draftToken,
+                                    bool encrypt)
 {
-    return saveDraftInternal(to, cc, bcc, subject, body, attachmentFilePaths, /*thenOpenWebmail=*/QUrl(), draftToken);
+    return saveDraftInternal(to, cc, bcc, subject, body, attachmentFilePaths, /*thenOpenWebmail=*/QUrl(), draftToken, encrypt);
 }
 
 // `thenOpenWebmail`, when non-empty, is opened in the user's browser once the
@@ -1107,7 +1113,8 @@ quint64 MailController::saveDraft(const QString& to, const QString& cc, const QS
 // there yet loses the user's message.
 quint64 MailController::saveDraftInternal(const QString& to, const QString& cc, const QString& bcc,
                                             const QString& subject, const QString& body,
-                                            const QStringList& attachmentFilePaths, const QUrl& thenOpenWebmail, const QString& draftToken)
+                                            const QStringList& attachmentFilePaths, const QUrl& thenOpenWebmail, const QString& draftToken,
+                                            bool encrypt)
 {
     if (m_appLocked || m_draftInFlight)
         return 0;
@@ -1126,7 +1133,7 @@ quint64 MailController::saveDraftInternal(const QString& to, const QString& cc, 
     if (!readAttachments(attachmentFilePaths, attachments, draftToken))
         return 0;
 
-    enum class Failure { None, CustodyUnknown, IdentityMissing, Encryption };
+    enum class Failure { None, CustodyUnknown, NoOwnKey, IdentityMissing, Encryption };
     struct Outcome {
         SaveDraftResult saved;
         Failure failure = Failure::None;
@@ -1139,7 +1146,7 @@ quint64 MailController::saveDraftInternal(const QString& to, const QString& cc, 
     pushBusy();
     m_executor.run(
         this,
-        [serverBaseUrl, auth, to, cc, bcc, subject, body, attachments, date, restored](HttpClient& http) {
+        [serverBaseUrl, auth, to, cc, bcc, subject, body, attachments, date, restored, encrypt](HttpClient& http) {
             Outcome out;
             const auto identity = PgpBootstrapClient(http).fetch(serverBaseUrl, auth);
             const bool client = identity.protection == QStringLiteral("client");
@@ -1151,6 +1158,11 @@ quint64 MailController::saveDraftInternal(const QString& to, const QString& cc, 
                 || (identity.protection.isEmpty() && !identity.hasIdentity);
             if (!identity.ok || (!client && !plaintextAllowed)) {
                 out.failure = Failure::CustodyUnknown;
+                return out;
+            }
+            // Only a client-custody account can encrypt a draft to itself.
+            if (encrypt && !client) {
+                out.failure = Failure::NoOwnKey;
                 return out;
             }
             QString encryptedDraft;
@@ -1192,6 +1204,12 @@ quint64 MailController::saveDraftInternal(const QString& to, const QString& cc, 
             }
             const auto& result = outcome.saved;
             settleDraftReplacement(token, outcome.failure == Failure::None && !result.error.has_value() && result.ok);
+            if (outcome.failure == Failure::NoOwnKey) {
+                setLastError(QString());
+                emit draftEncryptionUnavailable(token);
+                emit draftSaveCompleted(token, false);
+                return;
+            }
             if (outcome.failure != Failure::None || result.error.has_value() || !result.ok) {
                 if (outcome.failure == Failure::CustodyUnknown)
                     setLastError(i18n("Could not check this account's draft protection. Nothing was uploaded. Try again."));
@@ -1678,7 +1696,8 @@ quint64 MailController::openWebmailDrafts(const QString& to, const QString& cc, 
     // The browser is opened by the save's completion handler, not here: the
     // save no longer finishes before this returns, and opening a browser onto
     // a draft that has not landed yet loses the user's message.
-    return saveDraftInternal(to, cc, bcc, subject, body, attachmentFilePaths, url, draftToken);
+    // Offered only where Encrypt is not: the account's key is in the browser.
+    return saveDraftInternal(to, cc, bcc, subject, body, attachmentFilePaths, url, draftToken, /*encrypt=*/false);
 }
 
 void MailController::listAttachments(const QString& mailbox, const QString& messageId)

@@ -487,10 +487,16 @@ public slots:
     // POST /api/mail/draft. Same arguments as sendMail() so Compose.qml can
     // call either with the same expression, and the same token contract: 0
     // if refused up front, otherwise an identifier that draftSaveCompleted()
-    // carries back.
+    // carries back. `encrypt` is Compose's Encrypt choice: with it set, an
+    // account that cannot encrypt a draft to a key of its own gets
+    // draftEncryptionUnavailable() and nothing is uploaded.
     Q_INVOKABLE quint64 saveDraft(const QString& to, const QString& cc, const QString& bcc,
                                    const QString& subject, const QString& body,
-                                   const QStringList& attachmentFilePaths, const QString& draftToken = QString());
+                                   const QStringList& attachmentFilePaths, const QString& draftToken = QString(),
+                                   bool encrypt = false);
+    // Where the web sets up the account's own key; empty when the pairing is
+    // not https.
+    Q_INVOKABLE QUrl keySetupUrl() const;
 
     // Deletes every ephemeral attachment still on disk. Called on shutdown
     // so a clean quit leaves nothing behind, rather than waiting for timers
@@ -650,6 +656,11 @@ signals:
     void replyThreadingRefused(quint64 token);
     // Terminal outcome of one saveDraft()/openWebmailDrafts().
     void draftSaveCompleted(quint64 token, bool ok);
+    // Encrypt was chosen and there is no key of the account's own to encrypt
+    // the draft to, so nothing was uploaded. Precedes
+    // draftSaveCompleted(token, false); the composer says so and offers the
+    // way out, so lastError stays empty.
+    void draftEncryptionUnavailable(quint64 token);
     // Emitted on a 200 response carrying a non-empty warning: the message
     // WAS sent, with partial trouble (e.g. the Sent copy failed, or a pickup
     // link did not deliver to everyone). Never a failure signal.
@@ -776,7 +787,7 @@ private:
     void clearEncryptionSetup();
     quint64 saveDraftInternal(const QString& to, const QString& cc, const QString& bcc, const QString& subject,
                                const QString& body, const QStringList& attachmentFilePaths,
-                               const QUrl& thenOpenWebmail, const QString& draftToken);
+                               const QUrl& thenOpenWebmail, const QString& draftToken, bool encrypt);
     void finishSend(quint64 sendToken, const SendMailResult& result);
 
     // Hostile Location Protection's replacement for save-to-Downloads: a

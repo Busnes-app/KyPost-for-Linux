@@ -86,3 +86,7 @@ QUrl webmailMailboxUrl(const QUrl& serverBaseUrl, const QString& mailbox);
 // <server>/setup/encryption, where the web finishes first sign-in encryption
 // setup. Same https-only rule; empty otherwise.
 QUrl webmailEncryptionSetupUrl(const QUrl& serverBaseUrl);
+
+// <server>/settings/account?tab=mail, where the web sets up the account's own
+// OpenPGP key. Same https-only rule; empty otherwise.
+QUrl webmailKeySetupUrl(const QUrl& serverBaseUrl);

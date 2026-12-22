@@ -27,8 +27,17 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
 - New icon and the Krotri Heather theme. Heather replaces Busnes as the default, Keystone replaces Ocean and Damson replaces Ky.
-- Split the detailed agent guidance into indexed `docs/agents/` topics and add a root `CLAUDE.md` import.
+
+### Upgrade impact
+- To save such a draft, set up a key in webmail or turn off **Encrypt**. Accounts with a key of their own, and drafts without **Encrypt**, save as before. No data, account, key or configuration migration is required.
+- A saved Busnes Light or Dark opens as that half of Heather. Ocean and Ky are gone and open as Heather following the desktop. The stored value is not rewritten until you choose a theme.
+
+## Source notes at 3628f7b451057dba95e708ffc64578171a0c32b1
+
+### Changes
+- Documentation only: split the detailed agent guidance into indexed `docs/agents/` topics and add a root `CLAUDE.md` import.
 
 - The Krotri brand data now carries the operator line "Krotri, built on Ky Technologies." (ky-ui 0.19.1; Krotri is a registered d/b/a). The app does not display this line, so nothing on screen changes.
 - The app is now called **Krotri Mail**: window title, header, startup window, tray, desktop entry, AppStream listing (developer: busnes.app LLC), notification titles and settings, the UnifiedPush name, the Flatpak channel page and every message that named the app. Invitation answers name Krotri Calendar. Names come from the ky-ui brand config vendored in `packaging/brand/`. New encrypted mail carries the outer subject "[Encrypted] Email sent by Krotri Mail"; the old "[Encrypted] Email Sent by KyPost" is still recognised.
@@ -42,7 +51,7 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 - When the KyPost server holds an account's mail until email encryption setup is finished on the web (KyPost-Server #666), the mail section shows "Finish encryption setup" with "Open KyPost on the web" and "Check again" instead of a refresh error. Mail sync pauses rather than retrying, and resumes after a successful check or when the app returns to the foreground. The pairing, keys, cached mail and drafts are kept.
 
 ### Upgrade impact
-- A saved Busnes Light or Dark opens as that half of Heather. Ocean and Ky are gone and open as Heather following the desktop. The stored value is not rewritten until you choose a theme.
+- None. This changes agent documentation only; product behavior is unchanged.
 
 - Only names changed. The app ID `com.kysecurity.mail`, the `kypost` command, D-Bus name, `kypost://` links, Flatpak remote, notification settings file, data and settings paths and keyring entries are unchanged, so settings, pairing and stored mail carry over. Window titles of pop-out windows now end in the app name.
 - A device enrolled with the previous build is recorded as v4-only on the server until it enrolls again; the server keeps a user on v4 while any device is v4-only.

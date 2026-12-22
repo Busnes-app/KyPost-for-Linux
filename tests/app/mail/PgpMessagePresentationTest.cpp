@@ -22,6 +22,7 @@ private slots:
     void webmailMailboxUrlRejectsAnythingButHttps();
     void webmailMailboxUrlDropsAnyBaseQueryOrFragment();
     void webmailEncryptionSetupUrlIsHttpsOnlyAndClean();
+    void webmailKeySetupUrlIsHttpsOnlyAndClean();
 };
 
 void PgpMessagePresentationTest::unsignedEncryptionIsDisclosed()
@@ -156,6 +157,14 @@ void PgpMessagePresentationTest::webmailEncryptionSetupUrlIsHttpsOnlyAndClean()
     QVERIFY(webmailEncryptionSetupUrl(QUrl(QStringLiteral("http://mail.example.com"))).isEmpty());
     QVERIFY(webmailEncryptionSetupUrl(QUrl(QStringLiteral("javascript:alert(1)"))).isEmpty());
     QVERIFY(webmailEncryptionSetupUrl(QUrl()).isEmpty());
+}
+
+void PgpMessagePresentationTest::webmailKeySetupUrlIsHttpsOnlyAndClean()
+{
+    QCOMPARE(webmailKeySetupUrl(QUrl(QStringLiteral("https://mail.example.com/?x=1#frag"))),
+             QUrl(QStringLiteral("https://mail.example.com/settings/account?tab=mail")));
+    QVERIFY(webmailKeySetupUrl(QUrl(QStringLiteral("http://mail.example.com"))).isEmpty());
+    QVERIFY(webmailKeySetupUrl(QUrl()).isEmpty());
 }
 
 void PgpMessagePresentationTest::webmailMailboxUrlRejectsAnythingButHttps()

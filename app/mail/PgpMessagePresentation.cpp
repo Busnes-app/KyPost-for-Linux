@@ -149,8 +149,8 @@ QString pgpBannerBody(PgpMessageState state, const QString& decryptError)
 
 namespace {
 
-// The one place the webmail base URL is vetted, shared by webmailReadUrl(),
-// webmailMailboxUrl() and webmailEncryptionSetupUrl(). https-only and host-bearing: these URLs are handed
+// The one place the webmail base URL is vetted, shared by every webmail*Url()
+// below. https-only and host-bearing: these URLs are handed
 // to an external browser, so a pairing holding a file://, javascript: or
 // otherwise degraded base must never reach one, and requiring https (not
 // merely "not file") stops a downgraded pairing from putting a mailbox name
@@ -215,4 +215,12 @@ QUrl webmailMailboxUrl(const QUrl& serverBaseUrl, const QString& mailbox)
 QUrl webmailEncryptionSetupUrl(const QUrl& serverBaseUrl)
 {
     return webmailBase(serverBaseUrl, QStringLiteral("/setup/encryption")).value_or(QUrl());
+}
+
+QUrl webmailKeySetupUrl(const QUrl& serverBaseUrl)
+{
+    QUrl url = webmailBase(serverBaseUrl, QStringLiteral("/settings/account")).value_or(QUrl());
+    if (!url.isEmpty())
+        url.setQuery(QStringLiteral("tab=mail"));
+    return url;
 }
