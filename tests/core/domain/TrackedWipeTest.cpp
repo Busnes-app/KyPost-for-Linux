@@ -70,6 +70,16 @@ private:
     QHash<QString, QString> m_values;
 };
 
+// A public test key, stored the way an enrollment stores one.
+bool storeTestMailKey()
+{
+    QFile file(QStringLiteral(KYPOST_GO_TESTDATA "/openpgp-v6/v6-pqc.sec.asc"));
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray key = file.readAll();
+    return storeGoPgpKey(key, goKeyInfo(key).value(QStringLiteral("fingerprint")).toString());
+}
+
 // Everything LocalDataWipe needs, plus a seeded row so "the tables were
 // wiped" is an observable change rather than a no-op.
 struct WipeFixture
@@ -150,6 +160,7 @@ private slots:
     void aFinishedRecoveryLeavesASessionWhoseWritesSurvive();
     void aMailKeyThatStaysIsDeletedOnTheNextLaunch();
     void theUsersGnupgKeysStay();
+    void replacingAnAccountKeepsTheMailKeys();
 };
 
 // The ordinary path: everything erased, marker gone, next launch has nothing
@@ -368,15 +379,37 @@ void TrackedWipeTest::theUsersGnupgKeysStay()
     });
 
     WipeFixture f;
-    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
-    setGoPgpSecretStore(f.secureStore.get());
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
     const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeTestMailKey());
     WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
     QVERIFY(TrackedWipe(tripwire, *f.wipe).wipeEverything().erased());
+    QVERIFY(store.blobs.isEmpty());
 
     const QByteArray message = gnupg.encryptToTestKey("still readable");
     QVERIFY(!message.isEmpty());
     QCOMPARE(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext, QByteArray("still readable"));
+}
+
+// Only the full wipe takes them: replacing an account and Hostile Location
+// Protection clear caches, not keys.
+void TrackedWipeTest::replacingAnAccountKeepsTheMailKeys()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(storeTestMailKey());
+
+    QVERIFY(f.wipe->wipeCachedAccountData().tablesWiped);
+    QVERIFY(f.wipe->wipeOnDiskDataOnly().tablesWiped);
+    QCOMPARE(store.blobs.size(), 1);
+    QVERIFY(!loadGoPgpKeys().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TrackedWipeTest)
