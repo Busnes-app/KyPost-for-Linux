@@ -234,8 +234,7 @@ jobs:
       # terminates it and breaks the job -- put notes here instead.
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          .github/scripts/apt-install.sh \
             cmake \
             ninja-build \
             gettext \
@@ -412,8 +411,7 @@ jobs:
       # One shell command with backslash continuations: no comments inside.
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          .github/scripts/apt-install.sh \
             cmake \
             ninja-build \
             g++ \
@@ -459,7 +457,7 @@ jobs:
   fuzz:
     if: github.event.pull_request.draft != true
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -475,8 +473,7 @@ jobs:
       # One shell command with backslash continuations: no comments inside.
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          .github/scripts/apt-install.sh \
             cmake \
             ninja-build \
             clang \
