@@ -811,7 +811,7 @@ Item {
                 id: draftEncryptionText
                 Layout.fillWidth: true
                 textFormat: Text.PlainText
-                text: i18n("This draft can't be saved encrypted until you set up a key, so nothing was saved to Drafts. Your message is still here.")
+                text: i18n("This draft can't be saved encrypted until you set up a key in webmail, so nothing was saved to Drafts. Your message is still here. To save it readable, turn off Encrypt.")
                 color: Theme.danger
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fontSender
