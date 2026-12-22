@@ -22,6 +22,7 @@ enum class PgpDecryptStatus
     Decrypted,
     NoSecretKey,       // nothing in this keyring can open it
     CancelledOrWrongPassphrase, // pinentry was dismissed, or the passphrase was wrong
+    KeyRefused,        // the key is here and unlocked, but GnuPG will not use it
     Malformed,         // not an OpenPGP message, or a corrupt one
     TooLarge,          // the plaintext exceeded the bound; nothing is returned
     EngineUnavailable, // no usable gpg on this system

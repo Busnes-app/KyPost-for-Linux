@@ -27,6 +27,14 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- When GnuPG on this computer refuses to use your key ("Bad secret key"), the app now says so. Opening a message no longer calls it unreadable, and sending or saving an encrypted draft names the cause. libgcrypt 1.12.0, which Ubuntu 26.04 ships, does this to good keys now and then; installing system updates fixes it once your distribution ships 1.12.1 or a patched version. As before, nothing is sent or saved unencrypted when this happens. The manual's troubleshooting page explains it, including the case of a key with a passphrase, which looks like a wrong passphrase.
+
+### Upgrade impact
+- No data, account, key or configuration migration is required.
+
+## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
+
+### Changes
 - **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
 
 ### Upgrade impact
