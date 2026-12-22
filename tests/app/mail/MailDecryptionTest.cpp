@@ -1,4 +1,5 @@
 #include "mail/MailController.h"
+#include "mail/PgpMessagePresentation.h"
 
 #include "db/Database.h"
 #include "db/EmailDao.h"
@@ -34,6 +35,7 @@
 #include <QNetworkAccessManager>
 #include <QSqlQuery>
 #include <QSqlRecord>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QSignalSpy>
@@ -134,6 +136,7 @@ private slots:
     void serverCustodyDraftStillSaves();
     void aDraftMarkedEncryptNeedsAKeyOfItsOwn_data();
     void aDraftMarkedEncryptNeedsAKeyOfItsOwn();
+    void aKeyGnupgRefusesIsNamedAndNothingIsUploaded();
     void decryptingAClientProtectedMessageShowsItsText();
     void aDecryptedMessageNeverReachesTheDatabase();
     void forgettingDropsTheHeldPlaintext();
@@ -985,6 +988,48 @@ void MailDecryptionTest::aDraftMarkedEncryptNeedsAKeyOfItsOwn()
     const quint64 saved = save(false);
     QTRY_COMPARE_WITH_TIMEOUT(order, QStringList(QStringLiteral("completed %1 1").arg(saved)), 10000);
     QVERIFY(fake.receivedRequests().last().contains("draft body"));
+}
+
+// "Bad secret key" is about this computer's GnuPG. Reading says so instead of
+// calling the message unreadable, and a draft stays in the composer.
+void MailDecryptionTest::aKeyGnupgRefusesIsNamedAndNothingIsUploaded()
+{
+    GnupgFixture refused;
+    QVERIFY(refused.build());
+    const auto cleanup = qScopeGuard([&] {
+        qputenv("GNUPGHOME", m_fixture.path().toUtf8());
+        GnupgFixture::killAgent(refused.path());
+    });
+    const QByteArray armored = refused.encryptToTestKey("Content-Type: text/plain\r\n\r\nhello\r\n");
+    const QString fingerprint = refused.fingerprintOf(QStringLiteral("test@example.com"));
+    QVERIFY(!armored.isEmpty() && !fingerprint.isEmpty());
+    QVERIFY(GnupgFixture::refuseSecretKeys(refused.path()));
+    qputenv("GNUPGHOME", refused.path().toUtf8());
+
+    const QJsonObject bootstrap{{"hasIdentity", true}, {"protection", "client"}, {"fingerprint", fingerprint},
+                                {"suggestedUserIDs", QJsonArray{"test@example.com"}}};
+    FakeRelayServer fake(httpResponse(200, "OK", inboxWithOneEncryptedMessage()));
+    DecryptHarness h;
+    QVERIFY(h.build(fake));
+    h.controller->refresh();
+    QTRY_VERIFY_WITH_TIMEOUT(!h.controller->isBusy(), 5000);
+    fake.setResponse(payloadResponse(armored));
+    h.controller->decryptMessage(QStringLiteral("5"));
+    QTRY_VERIFY_WITH_TIMEOUT(!h.controller->decryptBusy(), 15000);
+    QCOMPARE(h.controller->decryptFailure(), pgpReadFailureMessage(PgpReadStatus::KeyRefused));
+    QVERIFY(h.controller->decryptFailure().contains(QStringLiteral("not a fault in the message")));
+    QVERIFY(h.controller->decryptedPlain().isEmpty());
+
+    fake.setResponse(httpResponse(200, "OK", QJsonDocument(bootstrap).toJson()));
+    fake.setResponseForPath("/api/mail/draft", httpResponse(200, "OK", R"({"ok":true})"));
+    const auto before = fake.receivedRequests().size();
+    QSignalSpy saved(h.controller.get(), &MailController::draftSaveCompleted);
+    QVERIFY(h.controller->saveDraft(QStringLiteral("to@example.com"), {}, {}, {}, QStringLiteral("secret body"), {}) != 0);
+    QTRY_COMPARE_WITH_TIMEOUT(saved.size(), 1, 15000);
+    QVERIFY(!saved.first().at(1).toBool());
+    QVERIFY2(h.controller->lastError().contains(QStringLiteral("refused to use your key")),
+             qPrintable(h.controller->lastError()));
+    QCOMPARE(fake.receivedRequests().size(), before + 1); // bootstrap only
 }
 
 void MailDecryptionTest::decryptingAClientProtectedMessageShowsItsText()

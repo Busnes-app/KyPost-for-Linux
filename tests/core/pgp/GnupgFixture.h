@@ -10,6 +10,7 @@
 // Hermetic on purpose -- see the class comment below.
 
 #include <QByteArray>
+#include <QDir>
 #include <QFile>
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -304,6 +305,23 @@ public:
         QProcess::execute(QStringLiteral("gpgconf"),
                            { QStringLiteral("--homedir"), home, QStringLiteral("--kill"),
                              QStringLiteral("all") });
+    }
+
+    // Makes gpg-agent refuse every secret key in this home with "Bad secret
+    // key", the answer libgcrypt 1.12.0 gives for good keys now and then: the
+    // key files are there, but not in a form the agent accepts.
+    static bool refuseSecretKeys(const QString& home)
+    {
+        killAgent(home);
+        const QDir keys(home + QStringLiteral("/private-keys-v1.d"));
+        const QStringList names = keys.entryList({ QStringLiteral("*.key") }, QDir::Files);
+        for (const QString& name : names) {
+            QFile file(keys.filePath(name));
+            if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                || file.write("Key: (refused-private-key (ecc (curve Ed25519)))\n") <= 0)
+                return false;
+        }
+        return !names.isEmpty();
     }
 
     // A SECOND, empty keyring -- the "somebody else's mail" case.

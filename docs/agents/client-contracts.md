@@ -427,7 +427,10 @@ in than to retrofit.
   different answers with four different things for the user to do, and none
   of them is showing the ciphertext or an empty body as though it were the
   mail. `PgpMessagePresentation` already draws this distinction for the
-  server-side modes; the client-side ones must not collapse it.
+  server-side modes; the client-side ones must not collapse it. "Bad secret
+  key" (`GPG_ERR_BAD_SECKEY` → `KeyRefused`) is one of them: it is about this
+  computer's GnuPG, never the message. Reading, sending and saving an
+  encrypted draft each say so, and nothing leaves unencrypted because of it.
 
 - **A PGP payload is attacker-controlled input.** It arrives from whoever
   sent the mail. Parsing it needs a bound on the decrypted size (the wire

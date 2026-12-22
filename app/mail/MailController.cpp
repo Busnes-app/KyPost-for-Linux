@@ -1223,6 +1223,9 @@ quint64 MailController::saveDraftInternal(const QString& to, const QString& cc, 
                         setLastError(i18n("Your OpenPGP key is unavailable. Enroll this device before saving the draft."));
                     else if (outcome.encryption == PgpEncryptStatus::CancelledOrWrongPassphrase)
                         setLastError(i18n("Key unlock was cancelled or failed. The draft was not uploaded."));
+                    else if (outcome.encryption == PgpEncryptStatus::KeyRefused)
+                        setLastError(i18n("GnuPG on this computer refused to use your key, so the draft was not uploaded. "
+                                          "Install your system's updates, or write it in webmail."));
                     else
                         setLastError(i18n("Could not encrypt the draft. Nothing was uploaded."));
                 } else if (result.error == NetworkError::ResponseTooLarge)
@@ -2436,6 +2439,9 @@ MailController::ClientEncryptedOutcome runClientEncryptedSend(
     case PgpSendPlanStatus::SigningUnavailable:
         outcome.failure = Failure::NoSigningKey;
         return outcome;
+    case PgpSendPlanStatus::KeyRefused:
+        outcome.failure = Failure::KeyRefused;
+        return outcome;
     case PgpSendPlanStatus::EngineUnavailable:
         outcome.failure = Failure::EngineUnavailable;
         return outcome;
@@ -2461,6 +2467,9 @@ MailController::ClientEncryptedOutcome runClientEncryptedSend(
             return outcome;
         case PgpEncryptStatus::NoSigningKey:
             outcome.failure = Failure::NoSigningKey;
+            return outcome;
+        case PgpEncryptStatus::KeyRefused:
+            outcome.failure = Failure::KeyRefused;
             return outcome;
         case PgpEncryptStatus::EngineUnavailable:
             outcome.failure = Failure::EngineUnavailable;
@@ -2626,6 +2635,10 @@ void MailController::finishClientEncryptedSend(quint64 token, const ClientEncryp
         break;
     case Failure::Cancelled:
         setLastError(i18n("Unlocking your key was cancelled, so the message was not sent."));
+        break;
+    case Failure::KeyRefused:
+        setLastError(i18n("GnuPG on this computer refused to use your key, so the message was not sent. "
+                          "Install your system's updates, or send it from webmail."));
         break;
     case Failure::KeyImportRefused:
         setLastError(i18n("A recipient's key did not match what the server said about it, so this "

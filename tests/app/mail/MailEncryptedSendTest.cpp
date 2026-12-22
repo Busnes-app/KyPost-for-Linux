@@ -83,6 +83,8 @@ private slots:
     void aFailedBccDeliveryIsNotReportedAsAPlainSuccess();
     void theEnrolledKeyGenerationIsAsserted();
     void anEncryptedReplyIsThreaded();
+    void aKeyGnupgRefusesSendsNothing_data();
+    void aKeyGnupgRefusesSendsNothing();
     void anEncryptedReplyTheRelayCannotThreadAsksFirst();
 
 private:
@@ -542,6 +544,45 @@ void MailEncryptedSendTest::theEnrolledKeyGenerationIsAsserted()
 
 // Reply on a client-custody account: the relay threads it (send-pgp's
 // replyToMessageId, KyPost-Server ca5f0b52), as it does a plain reply.
+void MailEncryptedSendTest::aKeyGnupgRefusesSendsNothing_data()
+{
+    QTest::addColumn<bool>("scheduled");
+    QTest::newRow("now") << false;
+    QTest::newRow("scheduled") << true;
+}
+
+void MailEncryptedSendTest::aKeyGnupgRefusesSendsNothing()
+{
+    QFETCH(bool, scheduled);
+    GnupgFixture refused;
+    QVERIFY(refused.build(QStringLiteral("Sender <me@example.com>")));
+    const auto cleanup = qScopeGuard([&] {
+        qputenv("GNUPGHOME", m_sender.path().toUtf8());
+        GnupgFixture::killAgent(refused.path());
+    });
+    qputenv("GNUPGHOME", refused.path().toUtf8());
+    FakeRelayServer fake(httpResponse(200, "OK", R"({"ok":true,"sentSaved":true})"));
+    fake.setResponseForPath("/api/pgp/bootstrap", bootstrapResponse(QStringLiteral("me@example.com")));
+    fake.setResponseForPath("/api/pgp/recipients/resolve",
+                             resolveResponse(QStringLiteral("you@example.com"), m_recipientKey,
+                                              m_recipientFingerprint));
+    fake.setResponseForPath("/api/scheduled", httpResponse(200, "OK", R"({"scheduled":[]})"));
+    QVERIFY(GnupgFixture::refuseSecretKeys(refused.path()));
+
+    DecryptHarness harness;
+    QVERIFY(harness.build(fake));
+    QSignalSpy completed(harness.controller.get(), &MailController::sendCompleted);
+    harness.controller->sendClientEncrypted(QStringLiteral("you@example.com"), {}, {}, QStringLiteral("Subject"),
+                                             QString::fromUtf8(kSecret), {}, {},
+                                             scheduled ? QDateTime::currentDateTime().addDays(1).toMSecsSinceEpoch() : 0);
+    QTRY_VERIFY_WITH_TIMEOUT(completed.count() == 1, 30000);
+    QVERIFY(!completed.at(0).at(1).toBool());
+    QVERIFY2(harness.controller->lastError().contains(QStringLiteral("refused to use your key")),
+             qPrintable(harness.controller->lastError()));
+    for (const QByteArray& request : fake.receivedRequests())
+        QVERIFY2(!request.startsWith("POST /api/mail/"), request.left(80).constData());
+}
+
 void MailEncryptedSendTest::anEncryptedReplyIsThreaded()
 {
     FakeRelayServer fake(httpResponse(200, "OK", R"({"ok":true,"sentSaved":true,"warning":""})"));

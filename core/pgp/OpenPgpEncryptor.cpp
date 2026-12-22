@@ -81,6 +81,8 @@ PgpEncryptStatus statusFromError(gpgme_error_t error)
     case GPG_ERR_FULLY_CANCELED:
     case GPG_ERR_BAD_PASSPHRASE:
         return PgpEncryptStatus::CancelledOrWrongPassphrase;
+    case GPG_ERR_BAD_SECKEY:
+        return PgpEncryptStatus::KeyRefused;
     case GPG_ERR_UNUSABLE_SECKEY:
     case GPG_ERR_NO_SECKEY:
         return PgpEncryptStatus::NoSigningKey;

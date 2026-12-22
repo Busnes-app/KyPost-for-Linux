@@ -684,3 +684,12 @@ app/mail/MailController.cpp	        if (imported.status == PgpImportStatus::KeyF
 app/pairing/PairingController.cpp	    if (refusedByUnfinishedWipe())	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
 app/pairing/PairingController.cpp	    if (m_inNetworkCall || m_approval || refusedByUnfinishedWipe())	    if (m_inNetworkCall || m_approval)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
 app/pairing/PairingController.cpp	    if (!recovery.wasInterrupted || recovery.nowErased)	    if (!recovery.wasInterrupted)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
+
+# --- "Bad secret key" is about GnuPG, not the message, and never downgrades a send or a draft
+core/pgp/OpenPgpDecryptor.cpp	    case GPG_ERR_BAD_SECKEY:		OpenPgpDecryptorTest:aKeyGnupgRefusesIsNotAMalformedMessage
+core/pgp/OpenPgpEncryptor.cpp	    case GPG_ERR_BAD_SECKEY:		OpenPgpEncryptorTest:aSigningKeyGnupgRefusesYieldsNoMessage
+core/pgp/EncryptedMessageReader.cpp	        return PgpReadStatus::KeyRefused;	        return PgpReadStatus::Malformed;	MailDecryptionTest:aKeyGnupgRefusesIsNamedAndNothingIsUploaded
+app/mail/MailController.cpp	                if (encrypted.status != PgpEncryptStatus::Encrypted) {	                if (false) {	MailDecryptionTest:aKeyGnupgRefusesIsNamedAndNothingIsUploaded
+app/mail/MailController.cpp	                    else if (outcome.encryption == PgpEncryptStatus::KeyRefused)	                    else if (false)	MailDecryptionTest:aKeyGnupgRefusesIsNamedAndNothingIsUploaded
+core/pgp/PgpSendPlanner.cpp	        return PgpSendPlanStatus::KeyRefused;	        return PgpSendPlanStatus::EncryptionFailed;	MailEncryptedSendTest:aKeyGnupgRefusesSendsNothing
+app/mail/MailController.cpp	    case PgpSendPlanStatus::KeyRefused:		MailEncryptedSendTest:aKeyGnupgRefusesSendsNothing
