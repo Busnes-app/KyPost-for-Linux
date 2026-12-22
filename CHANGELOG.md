@@ -28,9 +28,11 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 
 ### Changes
 - Erasing this device after too many wrong PINs now also deletes the OpenPGP v6 and post-quantum keys the app keeps in the system's secret store. A key that could not be deleted is deleted at the next start. Keys in your GnuPG keyring stay. The unlock screen warns with the number of attempts you chose, and the pairing page says after an erase what is gone.
+- **Flatpak:** an enrolled GnuPG key stays after the app is closed. The Flatpak kept GnuPG's list of keys in memory only, so encrypted mail could not be read or signed after a restart. The list is now kept in `~/.var/app/com.kysecurity.mail/.gnupg`, readable by you alone. On a computer without a running GnuPG agent the key itself is stored there too, with the same protection as in `~/.gnupg` with the other packages: a key without a passphrase is not encrypted. Enrolling also works now when `GNUPGHOME` is set on the computer.
 
 ### Upgrade impact
-- None until an erase happens. After one, pair and enroll the device again to read encrypted mail. No data, account, key or configuration migration is required.
+- Erase after wrong PINs: nothing to do until one happens. After one, pair and enroll the device again to read encrypted mail.
+- Flatpak: if a GnuPG key was enrolled before, enroll this device once more from webmail. Other packages: nothing to do. No data, account or configuration migration is required.
 
 ## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
 

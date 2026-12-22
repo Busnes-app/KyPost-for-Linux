@@ -22,6 +22,8 @@ security requirements:
    ask for, navigate the reader, or reach another app through a link.
 4. **OpenPGP keys stay with the user's `gpg-agent`.** KyPost asks GnuPG to sign and decrypt.
    It passes a private key to GnuPG when the key is enrolled and does not keep it.
+   In the Flatpak without a GnuPG agent on the computer, GnuPG keeps it in the app's own
+   folder, with the protection `~/.gnupg` has (`docs/src/using.md`).
 5. **Losing the device gives up as little as possible:** the app lock, the PIN lockout and
    wipe, and Hostile Location Protection. The wipe deletes the mail keys the app keeps in the
    Secret Service (`core/pgp/GoPgpBackend.cpp`) but not keys in the user's GnuPG keyring.

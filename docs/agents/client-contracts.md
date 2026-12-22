@@ -373,6 +373,12 @@ what is gone until an account is paired. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
 
+**In the Flatpak, `~/.gnupg` is the app's own folder** (`--persist=.gnupg`), never the
+user's keyring. With an agent on the computer it holds public keys only and the secret
+ones go to that agent. Without one, gpg starts an agent inside the sandbox and the
+secret keys are files in that folder. `main()` sets it to 0700 before anything uses
+gpg. `scripts/check-flatpak-keyring.sh` checks both cases on the built app in CI.
+
 Enrollment generates an ephemeral X-Wing seed held in SecureBytes for one ceremony;
 only its public key is published. Cancel/import completion clears it. Durable
 OpenPGP custody uses Secret Service; it requires an available binary backend and

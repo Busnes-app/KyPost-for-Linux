@@ -56,6 +56,20 @@ finish-args:
   # this sandbox.
   - --socket=gpg-agent
 
+  # The other half of a keyring: gpg's list of public keys, which is a file and
+  # not in the agent. It lives in ~/.gnupg, and without this line that folder is
+  # memory only, so an enrolled key was unusable once the app had ended. Kept in
+  # ~/.var/app/com.kysecurity.mail/.gnupg, not in the user's own ~/.gnupg, which
+  # this sandbox does not see. Where no agent runs on the computer, gpg starts
+  # one in here and the secret keys are kept in that folder as well, protected
+  # as ~/.gnupg/private-keys-v1.d is outside: by file permissions, and by a
+  # passphrase if the key has one. main.cpp closes the folder to other users.
+  # scripts/check-flatpak-keyring.sh proves all of it on the built app.
+  - --persist=.gnupg
+  # A GNUPGHOME set on the computer names a folder this sandbox does not have;
+  # gpg then refuses every import. Flatpak finds the agent's socket before this.
+  - --unset-env=GNUPGHOME
+
   # KDBusService(KDBusService::Unique) in app/main.cpp claims this
   # well-known bus name for duplicate-launch detection and D-Bus
   # activation (packaging/dbus/com.kysecurity.mail.service, wired by

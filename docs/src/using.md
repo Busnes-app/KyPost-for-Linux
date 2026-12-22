@@ -6,7 +6,7 @@ Browse folders and keyword tabs, compose mail, add attachments, and use reply an
 
 ## OpenPGP
 
-Classical keys use your GnuPG keyring and `gpg-agent`; hardware tokens retain their usual behavior. OpenPGP v6 and post-quantum keys use binary entries in the OS secret store. Keep both keyrings when updating or moving the profile. Enrollment shows a code to compare in webmail and only succeeds after the whole keyring is saved and read back. Locally encrypted sends require usable keys for all recipients and do not silently downgrade to plaintext. Preserve retired keys needed for older messages.
+Classical keys use your GnuPG keyring and `gpg-agent`; hardware tokens retain their usual behavior. In the Flatpak, a computer without a running GnuPG agent has no keyring the app could use, so the key is stored in the app's own folder, `~/.var/app/com.kysecurity.mail/.gnupg`. It is not encrypted there if it has no passphrase, which is normal for an enrolled key, and any program that runs as the same user can read it. The other packages store keys in `~/.gnupg` with the same protection. Other users of the computer and other Flatpak apps can't read the folder. OpenPGP v6 and post-quantum keys use binary entries in the OS secret store. Keep both keyrings when updating or moving the profile. Enrollment shows a code to compare in webmail and only succeeds after the whole keyring is saved and read back. Locally encrypted sends require usable keys for all recipients and do not silently downgrade to plaintext. Preserve retired keys needed for older messages.
 
 ## Notifications
 

@@ -208,6 +208,14 @@ int main(int argc, char* argv[])
     QIcon::setFallbackThemeName(QStringLiteral("breeze"));
     app.setWindowIcon(bundledAppIcon());
 
+    // The key folder the manifest keeps (--persist=.gnupg). Flatpak makes it
+    // readable by other users; closed here, before anything can write a key.
+    if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))
+        && PrivatePath::ensureDirectory(QDir::homePath() + QStringLiteral("/.gnupg"))
+            != PrivatePath::Status::Ready) {
+        qCritical("main: the GnuPG folder of this Flatpak could not be closed to other users");
+    }
+
     // Task 48: KI18n translation domain. Per KLocalizedString::
     // setApplicationDomain()'s own doc comment ("This function should be
     // called right after creating the instance of QCoreApplication or one of

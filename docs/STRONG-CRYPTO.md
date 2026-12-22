@@ -67,6 +67,10 @@ keyring prevents import and reading; it never triggers plaintext key storage.
 The erase after too many wrong PINs deletes these entries. Keys in the user's GnuPG
 keyring are not part of it.
 
+This is about modern keys. GnuPG stores classical ones as it does everywhere: a key
+without a passphrase is not encrypted on disk, in `~/.gnupg` or, in the Flatpak without
+a GnuPG agent on the computer, in the app's own folder.
+
 Go byte buffers and C ABI output are cleared after use; Go's managed key objects
 and upstream library allocations cannot be guaranteed erased. An unlocked process
 and OS Secret Service remain trusted. SAS protects comparison with the published
