@@ -1237,6 +1237,15 @@ Kirigami.ApplicationWindow {
                             visible: root.detailMode === "compose" && !root.split
                             Layout.fillWidth: true
                             place: root.place
+
+                            // Phones only: above the keyboard, whatever it covers.
+                            PrimaryButton {
+                                objectName: "composeSend"
+                                visible: root.detailMode === "compose" && !!composeLoader.item && composeLoader.item.sendInTopBar
+                                text: visible && composeLoader.item.sendInFlight ? i18n("Sending…") : i18n("Send")
+                                enabled: visible && composeLoader.item.canSend && !AppLock.locked
+                                onClicked: composeLoader.item.trySend()
+                            }
                         }
                         SubHeader {
                             visible: !(root.detailMode === "compose" && !root.split)
@@ -1248,6 +1257,14 @@ Kirigami.ApplicationWindow {
                                 : i18n("Compose")
                             onBackRequested: root.leaveCompose(root.closeDetail)
 
+                            // A phone or tablet wide enough for two panes.
+                            PrimaryButton {
+                                objectName: "composeSendWide"
+                                visible: root.detailMode === "compose" && !!composeLoader.item && composeLoader.item.sendInTopBar
+                                text: visible && composeLoader.item.sendInFlight ? i18n("Sending…") : i18n("Send")
+                                enabled: visible && composeLoader.item.canSend && !AppLock.locked
+                                onClicked: composeLoader.item.trySend()
+                            }
                             IconButton {
                                 visible: root.split
                                 icon: "close"
@@ -1362,6 +1379,20 @@ Kirigami.ApplicationWindow {
                 Layout.topMargin: 12
                 Layout.bottomMargin: 4
                 text: i18n("Folders")
+            }
+            // Which server these folders are on.
+            Text {
+                objectName: "drawerServer"
+                Layout.fillWidth: true
+                Layout.leftMargin: 8
+                Layout.bottomMargin: 4
+                visible: Pairing.isPaired && Pairing.pairedServerHost !== ""
+                textFormat: Text.PlainText
+                text: Pairing.pairedServerHost
+                color: Theme.ink
+                font.family: Theme.fontMono
+                font.pixelSize: Theme.fontDate
+                elide: Text.ElideMiddle
             }
 
             ListView {

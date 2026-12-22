@@ -70,7 +70,7 @@ QtObject {
     signal searchBodyLoaded(string folder, string messageId)
     signal messagePgpChanged(string folder, string messageId)
     signal searchChanged()
-    signal sendCompleted()
+    signal sendCompleted(var token, bool ok)
     signal sendWarning(string warning)
 
     function reload() {
@@ -147,7 +147,8 @@ QtObject {
     function createFolder() {}
     function renameFolder() {}
     function deleteFolder() {}
-    function sendMail() { return true }
+    property int sends: 0
+    function sendMail() { return ++sends }
     function sendClientEncrypted() { return true }
     property int draftSaves: 0
     property var lastDraftSave: []
