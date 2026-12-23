@@ -664,7 +664,7 @@ core/domain/TrackedWipe.cpp	        allowGoPgpKeys(); // this session goes on, s
 core/pgp/GoPgpBackend.cpp	    if (hold.refusesKeys())	    if (false)	GoPgpBackendTest:aWipeDeletesEveryStoredKeyAndRefusesNewOnes
 core/pgp/GoPgpBackend.cpp	    if (hold.refusesKeys() || !secretStore->setBytes(name, inspected.data.bytes()))	    if (!secretStore->setBytes(name, inspected.data.bytes()))	GoPgpBackendTest:aWipeInsideAnImportStopsIt
 core/pgp/GoPgpBackend.cpp	    if (!recordBlob(filed, blobId))	    if (false)	GoPgpBackendTest:aWipeFindsAKeyWhoseImportNeverFinished
-core/pgp/GoPgpBackend.cpp	        ids += blobIdsIn(held.value);	        ids += keyIndex(home).value_or(QStringList{});	GoPgpBackendTest:aWipeFindsTheKeysADamagedListNames
+core/pgp/GoPgpBackend.cpp	        ids += blobIdsIn(held.value);	        ids += keyIndex(filed).value_or(QStringList{});	GoPgpBackendTest:aWipeFindsTheKeysADamagedListNames
 core/pgp/GoPgpBackend.cpp	        ok = ok && (!finished || secretStore->remove(list));	        ok = (!finished || secretStore->remove(list)) && ok;	GoPgpBackendTest:aKeyThatResistedTheWipeIsFoundAgain
 # A write whose caller gave up can still arrive: waited for, and while it may, the wipe is owed.
 core/pgp/GoPgpBackend.cpp	    bool ok = secretStore->waitForWrites();	    bool ok = true;	GoPgpBackendTest:aKeyWhoseWriteComesLateGoesToo
