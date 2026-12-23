@@ -3,6 +3,7 @@
 #include "domain/DevicePairing.h"
 #include "net/RelayAuth.h"
 #include "pgp/DeviceEnrollmentCrypto.h"
+#include "stores/SettingsStore.h"
 
 #include <QElapsedTimer>
 #include <QObject>
@@ -14,7 +15,6 @@
 #include <atomic>
 #include <memory>
 
-class SettingsStore;
 class NetworkExecutor;
 class PairingStore;
 

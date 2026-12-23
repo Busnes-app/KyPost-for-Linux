@@ -560,6 +560,7 @@ void TrackedWipeTest::replacingAnAccountKeepsTheMailKeys()
     QVERIFY(f.wipe->wipeCachedAccountData().tablesWiped);
     QVERIFY(f.wipe->wipeOnDiskDataOnly().tablesWiped);
     QCOMPARE(store.blobs.size(), 1);
+    const GoPgpAccountScope scope(goPgpAccount(QStringLiteral("sub-1"), QStringLiteral("https://a.example")));
     QVERIFY(!loadGoPgpKeys().isEmpty());
 }
 
