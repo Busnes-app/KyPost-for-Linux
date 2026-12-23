@@ -179,12 +179,9 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // (PairingController::capturePreviousAccount). Mail keys are not part of that purge.
     result.lockCleared = result.complete() && m_appLockStore.clear();
 
-    // Not part of the result: this is a preference, not a secret, and a
-    // failure to reset it leaks nothing.
-    m_settingsStore.setDeliveryMode(QString());
-    m_settingsStore.clearAppLockOffered();
-    // Which keys enrollment added to GnuPG: it names the account. The keys stay.
-    m_settingsStore.forgetAddedPgpKeys();
+    // Not part of the result: no secret is among them. The keys that enrollment added to GnuPG stay,
+    // only the note of which they are goes.
+    m_settingsStore.forgetAllButPreferences();
     if (result.complete()) // every part, not only the keys
         m_settingsStore.setEraseFinished(); // failing costs one more wipe of an erased device
 

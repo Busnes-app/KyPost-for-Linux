@@ -25,6 +25,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QScopeGuard>
+#include <QSettings>
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
@@ -285,6 +286,7 @@ private slots:
     void nothingNewIsTakenWhileARecordStays_data();
     void nothingNewIsTakenWhileARecordStays();
     void noStoreTakesAnythingFromTheWipeToTheNextStart();
+    void onlyPreferencesStayInTheSettingsFile();
     void aRecoveredSessionInMemoryCanWriteAgain();
 };
 
@@ -1008,6 +1010,28 @@ void TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart()
     recovery = tracked.recoverIfInterrupted();
     QVERIFY(recovery.nowErased);
     QCOMPARE(storesThatTake(f, ContactPhotoCache(photoFolder)), all);
+}
+
+// Everything a full wipe may leave in the settings file. A new setting that isn't here has to go.
+void TrackedWipeTest::onlyPreferencesStayInTheSettingsFile()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
+    storesThatTake(f, ContactPhotoCache(QString())); // sets every setting
+    QVERIFY(f.settingsStore->recordAddedPgpKeys(QStringLiteral("sub-late"), QStringLiteral("srv"),
+                                                { { QStringLiteral("AA"), { QStringLiteral("BB") } } }));
+    f.settingsStore->requestPgpKeyRemoval(QStringLiteral("sub-late"), QStringLiteral("srv"));
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    QVERIFY(TrackedWipe(tripwire, *f.wipe).wipeEverything().erased());
+
+    const QString path = f.settingsStore->filePath();
+    f.settingsStore.reset(); // writes what it still holds
+    QStringList left = QSettings(path, QSettings::IniFormat).allKeys();
+    left.sort();
+    QCOMPARE(left, (QStringList{ QStringLiteral("appearance/themeId"), QStringLiteral("general/minimizeToTrayOnClose"),
+                                QStringLiteral("general/trayIconEnabled"), QStringLiteral("interface/preferredMode"),
+                                QStringLiteral("security/deviceErased"), QStringLiteral("security/eraseFinished"),
+                                QStringLiteral("security/hostileLocationProtection") }));
 }
 
 // Under Hostile Location Protection the database is in memory, and nothing is opened in its place.

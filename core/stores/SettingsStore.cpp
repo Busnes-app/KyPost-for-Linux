@@ -116,9 +116,19 @@ bool SettingsStore::setAppLockOffered()
     return flush();
 }
 
-void SettingsStore::clearAppLockOffered()
+void SettingsStore::forgetAllButPreferences()
 {
-    m_settings.remove(kAppLockOfferedKey);
+    // What stays, not what goes: a value added later is erased unless it is named here.
+    static const QStringList kept{
+        QLatin1String(kThemeIdKey),        QLatin1String(kPreferredModeKey),
+        QLatin1String(kTrayIconEnabledKey), QLatin1String(kMinimizeToTrayOnCloseKey),
+        QLatin1String(kHostileLocationKey), QLatin1String(kDeviceErasedKey),
+        QLatin1String(kEraseFinishedKey),
+    };
+    const QStringList keys = m_settings.allKeys();
+    for (const auto& key : keys)
+        if (!kept.contains(key))
+            m_settings.remove(key);
 }
 
 bool SettingsStore::deviceErased() const
@@ -275,10 +285,7 @@ QString SettingsStore::deliveryMode() const
 
 void SettingsStore::setDeliveryMode(const QString& mode)
 {
-    if (mode.isEmpty())
-        m_settings.remove(kDeliveryModeKey);
-    else
-        put(kDeliveryModeKey, mode);
+    put(kDeliveryModeKey, mode);
 }
 
 QString SettingsStore::pullEndpoint() const

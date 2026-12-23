@@ -61,7 +61,9 @@ public:
     // reports failure, so an offer that was not recorded is not shown.
     bool appLockOffered() const;
     [[nodiscard]] bool setAppLockOffered();
-    void clearAppLockOffered(); // a full wipe makes this a new install again
+    // For a full wipe, which makes this a new install again: only how the app looks and behaves and
+    // the wipe's own notes stay. Nothing that names the account, its server or its keywords.
+    void forgetAllButPreferences();
 
     QString filePath() const { return m_settings.fileName(); }
 

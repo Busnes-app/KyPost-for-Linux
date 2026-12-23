@@ -384,7 +384,9 @@ a session after an unfinished recovery keeps its mail in memory and saves no set
 A new store asks `StoreGate::closed()` before it writes and gets a line in
 `TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart`. A `SecureStore` backend
 implements `write()`, which `set()` guards; what the wipe itself must note uses
-`setWipeMark()`, a value that goes back to its default `reset()`. Every statement on the
+`setWipeMark()`, a value that goes back to its default `reset()`. Of the settings only those
+named in `SettingsStore::forgetAllButPreferences()` stay: how the app looks and behaves, and
+the wipe's own notes. Nothing that names the account, its server or its keywords goes there. Every statement on the
 database goes through `Database::refuseWrites()` (`PRAGMA query_only`). A controller drops
 the answer to a request that was out, as `PairingController::droppedByWipe()` does: a
 refused write alone would end in a second purge or a wrong message. **A write whose caller timed

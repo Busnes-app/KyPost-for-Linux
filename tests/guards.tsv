@@ -744,7 +744,8 @@ core/domain/TrackedWipe.cpp	        else if (m_wipe.eraseUnfinished())	        e
 core/domain/TrackedWipe.cpp	        outcome.nowErased = outcome.recordLeft.isEmpty();	        outcome.nowErased = true;	TrackedWipeTest:nothingNewIsTakenWhileARecordStays
 core/pgp/GoPgpBackend.cpp	    return !held.failed()	    return !held.failed() && !blobIdsIn(held.value).isEmpty()	TrackedWipeTest:anEraseWithoutKeysInTheSecretStoreIsRemembered
 app/pairing/PairingController.cpp	    if (!recovery.recordLeft.isEmpty())	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
-core/domain/LocalDataWipe.cpp	    m_settingsStore.forgetAddedPgpKeys();	    (void)0;	LocalDataWipeTest:wipeEverythingClearsCachesPairingAndLock
+core/domain/LocalDataWipe.cpp	    m_settingsStore.forgetAllButPreferences();	    (void)0;	TrackedWipeTest:onlyPreferencesStayInTheSettingsFile
+core/stores/SettingsStore.cpp	        if (!kept.contains(key))	        if (false)	TrackedWipeTest:onlyPreferencesStayInTheSettingsFile
 
 # --- unpair may remove the account's mail key from GnuPG (2026-12-22): only a
 # key enrollment provably added, only for that account, by exact keygrip, never
@@ -777,7 +778,6 @@ core/stores/SecureStore.h	    bool reset(const QString& key, const QString& valu
 core/stores/SettingsStore.cpp	    if (!StoreGate::closed())	    if (true)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
 core/stores/SettingsStore.cpp	    return !StoreGate::closed() && m_settings.status() == QSettings::NoError;	    return m_settings.status() == QSettings::NoError;	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
 core/stores/SettingsStore.cpp	    if (!erased && StoreGate::closed()) // a pairing that began just before the wipe	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
-core/stores/SettingsStore.cpp	    if (mode.isEmpty())	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
 core/stores/CursorStore.cpp	    if (StoreGate::closed())	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
 core/stores/ContactPhotoCache.cpp	    if (!m_available || StoreGate::closed() || photoRef.isEmpty() || bytes.isEmpty())	    if (!m_available || photoRef.isEmpty() || bytes.isEmpty())	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
 core/db/Database.cpp	    if (StoreGate::closed() && path != QStringLiteral(":memory:"))	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
