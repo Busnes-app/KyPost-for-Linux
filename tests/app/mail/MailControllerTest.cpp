@@ -19,6 +19,7 @@
 #include "stores/CursorStore.h"
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include "../../core/net/FakeRelayServer.h"
 #include "../ExecutorShutdownGuard.h"
@@ -30,6 +31,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -2422,6 +2424,16 @@ void MailControllerTest::anAttachmentThatLandsUnderTheLockIsNeverWrittenOrOpened
     QCOMPARE(spy.at(0).at(2).toBool(), false);
     QVERIFY2(!QFile::exists(target), "an attachment was written while the app was locked");
     QVERIFY(!fake.receivedRequest().isEmpty());
+
+    // Nor while a full wipe runs, whether the app is locked or not.
+    controller.setAppLocked(false);
+    spy.clear();
+    StoreGate::close();
+    const auto open = qScopeGuard([] { StoreGate::open(); });
+    controller.downloadAttachment(QStringLiteral("Inbox"), QStringLiteral("42"), 0, QStringLiteral("locked.pdf"));
+    QVERIFY(spy.wait(10000) || spy.count() > 0);
+    QCOMPARE(spy.at(0).at(2).toBool(), false);
+    QVERIFY2(!QFile::exists(target), "an attachment was written during a wipe");
 }
 
 // The previous account's attachment names, sizes and types must not appear in a

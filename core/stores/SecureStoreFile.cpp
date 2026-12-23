@@ -39,7 +39,7 @@ QString SecureStoreFile::filePathFor(const QString& key) const
     return QDir(m_directoryPath).filePath(key);
 }
 
-bool SecureStoreFile::set(const QString& key, const QString& value)
+bool SecureStoreFile::write(const QString& key, const QString& value)
 {
     if (!isValidKey(key))
         return false;

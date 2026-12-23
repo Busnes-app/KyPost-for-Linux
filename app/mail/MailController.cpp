@@ -6,6 +6,7 @@
 #include "domain/FolderRepository.h"
 #include "domain/MailRepository.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 #include "domain/PairingStore.h"
 #include "models/KeywordSettings.h"
 #include "models/StandardFolder.h"
@@ -1787,7 +1788,7 @@ QString MailController::dedupedFilePath(const QString& directory, const QString&
 // equivalent and closes it by construction.
 bool MailController::openForExclusiveWrite(QFile& file, const QString& path)
 {
-    if (path.isEmpty())
+    if (path.isEmpty() || StoreGate::closed()) // a download that arrives during a full wipe
         return false;
     file.setFileName(path);
     return file.open(QIODevice::WriteOnly | QIODevice::NewOnly);
@@ -2733,6 +2734,8 @@ QPair<QByteArray, QByteArray> MailController::protectedImage(const QUrl& url) co
 
 bool MailController::saveDecryptedAttachment(const QString& token, int index, const QUrl& destination)
 {
+    if (StoreGate::closed()) // a full wipe is running
+        return false;
     if (!decryptedStillOurs() || token != m_decryptedToken || index < 0 || index >= m_decryptedAttachments.size())
         return false;
     if (m_settingsStore.hostileLocationProtectionEnabled()) { // protected file export

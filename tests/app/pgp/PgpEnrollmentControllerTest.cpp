@@ -24,7 +24,7 @@ namespace {
 class KeyStore : public SecureStore
 {
 public:
-    bool set(const QString& key, const QString& value) override { m_text[key] = value; return true; }
+    bool write(const QString& key, const QString& value) override { m_text[key] = value; return true; }
     std::optional<QString> get(const QString& key) const override
     {
         return m_text.contains(key) ? std::optional<QString>(m_text[key]) : std::nullopt;
@@ -38,7 +38,7 @@ public:
         return true;
     }
     bool contains(const QString& key) const override { return m_text.contains(key); }
-    bool setBytes(const QString& key, const QByteArray& value) override
+    bool writeBytes(const QString& key, const QByteArray& value) override
     {
         blobs[key] = QByteArray(value.constData(), value.size());
         return true;

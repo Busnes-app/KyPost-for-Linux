@@ -40,7 +40,7 @@ public:
     int reads() const { return m_reads; }
     void resetReadCount() { m_reads = 0; }
 
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         ++m_writes;
         if (m_writes == m_interruptAt && m_hook) {

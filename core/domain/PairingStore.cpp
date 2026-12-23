@@ -288,7 +288,7 @@ bool PairingStore::clear()
     // pairing to protect, and leaving it set is what let the next pairing
     // write its secret in plaintext while the UI still reported the gate as
     // On. Reset it in the same operation that removes the blob.
-    ok = m_secureStore.set(QLatin1String(AppLockStore::kCredentialGateKey), QStringLiteral("0")) && ok;
+    ok = m_secureStore.reset(QLatin1String(AppLockStore::kCredentialGateKey), QStringLiteral("0")) && ok;
     m_unsealedDeviceSecret.clear();
     m_sessionKey = {};
     // Same reason as lockDeviceSecret(): an unpair racing a blocked save()

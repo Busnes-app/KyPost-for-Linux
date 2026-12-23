@@ -2,6 +2,7 @@
 
 #include <QString>
 #include "security/SecureBytes.h"
+#include "stores/StoreGate.h"
 #include <optional>
 
 // Backend-agnostic interface for storing secrets. Implementations persist
@@ -66,9 +67,14 @@ public:
 
     struct BytesResult { ReadStatus status = ReadStatus::Failed; SecureBytes value; };
     // Opt-in binary storage only. Text/file backends fail closed for PGP keys.
-    virtual bool setBytes(const QString&, const QByteArray&) { return false; }
+    bool setBytes(const QString& key, const QByteArray& value) { return !StoreGate::closed() && writeBytes(key, value); }
     virtual BytesResult readBytes(const QString&) const { return {}; }
-    virtual bool set(const QString& key, const QString& value) = 0;
+    // Both refuse from the start of a full wipe on (StoreGate).
+    bool set(const QString& key, const QString& value) { return !StoreGate::closed() && write(key, value); }
+    // What a full wipe itself has to note, so that the next start knows of it.
+    bool setWipeMark(const QString& key, const QString& value) { return write(key, value); }
+    // Back to `value`, the default. A full wipe leaves no entry instead.
+    bool reset(const QString& key, const QString& value) { return StoreGate::closed() ? remove(key) : write(key, value); }
     virtual std::optional<QString> get(const QString& key) const = 0;
     virtual bool remove(const QString& key) = 0;
     virtual bool contains(const QString& key) const = 0;
@@ -76,4 +82,9 @@ public:
     // Waits, for a bounded time, until no write is under way any more, also none whose
     // caller was told that it failed. False: one may still arrive.
     virtual bool waitForWrites() { return true; }
+
+protected:
+    // The backend's part of set() and setBytes().
+    virtual bool write(const QString& key, const QString& value) = 0;
+    virtual bool writeBytes(const QString&, const QByteArray&) { return false; }
 };

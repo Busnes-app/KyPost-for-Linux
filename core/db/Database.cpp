@@ -1,9 +1,11 @@
 #include "Database.h"
 
 #include "MigrationSql.h"
+#include "stores/StoreGate.h"
 
 #include <QAtomicInteger>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QStringList>
@@ -209,6 +211,9 @@ bool Database::encryptionAvailable()
 
 bool Database::open(const QString& path, const QByteArray& rawKey)
 {
+    if (StoreGate::closed() && path != QStringLiteral(":memory:"))
+        return false;
+
     if (!rawKey.isEmpty()) {
         if (!encryptionAvailable()) {
             // Refused, not downgraded. Opening plaintext because this build
@@ -241,6 +246,7 @@ bool Database::open(const QString& path, const QByteArray& rawKey)
         m_connectionName.clear();
     }
 
+    m_refusesWrites = false;
     m_connectionName = QStringLiteral("kypost_db_%1").arg(g_connectionCounter.fetchAndAddRelaxed(1));
     m_db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), m_connectionName);
     m_db.setDatabaseName(path);
@@ -356,6 +362,10 @@ bool Database::wipeAllTables(const QStringList& keep)
     if (!m_db.isOpen())
         return false;
 
+    // No event loop runs in here, so only the erasing itself gets through.
+    setQueryOnly(false);
+    const auto restore = qScopeGuard([this] { setQueryOnly(m_refusesWrites); });
+
     QSqlQuery tablesQuery(m_db);
     if (!tablesQuery.exec(QStringLiteral(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))) {
@@ -406,6 +416,17 @@ bool Database::wipeAllTables(const QStringList& keep)
     // rather than the mechanism doing the work.
     QSqlQuery vacuumQuery(m_db);
     return vacuumQuery.exec(QStringLiteral("VACUUM"));
+}
+
+void Database::refuseWrites(bool refuse)
+{
+    m_refusesWrites = refuse;
+    setQueryOnly(refuse);
+}
+
+void Database::setQueryOnly(bool on)
+{
+    QSqlQuery(m_db).exec(on ? QStringLiteral("PRAGMA query_only = ON") : QStringLiteral("PRAGMA query_only = OFF"));
 }
 
 QSqlDatabase& Database::handle()

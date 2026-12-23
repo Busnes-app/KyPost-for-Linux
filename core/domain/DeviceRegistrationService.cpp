@@ -6,6 +6,7 @@
 #include "net/HttpClient.h"
 #include "security/CredentialCipher.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include <QLoggingCategory>
 
@@ -160,6 +161,13 @@ NativeRegistrationResult DeviceRegistrationService::finishPair(PairAttempt attem
 {
     if (result.outcome != RegistrationOutcome::Success)
         return result; // ~PairAttempt restores the pin
+
+    // A full wipe began while the request was out. The answer is dropped: this device was erased.
+    if (StoreGate::closed()) {
+        NativeRegistrationResult dropped = result;
+        dropped.outcome = RegistrationOutcome::Failure;
+        return dropped;
+    }
 
     // Do not reinterpret Qt's exported chain here. HttpClient already checked
     // the configured pin against the reply's verified chain; carry that fact

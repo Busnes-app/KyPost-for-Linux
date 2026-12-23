@@ -44,7 +44,7 @@ class BinaryStore : public SecureStore
     {
         return refuseReads ? ReadResult{} : SecureStore::read(key);
     }
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         if (onBeforeSet)
             onBeforeSet(key);
@@ -69,7 +69,7 @@ class BinaryStore : public SecureStore
     {
         return text.contains(key) || binary.contains(key);
     }
-    bool setBytes(const QString& key, const QByteArray& value) override
+    bool writeBytes(const QString& key, const QByteArray& value) override
     {
         if (refuse)
             return false;

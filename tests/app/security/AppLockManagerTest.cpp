@@ -96,7 +96,7 @@ class FlakySecureStore : public SecureStore
 public:
     bool writesFail = false;
 
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         if (writesFail)
             return false;
@@ -128,7 +128,7 @@ class UnreachableSecureStore : public SecureStore
 {
 public:
     ReadResult read(const QString&) const override { return ReadResult{ ReadStatus::Failed, QString() }; }
-    bool set(const QString&, const QString&) override { return false; }
+    bool write(const QString&, const QString&) override { return false; }
     std::optional<QString> get(const QString&) const override { return std::nullopt; }
     bool remove(const QString&) override { return false; }
     bool contains(const QString&) const override { return false; }

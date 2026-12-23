@@ -102,11 +102,17 @@ public:
     // of unknown ownership must be purged, and "maybe" must keep both safe.
     bool holdsAccountData() const;
 
+    // For a full wipe: from here on every statement that would change this database fails, whoever
+    // runs it, except wipeAllTables(). Until this is lifted, or the database is opened again.
+    void refuseWrites(bool refuse = true);
+
 private:
     // Sets the key, then proves both that SQLCipher is what is on the other
     // end and that the key actually opens this file. See open()'s comment.
     bool applyEncryptionKey(const QByteArray& rawKey);
+    void setQueryOnly(bool on);
 
     QSqlDatabase m_db;
     QString m_connectionName;
+    bool m_refusesWrites = false;
 };

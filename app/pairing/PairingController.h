@@ -390,6 +390,7 @@ private:
     void applyApprovalStatus(quint64 generation, const PairingStatusResult& status);
     // Ends the wait without pairing: wipes the pending credential, then sets
     // the state. The one exit for cancel, 410, expiry and a refused poll.
+    bool droppedByWipe();
     void endApproval(State state, const QString& error = QString());
 
     // forceNotify: emit pairingStateChanged() even when (state, error) is

@@ -1,5 +1,7 @@
 #include "stores/SettingsStore.h"
 
+#include "stores/StoreGate.h"
+
 namespace {
 constexpr auto kThemeIdKey = "appearance/themeId";
 constexpr auto kPreferredModeKey = "interface/preferredMode";
@@ -32,6 +34,19 @@ SettingsStore::SettingsStore(const QString& filePath)
 {
 }
 
+// Every value goes through here, except the wipe's own marks (saveErased).
+void SettingsStore::put(const QString& key, const QVariant& value)
+{
+    if (!StoreGate::closed())
+        m_settings.setValue(key, value);
+}
+
+bool SettingsStore::flush()
+{
+    m_settings.sync();
+    return !StoreGate::closed() && m_settings.status() == QSettings::NoError;
+}
+
 QString SettingsStore::themeId() const
 {
     return m_settings.value(kThemeIdKey, kDefaultThemeId).toString();
@@ -39,7 +54,7 @@ QString SettingsStore::themeId() const
 
 void SettingsStore::setThemeId(const QString& themeId)
 {
-    m_settings.setValue(kThemeIdKey, themeId);
+    put(kThemeIdKey, themeId);
 }
 
 QString SettingsStore::preferredMode() const
@@ -49,9 +64,8 @@ QString SettingsStore::preferredMode() const
 
 bool SettingsStore::setPreferredMode(const QString& mode)
 {
-    m_settings.setValue(kPreferredModeKey, mode);
-    m_settings.sync();
-    return m_settings.status() == QSettings::NoError;
+    put(kPreferredModeKey, mode);
+    return flush();
 }
 
 bool SettingsStore::trayIconEnabled() const
@@ -61,7 +75,7 @@ bool SettingsStore::trayIconEnabled() const
 
 void SettingsStore::setTrayIconEnabled(bool enabled)
 {
-    m_settings.setValue(kTrayIconEnabledKey, enabled);
+    put(kTrayIconEnabledKey, enabled);
 }
 
 bool SettingsStore::minimizeToTrayOnClose() const
@@ -71,7 +85,7 @@ bool SettingsStore::minimizeToTrayOnClose() const
 
 void SettingsStore::setMinimizeToTrayOnClose(bool enabled)
 {
-    m_settings.setValue(kMinimizeToTrayOnCloseKey, enabled);
+    put(kMinimizeToTrayOnCloseKey, enabled);
 }
 
 bool SettingsStore::hostileLocationProtectionEnabled() const
@@ -81,15 +95,14 @@ bool SettingsStore::hostileLocationProtectionEnabled() const
 
 bool SettingsStore::setHostileLocationProtectionEnabled(bool enabled)
 {
-    m_settings.setValue(kHostileLocationKey, enabled);
+    put(kHostileLocationKey, enabled);
     // Flushed immediately, and the result CHECKED -- same rule as
     // CursorStore::flush(). The caller's very next act is to relaunch, so
     // QSettings' lazy write would otherwise be lost; and a read-only
     // settings.ini or a full disk is visible only through status() after
     // sync(). Reading the value back would prove nothing: QSettings answers
     // from its in-memory copy, which holds the new value either way.
-    m_settings.sync();
-    return m_settings.status() == QSettings::NoError; // Hostile-location relaunch requires durable settings.
+    return flush(); // Hostile-location relaunch requires durable settings.
 }
 
 bool SettingsStore::appLockOffered() const
@@ -99,9 +112,8 @@ bool SettingsStore::appLockOffered() const
 
 bool SettingsStore::setAppLockOffered()
 {
-    m_settings.setValue(kAppLockOfferedKey, true);
-    m_settings.sync();
-    return m_settings.status() == QSettings::NoError;
+    put(kAppLockOfferedKey, true);
+    return flush();
 }
 
 void SettingsStore::clearAppLockOffered()
@@ -131,6 +143,8 @@ bool SettingsStore::setEraseFinished()
 
 bool SettingsStore::saveErased(bool erased, bool finished)
 {
+    if (!erased && StoreGate::closed()) // a pairing that began just before the wipe
+        return false;
     const bool wasErased = deviceErased();
     const bool wasFinished = eraseFinished();
     if (wasErased == erased && wasFinished == finished)
@@ -160,10 +174,9 @@ std::optional<std::pair<QString, QString>> SettingsStore::unpairedCacheOwner() c
 
 bool SettingsStore::setUnpairedCacheOwner(const QString& subscriberId, const QString& serverBaseUrl)
 {
-    m_settings.setValue(kUnpairedCacheSubscriberKey, subscriberId);
-    m_settings.setValue(kUnpairedCacheServerKey, serverBaseUrl);
-    m_settings.sync();
-    return m_settings.status() == QSettings::NoError;
+    put(kUnpairedCacheSubscriberKey, subscriberId);
+    put(kUnpairedCacheServerKey, serverBaseUrl);
+    return flush();
 }
 
 std::optional<qint64> SettingsStore::pgpMaterialGeneration(const QString& subscriberId,
@@ -179,11 +192,10 @@ std::optional<qint64> SettingsStore::pgpMaterialGeneration(const QString& subscr
 bool SettingsStore::setPgpMaterialGeneration(const QString& subscriberId, const QString& serverBaseUrl,
                                              qint64 generation)
 {
-    m_settings.setValue(QStringLiteral("pgp/generationSubscriber"), subscriberId);
-    m_settings.setValue(QStringLiteral("pgp/generationServer"), serverBaseUrl);
-    m_settings.setValue(QStringLiteral("pgp/materialGeneration"), generation);
-    m_settings.sync();
-    return m_settings.status() == QSettings::NoError;
+    put(QStringLiteral("pgp/generationSubscriber"), subscriberId);
+    put(QStringLiteral("pgp/generationServer"), serverBaseUrl);
+    put(QStringLiteral("pgp/materialGeneration"), generation);
+    return flush();
 }
 
 namespace {
@@ -263,7 +275,10 @@ QString SettingsStore::deliveryMode() const
 
 void SettingsStore::setDeliveryMode(const QString& mode)
 {
-    m_settings.setValue(kDeliveryModeKey, mode);
+    if (mode.isEmpty())
+        m_settings.remove(kDeliveryModeKey);
+    else
+        put(kDeliveryModeKey, mode);
 }
 
 QString SettingsStore::pullEndpoint() const
@@ -273,7 +288,7 @@ QString SettingsStore::pullEndpoint() const
 
 void SettingsStore::setPullEndpoint(const QString& endpoint)
 {
-    m_settings.setValue(kPullEndpointKey, endpoint);
+    put(kPullEndpointKey, endpoint);
 }
 
 QString SettingsStore::transport() const
@@ -283,7 +298,7 @@ QString SettingsStore::transport() const
 
 void SettingsStore::setTransport(const QString& transport)
 {
-    m_settings.setValue(kTransportKey, transport);
+    put(kTransportKey, transport);
 }
 
 bool SettingsStore::keywordVisible(const QString& keyword) const
@@ -293,7 +308,7 @@ bool SettingsStore::keywordVisible(const QString& keyword) const
 
 void SettingsStore::setKeywordVisible(const QString& keyword, bool visible)
 {
-    m_settings.setValue(keywordVisibleKey(keyword), visible);
+    put(keywordVisibleKey(keyword), visible);
 }
 
 QStringList SettingsStore::keywordOrder() const
@@ -303,5 +318,5 @@ QStringList SettingsStore::keywordOrder() const
 
 void SettingsStore::setKeywordOrder(const QStringList& keywords)
 {
-    m_settings.setValue(kKeywordOrderKey, keywords);
+    put(kKeywordOrderKey, keywords);
 }

@@ -6,11 +6,14 @@
 #include "net/NativeRegistrationClient.h"
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include "../net/FakeRelayServer.h"
 
 #include "stores/SecureStore.h"
 
+#include <QScopeGuard>
+#include <QDir>
 #include <QHash>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -28,7 +31,7 @@ namespace {
 class UnwritableSecureStore : public SecureStore
 {
 public:
-    bool set(const QString&, const QString&) override { return false; }
+    bool write(const QString&, const QString&) override { return false; }
     std::optional<QString> get(const QString& key) const override
     {
         const auto it = m_values.constFind(key);
@@ -58,7 +61,7 @@ public:
     {
     }
 
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         if (value == m_rejectedValue)
             return false;
@@ -90,6 +93,7 @@ class DeviceRegistrationServiceTest : public QObject
 
 private slots:
     void successfulPairPersistsPairingAndSettings();
+    void anAnswerDuringAWipeIsDropped();
     void pullEndpointFromDifferentOriginThanServerIsRejected();
     void unauthorizedPairLeavesStoresUntouched();
     void reregisterIfPairedSendsStoredCredentialsAndUpdatesDeviceId();
@@ -195,6 +199,30 @@ void DeviceRegistrationServiceTest::successfulPairPersistsPairingAndSettings()
         verifyPairingStore.openPushMessage(WebPushCrypto::encrypt(p256dh, auth, "{}"));
     QVERIFY(opened.has_value() && opened->decrypted);
     QCOMPARE(opened->payload, QByteArray("{}"));
+}
+
+// The server's answer arrives while a full wipe runs, or after it before the app has started again.
+void DeviceRegistrationServiceTest::anAnswerDuringAWipeIsDropped()
+{
+    FakeRelayServer fake(httpResponse(200, "OK", R"({"ok":true,"deviceId":"dev-1","deviceSecret":"fresh"})"));
+    QNetworkAccessManager manager;
+    HttpClient http(manager);
+    NativeRegistrationClient client(http);
+    QTemporaryDir secureDir;
+    SecureStoreFile secureStore(secureDir.path());
+    PairingStore pairingStore(secureStore);
+    QTemporaryDir settingsDir;
+    SettingsStore settingsStore(settingsDir.filePath(QStringLiteral("settings.ini")));
+    HttpClientPinSink pinSink(http);
+    DeviceRegistrationService service(client, pairingStore, settingsStore, pinSink);
+
+    StoreGate::close();
+    const auto open = qScopeGuard([] { StoreGate::open(); });
+    const NativeRegistrationResult result = service.pair(sampleParams(fake.port()), QString());
+    QVERIFY(!fake.receivedRequest().isEmpty());
+    // Not "the credentials could not be saved": that would ask the person to check the keyring.
+    QCOMPARE(result.outcome, RegistrationOutcome::Failure);
+    QCOMPARE(QDir(secureDir.path()).entryList(QDir::Files), QStringList());
 }
 
 void DeviceRegistrationServiceTest::pullEndpointFromDifferentOriginThanServerIsRejected()
