@@ -88,10 +88,15 @@ public:
     // Counts down the changes a wipe makes; the one at zero never happens.
     void step()
     {
+        if (const auto now = std::exchange(onStep, nullptr)) {
+            now();
+            onStep = now;
+        }
         if (stopBefore >= 0 && stopBefore-- == 0)
             throw Stopped{};
     }
     int stopBefore = -1;
+    std::function<void()> onStep; // before every change
     QString full; // no entry that begins like this can be written
     std::function<void()> onWait;
     bool writing = false;
@@ -197,6 +202,7 @@ private slots:
     void theUsersGnupgKeysStay();
     void theFlatpaksOwnGnupgKeysGo();
     void aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch();
+    void noKeyIsTakenDuringTheWipe();
     void replacingAnAccountKeepsTheMailKeys();
     void aWriteThatIsStillUnderWayKeepsTheWipeOwed();
     void aWipeWithoutAMarkerIsStillFinished();
@@ -511,6 +517,32 @@ void TrackedWipeTest::aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch()
     QVERIFY(write());
     QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
     QVERIFY(QFileInfo::exists(late));
+}
+
+// An enrollment that comes between two steps of the wipe would leave its key in a place that
+// was cleared already, and the wipe would still report success.
+void TrackedWipeTest::noKeyIsTakenDuringTheWipe()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+
+    int tried = 0, taken = 0;
+    store.onStep = [&] {
+        ++tried;
+        taken += storeTestMailKey();
+    };
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    const TrackedWipe::Outcome outcome = TrackedWipe(tripwire, *f.wipe).wipeEverything();
+    store.onStep = nullptr;
+
+    QVERIFY(tried > 2);
+    QCOMPARE(taken, 0);
+    QVERIFY(outcome.erased());
+    QVERIFY(store.blobs.isEmpty());
 }
 
 // Only the full wipe takes them: replacing an account and Hostile Location

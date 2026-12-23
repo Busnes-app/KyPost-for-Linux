@@ -145,6 +145,9 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // Before the first deletion, like WipeTripwire's marker. Three records in different places,
     // because any of them may fail: the disk is full, or the secret store doesn't answer.
     const bool inSettings = m_settingsStore.setDeviceErased(true);
+    // Waits for an import that is running. From here on none is taken: one between two of the
+    // steps below would leave its key behind, in a place that was cleared already.
+    MailKeyGate().refuseKeys();
     const bool inSecretStore = beginGoPgpErase();
     // Before the first removal, or a write that is still under way comes back after it.
     const bool secretWritesEnded = m_pairingStore.waitForSecretWrites();
