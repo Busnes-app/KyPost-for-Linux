@@ -766,7 +766,7 @@ app/pgp/PgpEnrollmentController.cpp	            return removeGoPgpAccountKeys(ac
 app/pgp/PgpEnrollmentController.cpp	    m_removeOnceReplaced = removeKey ? m_askedAbout : std::nullopt;	    m_removeOnceReplaced = m_askedAbout;	PgpEnrollmentControllerTest:replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired
 app/pgp/PgpEnrollmentController.cpp	    m_removeOnceReplaced.reset();	    (void)0;	PgpEnrollmentControllerTest:replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired
 core/pgp/GoPgpBackend.cpp	    (void)beginGoPgpErase(); // owed from here on, also when nobody said so before	    (void)0;	GoPgpBackendTest:aKeyWhoseWriteComesLateGoesToo
-core/pgp/GoPgpBackend.cpp	        if (held.value.startsWith(kEraseBegan))	        if (false)	GoPgpBackendTest:aKeyWhoseWriteComesLateGoesToo
+core/pgp/GoPgpBackend.cpp	        if (held.value.startsWith(kEraseBegan))	        if (false)	GoPgpBackendTest:keysFromBeforeFilingBelongToTheAccountPairedThen
 
 # From the start of a full wipe until the app has started again nothing new is stored.
 core/domain/LocalDataWipe.cpp	    StoreGate::close();	    (void)0;	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart

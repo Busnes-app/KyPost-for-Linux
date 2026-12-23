@@ -764,6 +764,12 @@ void GoPgpBackendTest::keysFromBeforeFilingBelongToTheAccountPairedThen()
         QVERIFY(fileUnfiledGoPgpKeys(kTwo)); // a later start with another account changes nothing
         QCOMPARE(goPgpAccountHasPrivateKey(kOne), std::optional<bool>(paired));
         QCOMPARE(goPgpAccountHasPrivateKey(kTwo), std::optional<bool>(false));
+        // A wipe that can't finish stays owed, also when a key that no account owns is listed.
+        store.neverEnds = true;
+        QVERIFY(!clearGoPgpKeys());
+        store.neverEnds = false;
+        setGoPgpSecretStore(&store); // the next launch
+        QVERIFY(goPgpEraseOwed());
         QVERIFY(clearGoPgpKeys());
         QVERIFY(store.binary.isEmpty());
         QVERIFY(store.text.isEmpty());
