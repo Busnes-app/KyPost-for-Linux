@@ -25,6 +25,20 @@ constexpr QLatin1String kBelowHome("/.var/app/com.kysecurity.mail/.gnupg");
 
 enum class Folder { Open, Missing, NotTheApps, Failed };
 
+// The mount `fd` is on; empty when the kernel doesn't tell. Not st_dev: a bind mount of a
+// folder on the same file system has the same one.
+QByteArray mountOf(int fd)
+{
+    QFile info(QStringLiteral("/proc/self/fdinfo/%1").arg(fd));
+    if (!info.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray name = QByteArrayLiteral("mnt_id:");
+    for (const QByteArray& line : info.readAll().split('\n'))
+        if (line.startsWith(name))
+            return line.mid(name.size()).trimmed();
+    return {};
+}
+
 // Opened step by step below the home folder and never through a link, so that the
 // descriptor is the app's folder whatever is renamed meanwhile. The home folder itself
 // may be behind a link, as /home is on some systems.
@@ -46,8 +60,15 @@ Folder openFolder(const QString& folder, int* opened)
         const int access = step == steps.last() ? O_RDONLY : O_PATH;
         const int next = openat(fd, QFile::encodeName(step).constData(), access | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         const int reason = errno;
+        // Another folder mounted in the place of ours. Inside the sandbox the app's folder is a
+        // mount itself, so only this last step can tell; `.gnupg` lies on the same one there.
+        const bool elsewhere = next >= 0 && step == steps.last() && (mountOf(next).isEmpty() || mountOf(next) != mountOf(fd));
         close(fd);
         fd = next;
+        if (elsewhere) {
+            close(fd);
+            return Folder::NotTheApps;
+        }
         errno = reason;
     }
     if (fd >= 0) {
@@ -59,8 +80,24 @@ Folder openFolder(const QString& folder, int* opened)
     return errno == ENOTDIR || errno == ELOOP ? Folder::NotTheApps : Folder::Failed;
 }
 
-// Everything below `fd` but the directories; closes `fd`.
-bool deleteFiles(int fd)
+// Whether anything is mounted below `folder`. What is behind it is not the app's.
+bool holdsAMount(const QString& folder)
+{
+    const QByteArray inside = QFile::encodeName(QFileInfo(folder).canonicalFilePath()) + '/';
+    QFile mounts(QStringLiteral("/proc/self/mountinfo"));
+    if (!mounts.open(QIODevice::ReadOnly))
+        return true;
+    for (const QByteArray& line : mounts.readAll().split('\n')) {
+        QByteArray where = line.split(' ').value(4);
+        where.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\");
+        if (where.startsWith(inside))
+            return true;
+    }
+    return false;
+}
+
+// Everything below `fd` on `mount` but the directories; closes `fd`.
+bool deleteFiles(int fd, const QByteArray& mount)
 {
     DIR* dir = fdopendir(fd);
     if (!dir) {
@@ -79,8 +116,11 @@ bool deleteFiles(int fd)
     bool ok = errno == 0;
     for (const std::string& name : names) {
         const int inner = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-        if (inner >= 0)
-            ok = deleteFiles(inner) && ok;
+        if (inner >= 0 && mountOf(inner) != mount) { // somebody else's folder, mounted here
+            close(inner);
+            ok = false; // it stays, so the erase is not done
+        } else if (inner >= 0)
+            ok = deleteFiles(inner, mount) && ok;
         else if (unlinkat(fd, name.c_str(), 0) != 0 && errno != ENOENT) // already gone is no error
             ok = false;
     }
@@ -145,7 +185,7 @@ bool gnupgMayTakeKeys()
 bool appKeyFolderIsTheApps(const QString& folder)
 {
     int fd = -1;
-    const bool theApps = openFolder(folder, &fd) != Folder::NotTheApps;
+    const bool theApps = openFolder(folder, &fd) != Folder::NotTheApps && !(fd >= 0 && holdsAMount(folder));
     if (fd >= 0)
         close(fd);
     return theApps;
@@ -158,7 +198,7 @@ bool clearAppKeyFolder(const QString& folder)
     const MailKeyGate gate;
     int fd = -1;
     switch (openFolder(folder, &fd)) {
-    case Folder::Open: return deleteFiles(fd);
+    case Folder::Open: return deleteFiles(fd, mountOf(fd));
     case Folder::Missing: return true;
     case Folder::NotTheApps: // it may lead to a keyring that is not the app's
     case Folder::Failed: break;

@@ -383,12 +383,31 @@ void PairingControllerTest::nothingIsPairedWhileAWipeIsUnfinished()
     QVERIFY(controller.pairingError().contains(QLatin1String("/.gnupg: mail keys")));
     QVERIFY(!controller.pairingError().contains(QLatin1String("Do not delete it by hand")));
 
+    // The lock stays because something else does. Nobody is told to take it away first.
+    owed.result.lockCleared = false;
+    controller.setWipeRecovery(owed, QStringLiteral("/data-dir"), QString());
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QVERIFY(!controller.pairingError().contains(QLatin1String("the PIN")));
+    TrackedWipe::RecoveryOutcome onlyTheLock;
+    onlyTheLock.wasInterrupted = true;
+    onlyTheLock.result.lockCleared = false;
+    controller.setWipeRecovery(onlyTheLock, QStringLiteral("/data-dir"), QString());
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QVERIFY(controller.pairingError().contains(QLatin1String("the PIN")));
+
     // Every reason for a wipe to be owed has a name, or nothing would be refused.
     TrackedWipe::RecoveryOutcome writing;
     writing.wasInterrupted = true;
     writing.result.secretWritesEnded = false;
     controller.setWipeRecovery(writing, QStringLiteral("/data-dir"), QString());
     QVERIFY(!controller.pairFromDeepLink(link));
+
+    TrackedWipe::RecoveryOutcome onlyTheRecord;
+    onlyTheRecord.wasInterrupted = true;
+    onlyTheRecord.recordLeft = QStringLiteral("/data-dir/wipe-pending");
+    controller.setWipeRecovery(onlyTheRecord, QStringLiteral("/data-dir"), QString());
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QVERIFY(controller.pairingError().contains(QLatin1String("/data-dir/wipe-pending")));
 
     // A pairing the wipe could not delete does not get a new credential either.
     DevicePairing survivor;

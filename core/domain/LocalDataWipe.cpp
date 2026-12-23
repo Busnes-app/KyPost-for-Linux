@@ -142,22 +142,35 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // Asked BEFORE the file is unlinked -- see databaseIsLiveOnDisk().
     const bool reopenAfterwards = databaseIsLiveOnDisk();
 
-    // Before the first deletion, like WipeTripwire's marker, which may have failed.
-    m_settingsStore.setDeviceErased(true);
+    // Before the first deletion, like WipeTripwire's marker. Three records in different places,
+    // because any of them may fail: the disk is full, or the secret store doesn't answer.
+    const bool inSettings = m_settingsStore.setDeviceErased(true);
+    const bool inSecretStore = beginGoPgpErase();
     // Before the first removal, or a write that is still under way comes back after it.
     const bool secretWritesEnded = m_pairingStore.waitForSecretWrites();
 
     LocalDataWipeResult result = wipeCaches(/*removeCurrentDatabase=*/true);
     result.secretWritesEnded = secretWritesEnded;
+    result.recorded = inSettings || inSecretStore;
 
     // Every result checked and aggregated, because all of these genuinely
     // fail: SecureStore writes fail on any machine with no reachable Secret
     // Service. A silently-failed removal here means the device secret
     // survives a wipe the app has already told the user it performed.
     result.pairingCleared = m_pairingStore.clear();
-    result.lockCleared = m_appLockStore.clear();
-    result.mailKeysCleared = clearGoPgpKeys();
-    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder) && result.mailKeysCleared;
+    const bool folderCleared = clearAppKeyFolder(m_appKeyFolder);
+    result.mailKeysCleared = folderCleared;
+    result.mailKeysCleared = clearGoPgpKeys({}, result.complete()) && folderCleared;
+    // The lock LAST, and only when nothing else is left. A wipe that stops anywhere, even one
+    // that no record tells of, then leaves the PIN in front of the rest; the count of wrong
+    // PINs goes with the lock, so the next wrong one wipes again.
+    //
+    // Without a lock (a wipe because the previous account's data would not go) the records and
+    // AppRelauncher start it again. If none of them could be saved: a pairing that is left
+    // still names its account, and one that is gone leaves "nobody known", so the next pairing
+    // purges the mail and contacts that are left before it is stored
+    // (PairingController::capturePreviousAccount). Mail keys are not part of that purge.
+    result.lockCleared = result.complete() && m_appLockStore.clear();
 
     // Not part of the result: this is a preference, not a secret, and a
     // failure to reset it leaks nothing.
@@ -184,6 +197,11 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
 bool LocalDataWipe::eraseUnfinished() const
 {
     return m_settingsStore.deviceErased() && !m_settingsStore.eraseFinished();
+}
+
+QString LocalDataWipe::settingsPath() const
+{
+    return m_settingsStore.filePath();
 }
 
 bool LocalDataWipe::clearLateKeys()

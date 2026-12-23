@@ -45,13 +45,17 @@ TrackedWipe::RecoveryOutcome TrackedWipe::recoverIfInterrupted(bool owed)
     // there, and the caller refuses to pair while this session lasts.
     (void)m_tripwire.arm();
     outcome.result = m_wipe.wipeEverything();
-    outcome.nowErased = outcome.result.complete();
-    if (outcome.nowErased) {
-        m_tripwire.disarm();
-        // This session goes on, so it may enroll again. Not after an unfinished
-        // recovery: the next launch would delete that key.
-        allowGoPgpKeys();
+    // While a record says that an erase is owed, the next launch erases again: whatever is
+    // paired or imported until then would go. So neither is possible before it is gone.
+    if (outcome.result.complete()) {
+        if (!m_tripwire.disarm())
+            outcome.recordLeft = m_tripwire.path();
+        else if (m_wipe.eraseUnfinished())
+            outcome.recordLeft = m_wipe.settingsPath();
+        outcome.nowErased = outcome.recordLeft.isEmpty();
     }
+    if (outcome.nowErased)
+        allowGoPgpKeys(); // this session goes on, so it may enroll again
 
     return outcome;
 }

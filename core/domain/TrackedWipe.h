@@ -51,7 +51,9 @@ public:
     struct RecoveryOutcome
     {
         bool wasInterrupted = false;  // a marker was found
-        bool nowErased = false;       // the retry (if any) reported complete
+        // The retry (if any) reported complete, and nothing is left that starts it again.
+        bool nowErased = false;
+        QString recordLeft; // the file that still says so, when only that could not be changed
         // The retry's per-step detail, default-constructed when there was no
         // retry. Carried because this caller -- unlike the two that relaunch
         // -- goes on to run a full session, and it has to know how

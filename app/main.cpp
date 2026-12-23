@@ -843,6 +843,9 @@ int main(int argc, char* argv[])
     const TrackedWipe::RecoveryOutcome wipeRecovery = trackedWipe.recoverIfInterrupted(AppRelauncher::takeEraseOwed());
     if (wipeRecovery.wasInterrupted && wipeRecovery.nowErased) {
         qWarning("main: a previous wipe had not completed; it has now been finished");
+    } else if (!wipeRecovery.recordLeft.isEmpty()) {
+        qCritical("main: a previous wipe has now been finished, but %s still says that one is owed -- "
+                  "nothing can be paired until it is gone", qPrintable(wipeRecovery.recordLeft));
     } else if (wipeRecovery.wasInterrupted) {
         qCritical("main: a previous wipe did NOT complete and could not be finished on this launch -- "
                    "data the user believes was erased is still on this device");
@@ -1066,7 +1069,7 @@ int main(int argc, char* argv[])
                           // is the worst available outcome.
                           const TrackedWipe::Outcome outcome = trackedWipe.wipeEverything();
                           const LocalDataWipeResult& wiped = outcome.result;
-                          if (!outcome.tripwireArmed) {
+                          if (!outcome.tripwireArmed && !wiped.recorded) {
                               // Said out loud rather than passed over: from
                               // here on, a wipe cut short by a power loss or
                               // an OOM kill may NOT be noticed on the next
@@ -1084,7 +1087,7 @@ int main(int argc, char* argv[])
                               qCritical("App lock: WIPE INCOMPLETE -- the pairing credential could not be removed "
                                         "from the secret store; this device may still be able to reach the relay");
                           if (!wiped.lockCleared)
-                              qCritical("App lock: WIPE INCOMPLETE -- the stored PIN material could not be removed");
+                              qCritical("App lock: WIPE INCOMPLETE -- the app lock stays until everything else is gone");
                           if (!wiped.mailKeysCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the mail keys this app keeps could not be removed");
                           if (!wiped.secretWritesEnded)

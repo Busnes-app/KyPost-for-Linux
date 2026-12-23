@@ -69,6 +69,14 @@ TestCase {
         }
     }
 
+    function test_the_lock_says_that_an_erase_is_unfinished() {
+        const text = find(create(unlockComponent), "eraseUnfinished")
+        verify(!text.visible)
+        AppLock.wipeIncomplete = true
+        verify(text.visible)
+        verify(text.text.indexOf("start it again") >= 0, text.text)
+    }
+
     function test_the_pairing_page_says_what_is_gone() {
         Pairing.pairingState = "idle"
         const notice = find(create(pairingComponent), "deviceErasedNotice")

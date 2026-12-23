@@ -395,7 +395,11 @@ void PairingController::setWipeRecovery(const TrackedWipe::RecoveryOutcome& reco
     QStringList secrets;
     if (!left.pairingCleared)
         secrets += i18n("the pairing");
-    if (!left.lockCleared)
+    // The lock goes last on purpose. Named only when it is the only thing left: whoever
+    // removed it by hand before would open what it still protects.
+    LocalDataWipeResult others = left;
+    others.lockCleared = true;
+    if (!left.lockCleared && others.complete())
         secrets += i18n("the PIN");
     if (!left.databaseKeyCleared)
         secrets += i18n("the database key");
@@ -408,8 +412,11 @@ void PairingController::setWipeRecovery(const TrackedWipe::RecoveryOutcome& reco
     if (!left.mailKeysCleared && !keyFolder.isEmpty())
         lines += appKeyFolderIsTheApps(keyFolder)
             ? i18n("Folder %1: mail keys", keyFolder)
-            : i18n("Folder %1: it is reached through a link or is your own GnuPG folder, so nothing in it was deleted. "
-                   "Do not delete it by hand; put a normal folder in its place, with no link in its path.", keyFolder);
+            : i18n("Folder %1: it is reached through a link, is your own GnuPG folder, or another folder is mounted on it "
+                   "or in it, so what is behind that was not deleted. Do not delete it by hand; put a normal folder in "
+                   "its place, with no link in its path and nothing mounted on it.", keyFolder);
+    if (!recovery.recordLeft.isEmpty())
+        lines += i18n("File %1: the note that this device is to be erased. Everything else is gone.", recovery.recordLeft);
     m_unfinishedWipe = lines.join(QLatin1Char('\n'));
 }
 

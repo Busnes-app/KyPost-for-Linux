@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: kypost\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 19:41-0500\n"
+"POT-Creation-Date: 2026-12-23 01:44-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1329,45 +1329,52 @@ msgstr ""
 msgid "the pairing"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:399
+#: app/pairing/PairingController.cpp:403
 #, kde-format
 msgid "the PIN"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:401
+#: app/pairing/PairingController.cpp:405
 #, kde-format
 msgid "the database key"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:403
+#: app/pairing/PairingController.cpp:407
 #, kde-format
 msgid "mail keys"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:405
+#: app/pairing/PairingController.cpp:409
 #, kde-format
 msgid "an entry that was still being written"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:407
+#: app/pairing/PairingController.cpp:411
 #, kde-format
 msgid "Secret store, entries of com.kysecurity.mail: %1"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:410
+#: app/pairing/PairingController.cpp:414
 #, kde-format
 msgid "Folder %1: mail keys"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:411
+#: app/pairing/PairingController.cpp:415
 #, kde-format
 msgid ""
-"Folder %1: it is reached through a link or is your own GnuPG folder, so "
-"nothing in it was deleted. Do not delete it by hand; put a normal folder in "
-"its place, with no link in its path."
+"Folder %1: it is reached through a link, is your own GnuPG folder, or "
+"another folder is mounted on it or in it, so what is behind that was not "
+"deleted. Do not delete it by hand; put a normal folder in its place, with no "
+"link in its path and nothing mounted on it."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:422
+#: app/pairing/PairingController.cpp:419
+#, kde-format
+msgid ""
+"File %1: the note that this device is to be erased. Everything else is gone."
+msgstr ""
+
+#: app/pairing/PairingController.cpp:429
 #, kde-format
 msgid ""
 "%1 has not finished erasing this device, so it can't be paired yet. Check "
@@ -1377,64 +1384,64 @@ msgid ""
 "%2"
 msgstr ""
 
-#: app/pairing/PairingController.cpp:491 app/pairing/PairingController.cpp:545
+#: app/pairing/PairingController.cpp:498 app/pairing/PairingController.cpp:552
 #, kde-format
 msgid "Unlock %1 first, then open the pairing link again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:501
+#: app/pairing/PairingController.cpp:508
 #, kde-format
 msgid "This pairing link is invalid or incomplete."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:550
+#: app/pairing/PairingController.cpp:557
 #, kde-format
 msgid "There is no pending pairing request to confirm."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:606 app/pairing/PairingController.cpp:714
+#: app/pairing/PairingController.cpp:613 app/pairing/PairingController.cpp:721
 #, kde-format
 msgid "Could not verify the server's certificate. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:639 app/pairing/PairingController.cpp:695
+#: app/pairing/PairingController.cpp:646 app/pairing/PairingController.cpp:702
 #, kde-format
 msgid "Not approved: denied or timed out. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:698 app/pairing/PairingController.cpp:1216
+#: app/pairing/PairingController.cpp:705 app/pairing/PairingController.cpp:1223
 #, kde-format
 msgid "Pairing failed, please try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:703
+#: app/pairing/PairingController.cpp:710
 #, kde-format
 msgid ""
 "The server's certificate changed while waiting for approval, so pairing was "
 "stopped. Scan a new code."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:726 app/pairing/PairingController.cpp:1160
+#: app/pairing/PairingController.cpp:733 app/pairing/PairingController.cpp:1167
 #, kde-format
 msgid ""
 "Could not remove the previous account's data from this device, so this "
 "device has been erased instead. Pair again to continue."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:794
+#: app/pairing/PairingController.cpp:801
 #, kde-format
 msgid ""
 "Unpaired, but some credentials could not be removed from this system's "
 "secret store. Check that your keyring is unlocked."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:983
+#: app/pairing/PairingController.cpp:990
 #, kde-format
 msgid "This device is not paired, so there is nothing to reconnect."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1013
-#: app/pairing/PairingController.cpp:1102
+#: app/pairing/PairingController.cpp:1020
+#: app/pairing/PairingController.cpp:1109
 #, kde-format
 msgid ""
 "Could not read this system's secret store, so %1 cannot tell whether pairing "
@@ -1442,7 +1449,7 @@ msgid ""
 "keyring or kwallet) is running and unlocked, then pair again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1113
+#: app/pairing/PairingController.cpp:1120
 #, kde-format
 msgid ""
 "Nothing was paired: %1 could not save its settings, and without that the "
@@ -1450,22 +1457,22 @@ msgid ""
 "not full and that you may write to %2, then pair again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1190
+#: app/pairing/PairingController.cpp:1197
 #, kde-format
 msgid "This pairing link was rejected. Check the link and try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1193
+#: app/pairing/PairingController.cpp:1200
 #, kde-format
 msgid "The server is not configured for pairing yet."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1196
+#: app/pairing/PairingController.cpp:1203
 #, kde-format
 msgid "Unlock %1 first, then try again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1202
+#: app/pairing/PairingController.cpp:1209
 #, kde-format
 msgid ""
 "Registered with the server, but the credentials could not be saved to this "
@@ -1473,7 +1480,7 @@ msgid ""
 "kwallet) is running, then pair again."
 msgstr ""
 
-#: app/pairing/PairingController.cpp:1208
+#: app/pairing/PairingController.cpp:1215
 #, kde-format
 msgid ""
 "Registered with the server, but the credentials could not be saved to this "
@@ -3610,10 +3617,17 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/qml/pages/Unlock.qml:200
+#: app/qml/pages/Unlock.qml:205
+msgid ""
+"%1 has not finished erasing this device. Check that the system's secret "
+"store is running and that there is free disk space, then close %1 and start "
+"it again to finish."
+msgstr ""
+
+#: app/qml/pages/Unlock.qml:215
 msgid "Unlock"
 msgstr ""
 
-#: app/qml/pages/Unlock.qml:217
+#: app/qml/pages/Unlock.qml:232
 msgid "Incorrect PIN."
 msgstr ""

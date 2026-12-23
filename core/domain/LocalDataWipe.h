@@ -47,6 +47,10 @@ struct LocalDataWipeResult
     // given up on it, and may be back.
     bool secretWritesEnded = true;
 
+    // False: neither the settings nor the secret store could note that the wipe began.
+    // Not part of complete(), like TrackedWipe::Outcome::tripwireArmed.
+    bool recorded = true;
+
     // How the replacement profile was opened after the wipe unlinked the
     // live database, or nullopt when this wipe had no database to reopen
     // (see LocalDataWipe::wipeEverything). FailedToOpen means the caller has
@@ -111,6 +115,7 @@ public:
     // wipeEverything() began and never had every part succeed, as the settings tell it.
     // The whole wipe is owed then, whatever single parts are gone.
     bool eraseUnfinished() const;
+    QString settingsPath() const; // where that is saved
 
     // Mail keys that are there although this device was erased: something else than this
     // process put them back.

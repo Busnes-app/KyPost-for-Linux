@@ -25,8 +25,9 @@ QString appKeyFolderInUse();
 [[nodiscard]] bool gnupgMayTakeKeys();
 
 // False when `folder` is not the app's own or cannot be told from the user's: another
-// name than appKeyFolder() gives, a link anywhere below the home folder, or a `~/.gnupg`
-// that leads to it. Nothing in it is ever deleted or changed then.
+// name than appKeyFolder() gives, a link anywhere below the home folder, a `~/.gnupg`
+// that leads to it, or something mounted on it or in it. Nothing behind that is ever
+// deleted or changed.
 bool appKeyFolderIsTheApps(const QString& folder);
 
 // Makes the directory 0700; false when it is not this user's or stays open. Here for its test.

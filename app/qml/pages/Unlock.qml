@@ -195,6 +195,21 @@ Item {
             wrapMode: Text.WordWrap
         }
 
+        // The lock goes last in an erase, so somebody may stand here because one is not
+        // finished. The banner that says so is under this page.
+        Text {
+            Layout.fillWidth: true
+            objectName: "eraseUnfinished"
+            visible: AppLock.wipeIncomplete
+            textFormat: Text.PlainText
+            text: i18n("%1 has not finished erasing this device. Check that the system's secret store is running and that there is free disk space, then close %1 and start it again to finish.", brandName)
+            color: Theme.danger
+            font.family: Theme.fontUi
+            font.pixelSize: Theme.fontSender
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+        }
+
         PrimaryButton {
             Layout.fillWidth: true
             text: i18n("Unlock")

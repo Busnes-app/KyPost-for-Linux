@@ -11,6 +11,10 @@
 
 #include <chrono>
 #include <fcntl.h>
+#include <functional>
+#include <sched.h>
+#include <sys/mount.h>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 
@@ -23,6 +27,35 @@ bool write(const QString& path)
 {
     QFile file(path);
     return file.open(QIODevice::WriteOnly) && file.write("x") == 1;
+}
+
+constexpr int kNoNamespace = 77;
+
+// What `look` returns in a child process that sees `from` mounted on `to`.
+int withMount(const QString& from, const QString& to, const std::function<int()>& look)
+{
+    const QByteArray ids[] = { QByteArray::number(geteuid()) + ' ' + QByteArray::number(geteuid()) + " 1",
+                               QByteArray::number(getegid()) + ' ' + QByteArray::number(getegid()) + " 1" };
+    const QByteArray source = QFile::encodeName(from), target = QFile::encodeName(to);
+    const pid_t child = fork();
+    if (child == 0) {
+        const auto put = [](const char* file, const QByteArray& text) {
+            const int fd = ::open(file, O_WRONLY | O_CLOEXEC);
+            const bool ok = fd >= 0 && ::write(fd, text.constData(), size_t(text.size())) == text.size();
+            if (fd >= 0)
+                close(fd);
+            return ok;
+        };
+        const bool ready = unshare(CLONE_NEWUSER | CLONE_NEWNS) == 0 && put("/proc/self/setgroups", "deny")
+            && put("/proc/self/uid_map", ids[0]) && put("/proc/self/gid_map", ids[1])
+            && mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) == 0
+            && mount(source.constData(), target.constData(), nullptr, MS_BIND, nullptr) == 0;
+        _exit(ready ? look() : kNoNamespace);
+    }
+    int status = 0;
+    if (child < 0 || waitpid(child, &status, 0) != child || !WIFEXITED(status))
+        return -1;
+    return WEXITSTATUS(status);
 }
 
 } // namespace
@@ -44,6 +77,8 @@ private slots:
     void anotherIdLeadsNowhere();
     void nothingBehindALinkIsTouched_data();
     void nothingBehindALinkIsTouched();
+    void nothingBehindAMountIsTouched_data();
+    void nothingBehindAMountIsTouched();
     void aLinkToTheHomeFolderItselfIsFine();
     void theEraseWaitsForAnImport();
     void keysOnlyGoIntoAFolderNobodyElseCanRead();
@@ -139,6 +174,43 @@ void AppKeyFolderTest::nothingBehindALinkIsTouched()
     useAppKeyFolder(folder, folder);
     QVERIFY(!gnupgMayTakeKeys());
     QCOMPARE(int(QFileInfo(real).permissions() & ~kUser), int(open));
+}
+
+void AppKeyFolderTest::nothingBehindAMountIsTouched_data()
+{
+    QTest::addColumn<QString>("place"); // in the app's folder; what is mounted there
+    QTest::addColumn<bool>("theApps");
+    QTest::addColumn<bool>("takesKeys");
+    QTest::newRow("on the folder") << QString() << false << false;
+    QTest::newRow("in the folder") << QStringLiteral("/private-keys-v1.d") << false << true;
+    QTest::newRow("beside it") << QStringLiteral("/../cache") << true << true; // the namespace itself changes nothing
+}
+
+// A bind mount is no link, and on one file system it has the same device number.
+void AppKeyFolderTest::nothingBehindAMountIsTouched()
+{
+    QFETCH(QString, place);
+    QFETCH(bool, theApps);
+    QFETCH(bool, takesKeys);
+    QTemporaryDir home;
+    const QString folder = makeAppKeyFolder(home.path());
+    const QString theirs = home.filePath(QStringLiteral("my keyring"));
+    QVERIFY(QDir().mkpath(folder + place) && QDir().mkpath(theirs));
+    QFile::setPermissions(folder, kOwner);
+    QFile::setPermissions(theirs, kOwner);
+    const QString key = theirs + QStringLiteral("/A.key");
+    QVERIFY(write(key) && write(folder + QStringLiteral("/own.key")));
+
+    const int seen = withMount(theirs, folder + place, [&] {
+        useAppKeyFolder(folder, folder);
+        const int before = (appKeyFolderIsTheApps(folder) ? 1 : 0) | (gnupgMayTakeKeys() ? 2 : 0);
+        return before | (clearAppKeyFolder(folder) ? 4 : 0);
+    });
+    if (seen == kNoNamespace)
+        QSKIP("user namespaces are not allowed here, so nothing can be mounted");
+    QVERIFY(QFileInfo::exists(key));
+    QCOMPARE(seen, (theApps ? 1 | 4 : 0) | (takesKeys ? 2 : 0));
+    QCOMPARE(QFileInfo::exists(folder + QStringLiteral("/own.key")), place.isEmpty()); // hidden by the mount
 }
 
 void AppKeyFolderTest::aLinkToTheHomeFolderItselfIsFine()

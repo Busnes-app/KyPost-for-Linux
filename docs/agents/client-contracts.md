@@ -366,11 +366,21 @@ imports and unpair. The full wipe (`LocalDataWipe::wipeEverything()`) deletes ev
 Go-managed key through `clearGoPgpKeys()`; keys in the user's GnuPG keyring are theirs
 and stay. The Secret Service cannot be listed, so `storeGoPgpKey()` names each entry in
 a `written` list before it writes it, and the wipe removes the entries first and the
-lists last, so a failed deletion is found again. The wipe first writes "erase-began"
-into that list: `goPgpEraseOwed()` is how the next launch knows when neither
-`WipeTripwire`'s marker nor the settings could be written. **A write whose caller timed
+lists last, so a failed deletion is found again. **Three records say that a wipe began,
+all written before the first deletion**, because each may fail: `WipeTripwire`'s marker,
+`deviceErased()` in the settings, and "erase-began" in that list (`beginGoPgpErase()`,
+read back by `goPgpEraseOwed()`). The list goes only once everything but the lock is gone.
+**The app lock goes last, and only then**: a wipe that stops anywhere, even with no record
+at all, leaves the PIN in front of the rest, and the count of wrong PINs stands, so the
+next wrong one wipes again. Never refuse to wipe because no record can be saved: a full
+disk would then switch the wipe off. **After a startup recovery nothing is paired or
+imported while one of these records is still there** (`RecoveryOutcome::recordLeft`): the next
+start would erase the new account. **A write whose caller timed
 out goes on**, so a wipe calls `SecureStore::waitForWrites()` before the first removal
-and is not complete while a write is under way. After a wipe neither the store nor GnuPG
+and is not complete while a write is under way. **A read can outlive a removal too**:
+`SecureStoreKeychain::read()` copies an old service's value forward after waiting in an
+event loop, so it compares `removalsBegun` right before the copy and answers Absent when a
+removal or a wipe began meanwhile. After a wipe neither the store nor GnuPG
 takes a key until the process restarts or a startup recovery has finished:
 `MailKeyGate` is held by everything that writes or erases a mail key. The wipe sets
 `SettingsStore::deviceErased()`, which names no account; the pairing page then says
@@ -394,6 +404,11 @@ the computer gets one, until a wipe or the user removes them.
   relative to the descriptor. A link anywhere below the home folder, or a `~/.gnupg` that
   leads to the folder, is refused: no key goes in, an erase fails and names the link
   (`appKeyFolderIsTheApps()`). Never tell a user to delete by hand what is behind it.
+- **Nor through a mount.** A bind mount is no link, so the last step and every folder opened
+  while deleting must be on the same mount as the one it is in (`mnt_id` from
+  `/proc/self/fdinfo`, not `st_dev`, which a bind mount on one file system shares; no ID
+  means no). Inside the sandbox `.gnupg` is on the same mount as the app's folder, with
+  every `--filesystem` override too.
 - **No key goes into a folder somebody else could read.** `gnupgMayTakeKeys()` wants a
   real directory of this user with mode 0700 and closes it if it can. `main()` asks at
   the start, `PgpEnrollmentController::start()` before any request, and `importInto()`

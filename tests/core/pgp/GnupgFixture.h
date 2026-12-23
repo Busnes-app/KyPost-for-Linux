@@ -117,6 +117,20 @@ public:
         return gpg.readAllStandardOutput();
     }
 
+    // "gpg-agent --version" names the libgcrypt it runs with on its second line.
+    static QByteArray agentLibgcrypt()
+    {
+        QProcess process;
+        process.start(QStringLiteral("gpg-agent"), { QStringLiteral("--version") });
+        if (!process.waitForFinished(10000))
+            return {};
+        for (const QByteArray& line : process.readAllStandardOutput().split('\n')) {
+            if (line.startsWith("libgcrypt "))
+                return line.mid(10).trimmed();
+        }
+        return {};
+    }
+
     QString path() const { return m_home.path() + below; }
     QString below; // set before building: the keyring is this folder in the throwaway one
 

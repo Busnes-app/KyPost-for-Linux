@@ -167,7 +167,17 @@ void setGoPgpSecretStore(SecureStore* store)
     gate.writtenBlobs.clear();
     gate.wiped = false;
 }
-bool clearGoPgpKeys(const QString& home)
+bool beginGoPgpErase(const QString& home)
+{
+    const MailKeyGate hold;
+    if (!secretStore)
+        return false;
+    const QString written = prefix(home) + QStringLiteral("written");
+    const auto held = secretStore->read(written);
+    return !held.failed()
+           && secretStore->set(written, (QStringList{kEraseBegan} + blobIdsIn(held.value)).join(QLatin1Char(' ')));
+}
+bool clearGoPgpKeys(const QString& home, bool finished)
 {
     MailKeyGate hold;
     hold.refuseKeys();
@@ -199,7 +209,7 @@ bool clearGoPgpKeys(const QString& home)
         ok = secretStore->remove(prefix(home) + id) && ok;
     // The lists last: they are how the next attempt finds what is left.
     for (const auto& list : lists)
-        ok = ok && secretStore->remove(list);
+        ok = ok && (!finished || secretStore->remove(list));
     if (ok)
     {
         std::lock_guard<std::mutex> lock(gate.mu);
