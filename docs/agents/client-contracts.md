@@ -374,7 +374,9 @@ and is not complete while a write is under way. After a wipe neither the store n
 takes a key until the process restarts or a startup recovery has finished:
 `MailKeyGate` is held by everything that writes or erases a mail key. The wipe sets
 `SettingsStore::deviceErased()`, which names no account; the pairing page then says
-what is gone until an account is paired. Go revisions
+what is gone until an account is paired. `eraseFinished()` is set only once every part
+reported success. Until then each launch runs the whole wipe again: that the mail keys
+are gone says nothing about the database. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
 

@@ -655,10 +655,10 @@ core/net/PgpDeviceEnrollmentClient.cpp	                    {QStringLiteral("fing
 # They open every message encrypted to this account. The secret store cannot be
 # listed, so each key is named before it is written and the names go last.
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearGoPgpKeys();	    result.mailKeysCleared = true;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
-core/domain/LocalDataWipe.cpp	    m_settingsStore.setDeviceErased(true);	    (void)0;	LocalDataWipeTest:wipeEverythingClearsCachesPairingAndLock
+core/domain/LocalDataWipe.cpp	    m_settingsStore.setDeviceErased(true);	    (void)0;	TrackedWipeTest:aDatabaseThatStayedIsErasedAtALaterStart
 app/pairing/PairingController.cpp	    if (!m_settingsStore.setDeviceErased(false)) {	    if (false) {	PairingControllerTest:pairFromDeepLinkHappyPathPairsAndPersists
 app/pairing/PairingController.cpp	    if (!m_settingsStore.setDeviceErased(false)) {	    if (!m_settingsStore.setDeviceErased(false) && false) {	PairingControllerTest:nothingIsPairedWhileTheErasedFlagCannotBeCleared
-core/stores/SettingsStore.cpp	    write(before);	    (void)0;	SettingsStoreTest:theErasedFlagStaysUntilItsRemovalIsSaved
+core/stores/SettingsStore.cpp	    write(wasErased, wasFinished);	    (void)0;	SettingsStoreTest:theErasedFlagStaysUntilItsRemovalIsSaved
 core/stores/SettingsStore.cpp	    QSettings file(m_settings.fileName(), m_settings.format());	    QSettings& file = m_settings;	SettingsStoreTest:theErasedFlagStaysUntilItsRemovalIsSaved
 core/domain/TrackedWipe.cpp	        allowGoPgpKeys();	        (void)0;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
 core/pgp/GoPgpBackend.cpp	    if (hold.refusesKeys())	    if (false)	GoPgpBackendTest:aWipeDeletesEveryStoredKeyAndRefusesNewOnes
@@ -676,15 +676,19 @@ app/platform/SecureStoreKeychain.cpp	                                      --wri
 app/pairing/PairingController.cpp	    if (!left.secretWritesEnded)	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
 # A wipe whose marker could not be written: the flag, the store's own list, the process before.
 core/domain/LocalDataWipe.cpp	    const bool storeCleared = clearGoPgpKeys();	    const bool storeCleared = true;	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
-core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	    if (!owed && !m_tripwire.isArmed() && m_wipe.clearLateKeys()) {	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
-core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	    if (!m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
+core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && !m_wipe.eraseUnfinished() && m_wipe.clearLateKeys()) {	    if (!owed && !m_tripwire.isArmed() && !m_wipe.eraseUnfinished() && m_wipe.clearLateKeys()) {	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
+core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && !m_wipe.eraseUnfinished() && m_wipe.clearLateKeys()) {	    if (!m_tripwire.isArmed() && !goPgpEraseOwed() && !m_wipe.eraseUnfinished() && m_wipe.clearLateKeys()) {	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
 core/domain/TrackedWipe.cpp	        allowGoPgpKeys(); // looking for late keys closed the gate	        (void)0;	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
 # In the Flatpak also the keys in the app's own GnuPG folder; never the user's keyring,
 # and no key goes into that folder while another user could read it.
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder) && result.mailKeysCleared;	    (void)0;	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder);	    (void)0;	LocalDataWipeTest:hostileLocationWipeUnlinksTheLiveDatabaseButKeepsThePairing
 core/db/SecurityWipe.cpp	    return clearAppKeyFolder(keyFolder) && erased;	    (void)clearAppKeyFolder(keyFolder); return erased;	SecurityWipeTest:eraseOnDiskProfileRemovesEveryPartOfTheProfile
-core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed()) {	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && !m_wipe.eraseUnfinished() && m_wipe.clearLateKeys()) {	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && !m_wipe.eraseUnfinished()) {	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && !m_wipe.eraseUnfinished() && m_wipe.clearLateKeys()) {	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	TrackedWipeTest:aDatabaseThatStayedIsErasedAtALaterStart
+core/domain/LocalDataWipe.cpp	    if (result.complete()) // every part, not only the keys	    if (true)	TrackedWipeTest:aDatabaseThatStayedIsErasedAtALaterStart
+core/domain/LocalDataWipe.cpp	        m_settingsStore.setEraseFinished(); // failing costs one more wipe of an erased device	        (void)0;	TrackedWipeTest:aDatabaseThatStayedIsErasedAtALaterStart
+core/stores/SettingsStore.cpp	    return saveErased(erased, /*finished=*/false);	    return saveErased(erased, eraseFinished());	TrackedWipeTest:aDatabaseThatStayedIsErasedAtALaterStart
 core/domain/LocalDataWipe.cpp	    if (!m_settingsStore.deviceErased())	    if (false)	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
 core/domain/LocalDataWipe.cpp	    return clearAppKeyFolder(m_appKeyFolder) && storeCleared;	    return storeCleared;	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
 core/domain/LocalDataWipe.cpp	        gate.refuseKeys();	        (void)0;	LocalDataWipeTest:hostileLocationWipeUnlinksTheLiveDatabaseButKeepsThePairing

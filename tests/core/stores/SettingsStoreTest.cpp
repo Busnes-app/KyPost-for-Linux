@@ -146,6 +146,8 @@ void SettingsStoreTest::theErasedFlagStaysUntilItsRemovalIsSaved()
     const QString folder = tempFilePath(dir, QStringLiteral("config"));
     SettingsStore store(folder + QStringLiteral("/settings.ini"));
     QVERIFY(store.setDeviceErased(true));
+    QVERIFY(!store.eraseFinished());
+    QVERIFY(store.setEraseFinished());
 
     // The file is there to read, and its folder takes no new one.
     if (::geteuid() == 0)
@@ -154,11 +156,13 @@ void SettingsStoreTest::theErasedFlagStaysUntilItsRemovalIsSaved()
     const auto writable = qScopeGuard([&] { ::chmod(QFile::encodeName(folder).constData(), 0700); });
     QVERIFY(!store.setDeviceErased(false));
     QVERIFY(store.deviceErased());
+    QVERIFY(store.eraseFinished());
     QVERIFY(!store.setDeviceErased(false));
 
     QVERIFY(::chmod(QFile::encodeName(folder).constData(), 0700) == 0);
     QVERIFY(store.setDeviceErased(false));
     QVERIFY(!store.deviceErased());
+    QVERIFY(!store.eraseFinished());
     QFile saved(folder + QStringLiteral("/settings.ini"));
     QVERIFY(!saved.open(QIODevice::ReadOnly) || !saved.readAll().contains("deviceErased"));
 }

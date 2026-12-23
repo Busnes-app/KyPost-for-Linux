@@ -33,7 +33,7 @@ TrackedWipe::Outcome TrackedWipe::wipeEverything()
 TrackedWipe::RecoveryOutcome TrackedWipe::recoverIfInterrupted(bool owed)
 {
     RecoveryOutcome outcome;
-    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {
+    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && !m_wipe.eraseUnfinished() && m_wipe.clearLateKeys()) {
         allowGoPgpKeys(); // looking for late keys closed the gate
         return outcome; // nothing was ever left half-done
     }

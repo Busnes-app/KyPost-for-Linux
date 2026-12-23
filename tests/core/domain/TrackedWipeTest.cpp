@@ -181,6 +181,7 @@ private slots:
     void replacingAnAccountKeepsTheMailKeys();
     void aWriteThatIsStillUnderWayKeepsTheWipeOwed();
     void aWipeWithoutAMarkerIsStillFinished();
+    void aDatabaseThatStayedIsErasedAtALaterStart();
 };
 
 // The ordinary path: everything erased, marker gone, next launch has nothing
@@ -543,9 +544,15 @@ void TrackedWipeTest::aWipeWithoutAMarkerIsStillFinished()
     QVERIFY(storeTestMailKey());
     QVERIFY(f.settingsStore->setDeviceErased(true));
     store.removable = true;
-    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+    QVERIFY(tracked.recoverIfInterrupted().nowErased);
     QVERIFY(store.blobs.isEmpty());
     QVERIFY(storeTestMailKey()); // and this session may enroll
+
+    // A key that came back after a finished wipe: it goes, and no wipe is owed.
+    QVERIFY(f.settingsStore->eraseFinished());
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+    QVERIFY(store.blobs.isEmpty());
+    QVERIFY(storeTestMailKey());
 
     // Only the list.
     store.removable = false;
@@ -569,6 +576,48 @@ void TrackedWipeTest::aWipeWithoutAMarkerIsStillFinished()
     QVERIFY(f.settingsStore->setDeviceErased(false));
     QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
     QVERIFY(tracked.recoverIfInterrupted(/*owed=*/true).wasInterrupted);
+}
+
+// The keys go at the first try, the database doesn't, and there is no marker.
+void TrackedWipeTest::aDatabaseThatStayedIsErasedAtALaterStart()
+{
+    WipeFixture f;
+    const QString folder = f.dataDir.filePath(QStringLiteral("db"));
+    QVERIFY(QDir().mkpath(folder));
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false, folder + QStringLiteral("/kypost.db")));
+    WipeTripwire tripwire(QStringLiteral("/proc/no-marker-here/wipe-pending"));
+    TrackedWipe tracked(tripwire, *f.wipe);
+    const auto locked = [&](bool lock) {
+        const auto write = lock ? QFileDevice::Permissions() : QFileDevice::Permissions(QFileDevice::WriteOwner);
+        return QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner | write);
+    };
+    const auto unlock = qScopeGuard([&] { locked(false); });
+    QVERIFY(locked(true));
+    if (QFileInfo(folder).isWritable())
+        QSKIP("root can delete from a read-only directory");
+
+    TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.tripwireArmed);
+    QVERIFY(outcome.result.mailKeysCleared);
+    QVERIFY(!outcome.result.currentDatabaseRemoved);
+    QVERIFY(!tracked.recoverIfInterrupted(/*owed=*/true).nowErased); // the relaunch
+    const TrackedWipe::RecoveryOutcome still = tracked.recoverIfInterrupted(); // a later start
+    QVERIFY(still.wasInterrupted && !still.nowErased);
+    QVERIFY(f.emailsRemain());
+
+    QVERIFY(locked(false));
+    const TrackedWipe::RecoveryOutcome later = tracked.recoverIfInterrupted();
+    QVERIFY(later.wasInterrupted && later.nowErased);
+    QVERIFY(!f.emailsRemain());
+    QVERIFY(!f.pairingStore->load().has_value());
+    QVERIFY(f.settingsStore->deviceErased()); // the pairing page still says so
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+
+    // What an earlier wipe finished says nothing about the next one.
+    QVERIFY(locked(true));
+    outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.erased());
+    QVERIFY(tracked.recoverIfInterrupted().wasInterrupted);
 }
 
 QTEST_GUILESS_MAIN(TrackedWipeTest)

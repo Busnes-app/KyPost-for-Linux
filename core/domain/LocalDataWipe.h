@@ -108,8 +108,12 @@ public:
     // creating it there is the one thing those modes exist to prevent.
     LocalDataWipeResult wipeEverything();
 
+    // wipeEverything() began and never had every part succeed, as the settings tell it.
+    // The whole wipe is owed then, whatever single parts are gone.
+    bool eraseUnfinished() const;
+
     // Mail keys that are there although this device was erased: something else than this
-    // process put them back, or the wipe never got to them and could not leave its marker.
+    // process put them back.
     // Looks at the secret store's own lists and at the app's GnuPG folder. Run at the start
     // after a wipe, until an account is paired; false when something stays.
     [[nodiscard]] bool clearLateKeys();

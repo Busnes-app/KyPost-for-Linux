@@ -60,7 +60,7 @@ public:
         LocalDataWipeResult result;
     };
     // `owed`: the process before this one says so (AppRelauncher). Together with the secret
-    // store's own list and SettingsStore::deviceErased() it stands in for a marker that
+    // store's own list and LocalDataWipe::eraseUnfinished() it stands in for a marker that
     // could not be written.
     RecoveryOutcome recoverIfInterrupted(bool owed = false);
 
