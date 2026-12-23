@@ -416,8 +416,8 @@ the computer gets one, until a wipe or the user removes them.
   mail goes on. `PrivatePath` stays as it is, because its callers follow links.
 - **What erases it:** the full wipe, Hostile Location Protection when it is switched on,
   and in that mode every start and exit. A key that stays makes each of them report
-  failure. Unpairing keeps the keys. An import that is running is waited for, and after
-  the wipe none is taken. The first starts after a wipe look again, here and at the
+  failure. Unpairing keeps the keys. An import that is running is waited for, and from
+  the start of the wipe none is taken. The first starts after a wipe look again, here and at the
   secret store's lists, until an account is paired. So `setDeviceErased(false)` must be
   saved before a pairing request goes out: a flag that stays would delete the new keys.
 - Only files are deleted and no agent is stopped: a running agent can't store a key

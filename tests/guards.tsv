@@ -712,6 +712,7 @@ core/pgp/AppKeyFolder.cpp	        if (where.startsWith(inside))	        if (fals
 # A wipe that stops anywhere, even with no record of it, leaves the lock in front of the rest.
 core/domain/LocalDataWipe.cpp	    result.lockCleared = result.complete() && m_appLockStore.clear();	    result.lockCleared = m_appLockStore.clear();	TrackedWipeTest:theLockStaysWhileAnythingIsLeft
 core/domain/LocalDataWipe.cpp	    result.pairingCleared = m_pairingStore.clear();	    (void)m_appLockStore.clear(); result.pairingCleared = m_pairingStore.clear();	TrackedWipeTest:aWipeThatStopsAnywhereIsResumedOrLocked
+core/domain/LocalDataWipe.cpp	    MailKeyGate().refuseKeys();	    (void)0;	TrackedWipeTest:noKeyIsTakenDuringTheWipe
 core/domain/LocalDataWipe.cpp	    const bool inSecretStore = beginGoPgpErase();	    const bool inSecretStore = true;	TrackedWipeTest:aWipeThatStopsAnywhereIsResumedOrLocked
 core/pgp/GoPgpBackend.cpp	        ok = ok && (!finished || secretStore->remove(list));	        ok = ok && secretStore->remove(list);	TrackedWipeTest:theLockStaysWhileAnythingIsLeft
 app/pairing/PairingController.cpp	    if (!left.lockCleared && others.complete())	    if (!left.lockCleared)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
