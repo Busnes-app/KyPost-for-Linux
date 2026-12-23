@@ -28,7 +28,6 @@ __pycache__/
 # Local scratch, artifacts, and agent worktrees
 .claude/worktrees/
 .artifacts/
-core
 core.[0-9]*
 *.bak
 *.bak-*
