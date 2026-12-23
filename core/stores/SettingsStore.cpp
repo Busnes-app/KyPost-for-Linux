@@ -113,13 +113,23 @@ bool SettingsStore::deviceErased() const
     return m_settings.value(kDeviceErasedKey, false).toBool();
 }
 
-void SettingsStore::setDeviceErased(bool erased)
+bool SettingsStore::setDeviceErased(bool erased)
 {
-    if (erased)
-        m_settings.setValue(kDeviceErasedKey, true);
-    else
-        m_settings.remove(kDeviceErasedKey);
-    m_settings.sync(); // the wipe's next act is a relaunch
+    const bool before = deviceErased();
+    if (before == erased)
+        return true;
+    // Written through an object of its own: a QSettings keeps its first error for good,
+    // and a retry must be able to succeed. Both work on the same file and memory.
+    QSettings file(m_settings.fileName(), m_settings.format());
+    const auto write = [&file](bool value) {
+        value ? file.setValue(kDeviceErasedKey, true) : file.remove(kDeviceErasedKey);
+    };
+    write(erased);
+    file.sync(); // the wipe's next act is a relaunch
+    if (file.status() == QSettings::NoError)
+        return true;
+    write(before);
+    return false;
 }
 
 std::optional<std::pair<QString, QString>> SettingsStore::unpairedCacheOwner() const

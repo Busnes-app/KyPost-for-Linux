@@ -366,8 +366,13 @@ imports and unpair. The full wipe (`LocalDataWipe::wipeEverything()`) deletes ev
 Go-managed key through `clearGoPgpKeys()`; keys in the user's GnuPG keyring are theirs
 and stay. The Secret Service cannot be listed, so `storeGoPgpKey()` names each entry in
 a `written` list before it writes it, and the wipe removes the entries first and the
-lists last, so a failed deletion is found again. After a wipe the store takes no key
-until the process restarts or a startup recovery has finished. The wipe sets
+lists last, so a failed deletion is found again. The wipe first writes "erase-began"
+into that list: `goPgpEraseOwed()` is how the next launch knows when neither
+`WipeTripwire`'s marker nor the settings could be written. **A write whose caller timed
+out goes on**, so a wipe calls `SecureStore::waitForWrites()` before the first removal
+and is not complete while a write is under way. After a wipe neither the store nor GnuPG
+takes a key until the process restarts or a startup recovery has finished:
+`MailKeyGate` is held by everything that writes or erases a mail key. The wipe sets
 `SettingsStore::deviceErased()`, which names no account; the pairing page then says
 what is gone until an account is paired. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
@@ -382,6 +387,11 @@ the computer gets one, until a wipe or the user removes them.
 - The app names the folder `~/.var/app/<id>/.gnupg` (`appKeyFolder()`), never `~/.gnupg`:
   with `flatpak override --filesystem=home` that is the user's own keyring. Nothing
   there is checked, changed or erased.
+- **Only that exact path is ever opened, for our app id, and never through a link.**
+  `AppKeyFolder.cpp` walks from the home folder with `openat(O_NOFOLLOW)` and deletes
+  relative to the descriptor. A link anywhere below the home folder, or a `~/.gnupg` that
+  leads to the folder, is refused: no key goes in, an erase fails and names the link
+  (`appKeyFolderIsTheApps()`). Never tell a user to delete by hand what is behind it.
 - **No key goes into a folder somebody else could read.** `gnupgMayTakeKeys()` wants a
   real directory of this user with mode 0700 and closes it if it can. `main()` asks at
   the start, `PgpEnrollmentController::start()` before any request, and `importInto()`
@@ -389,11 +399,14 @@ the computer gets one, until a wipe or the user removes them.
   mail goes on. `PrivatePath` stays as it is, because its callers follow links.
 - **What erases it:** the full wipe, Hostile Location Protection when it is switched on,
   and in that mode every start and exit. A key that stays makes each of them report
-  failure. Unpairing keeps the keys. The first starts after a wipe erase again until an
-  account is paired, because an import that was running could still add a key.
+  failure. Unpairing keeps the keys. An import that is running is waited for, and after
+  the wipe none is taken. The first starts after a wipe look again, here and at the
+  secret store's lists, until an account is paired. So `setDeviceErased(false)` must be
+  saved before a pairing request goes out: a flag that stays would delete the new keys.
 - Only files are deleted and no agent is stopped: a running agent can't store a key
   without `private-keys-v1.d`, and it may be the computer's.
-- `scripts/check-flatpak-keyring.sh` checks all this on the built app in CI.
+- `scripts/check-flatpak-keyring.sh` checks GnuPG's side on the built app in CI. The
+  app's own import guard has its unit tests.
 
 **While a wipe is owed, nothing is paired** (`PairingController::setWipeRecovery()`): the
 next launch retries it and would erase the new pairing too. The refusal comes before any
@@ -922,7 +935,10 @@ never once run.
   component gone; anything else leaves it armed, and finding it at startup
   means "do it again". Retrying is safe because every step of `LocalDataWipe`
   is idempotent. Every caller of a full wipe goes through `TrackedWipe`, the
-  account-replacement escalations included.
+  account-replacement escalations included. The marker can fail on a full or read-only
+  disk. Then the secret store's list says it (above), and an unfinished wipe is passed to
+  the relaunched process (`AppRelauncher::requestRelaunch(eraseOwed)`), which tries again
+  at once and says what is left.
 
 - **Recovery runs before anything reads the state the recovery changes.**
   A completed recovery erases the stored PIN, so it happens above

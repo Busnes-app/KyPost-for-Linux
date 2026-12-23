@@ -6,6 +6,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QtLogging>
+#include <atomic>
 #include <qt6keychain/keychain.h>
 
 namespace {
@@ -45,6 +46,10 @@ QObject& keychainWorkerContext()
     return *context;
 }
 
+// Writes handed to the worker that have not reported back. A caller that timed out has
+// stopped waiting for its write; the write goes on.
+std::atomic<int> writesUnderWay{ 0 };
+
 } // namespace
 
 SecureStoreKeychain::SecureStoreKeychain(const QString& service, int timeoutMs,
@@ -56,7 +61,7 @@ SecureStoreKeychain::SecureStoreKeychain(const QString& service, int timeoutMs,
 {
 }
 
-SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactory& makeJob, bool binaryRead) const
+SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactory& makeJob, Kind kind) const
 {
     // Shared with the worker thread and outliving this frame on purpose. On
     // the timeout path we return while the job is still running, so anything
@@ -108,9 +113,11 @@ SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactor
     // repaints that keep the window alive -- while it waits.
     QTimer::singleShot(m_timeoutMs, &loop, &QEventLoop::quit);
 
+    if (kind == Kind::Write)
+        ++writesUnderWay;
     QMetaObject::invokeMethod(
         &keychainWorkerContext(),
-        [makeJob, payload, binaryRead]() {
+        [makeJob, payload, kind]() {
             QKeychain::Job* job = makeJob();
 
             // DIRECT, because the receiver is the job itself and it lives on
@@ -125,11 +132,13 @@ SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactor
             // ("the job is guaranteed alive") had been true only while both
             // ends shared a thread.
             QObject::connect(job, &QKeychain::Job::finished, job,
-                              [payload, binaryRead](QKeychain::Job* finished) {
+                              [payload, kind](QKeychain::Job* finished) {
+                                  if (kind == Kind::Write)
+                                      --writesUnderWay;
                                   const QMutexLocker locker(&payload->mutex);
                                   payload->error = static_cast<int>(finished->error());
                                   if (auto* read = qobject_cast<QKeychain::ReadPasswordJob*>(finished)) {
-                                      if (binaryRead)
+                                      if (kind == Kind::BinaryRead)
                                           payload->binaryData = SecureBytes(read->binaryData());
                                       else
                                           payload->textData = read->textData();
@@ -162,7 +171,7 @@ bool SecureStoreKeychain::writeTo(const QString& service, const QString& key,
         job->setKey(key);
         job->setTextData(value);
         return job;
-    });
+    }, Kind::Write);
     return outcome.completed && outcome.error == QKeychain::NoError;
 }
 
@@ -283,9 +292,26 @@ bool SecureStoreKeychain::setBytes(const QString& key, const QByteArray& value)
         job->setInsecureFallback(false); // Private packets never enter a QSettings fallback.
         job->setBinaryData(bytes->bytes());
         return job;
-    });
+    }, Kind::Write);
     return outcome.completed && outcome.error == QKeychain::NoError;
 }
+
+bool SecureStoreKeychain::waitForWrites()
+{
+    QEventLoop loop;
+    QTimer poll;
+    poll.setInterval(5);
+    QObject::connect(&poll, &QTimer::timeout, &loop, [&loop]() {
+        if (writesUnderWay == 0)
+            loop.quit();
+    });
+    poll.start();
+    QTimer::singleShot(qMin(m_timeoutMs, kWriteGraceMs), &loop, &QEventLoop::quit);
+    if (writesUnderWay != 0)
+        loop.exec();
+    return writesUnderWay == 0;
+}
+
 SecureStore::BytesResult SecureStoreKeychain::readBytes(const QString& key) const
 {
     auto outcome = runBlocking([service = m_service, key]() -> QKeychain::Job* {
@@ -293,7 +319,7 @@ SecureStore::BytesResult SecureStoreKeychain::readBytes(const QString& key) cons
         job->setKey(key);
         job->setInsecureFallback(false); // Private packets never enter a QSettings fallback.
         return job;
-    }, true);
+    }, Kind::BinaryRead);
     SecureBytes bytes(std::move(outcome.binaryData));
     if (!outcome.completed) return {};
     if (outcome.error == QKeychain::EntryNotFound) return {ReadStatus::Absent, {}};

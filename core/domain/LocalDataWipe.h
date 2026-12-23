@@ -43,6 +43,9 @@ struct LocalDataWipeResult
     // Flatpak, in its own GnuPG folder (pgp/AppKeyFolder.h). Keys in the user's
     // GnuPG keyring are theirs and are never part of a wipe.
     bool mailKeysCleared = true;
+    // False: an entry of the secret store was still being written, after its caller had
+    // given up on it, and may be back.
+    bool secretWritesEnded = true;
 
     // How the replacement profile was opened after the wipe unlinked the
     // live database, or nullopt when this wipe had no database to reopen
@@ -57,7 +60,8 @@ struct LocalDataWipeResult
     bool complete() const
     {
         return tablesWiped && currentDatabaseRemoved && databaseKeyCleared && legacyDatabasesRemoved
-            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared && mailKeysCleared;
+            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared && mailKeysCleared
+            && secretWritesEnded;
     }
 };
 
@@ -104,9 +108,10 @@ public:
     // creating it there is the one thing those modes exist to prevent.
     LocalDataWipeResult wipeEverything();
 
-    // An import that was running during the wipe can put a key back into the app's
-    // GnuPG folder. Run at the start after a wipe, until an account is paired;
-    // false when something stays.
+    // Mail keys that are there although this device was erased: something else than this
+    // process put them back, or the wipe never got to them and could not leave its marker.
+    // Looks at the secret store's own lists and at the app's GnuPG folder. Run at the start
+    // after a wipe, until an account is paired; false when something stays.
     [[nodiscard]] bool clearLateKeys();
 
     // Hostile Location Protection being switched ON. Erases what is already

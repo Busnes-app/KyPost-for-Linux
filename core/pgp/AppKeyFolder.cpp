@@ -1,38 +1,91 @@
 #include "pgp/AppKeyFolder.h"
 
+#include "pgp/GoPgpBackend.h"
+
 #include <QFile>
 #include <QFileInfo>
+#include <QScopeGuard>
+#include <QStringList>
 
 #include <cerrno>
+#include <dirent.h>
 #include <fcntl.h>
-#include <filesystem>
+#include <string>
 #include <sys/stat.h>
-#include <system_error>
 #include <unistd.h>
 #include <vector>
-
-namespace fs = std::filesystem;
 
 namespace {
 
 QString installedFolder;
 QString installedGnupgHome;
 
-// On one descriptor, so that every answer is about the same directory.
-// PrivatePath::ensureDirectory() follows links, which its other callers rely on.
-bool closeToOthers(const QByteArray& path)
+// The id in packaging/flatpak, exactly: what is below this path gets erased.
+constexpr QLatin1String kBelowHome("/.var/app/com.kysecurity.mail/.gnupg");
+
+enum class Folder { Open, Missing, NotTheApps, Failed };
+
+// Opened step by step below the home folder and never through a link, so that the
+// descriptor is the app's folder whatever is renamed meanwhile. The home folder itself
+// may be behind a link, as /home is on some systems.
+Folder openFolder(const QString& folder, int* opened)
 {
-    const int fd = open(path.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-    if (fd < 0)
-        return false;
-    struct stat info{};
-    bool closed = fstat(fd, &info) == 0 && info.st_uid == geteuid();
-    if (closed && (info.st_mode & 0777) != 0700) {
-        (void)fchmod(fd, 0700); // some file systems report success and change nothing
-        closed = fstat(fd, &info) == 0 && (info.st_mode & 0777) == 0700;
+    if (!folder.endsWith(kBelowHome))
+        return Folder::NotTheApps;
+    const QString home = folder.chopped(kBelowHome.size());
+    // Not by inode: inside the sandbox both names are the same folder.
+    const QString keyring = QFileInfo(home + QStringLiteral("/.gnupg")).canonicalFilePath();
+    if (!keyring.isEmpty() && keyring == QFileInfo(folder).canonicalFilePath())
+        return Folder::NotTheApps;
+
+    int fd = open(QFile::encodeName(home).constData(), O_PATH | O_DIRECTORY | O_CLOEXEC);
+    const QStringList steps = QString(kBelowHome).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    for (const QString& step : steps) {
+        if (fd < 0)
+            break;
+        const int access = step == steps.last() ? O_RDONLY : O_PATH;
+        const int next = openat(fd, QFile::encodeName(step).constData(), access | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        const int reason = errno;
+        close(fd);
+        fd = next;
+        errno = reason;
     }
-    close(fd);
-    return closed;
+    if (fd >= 0) {
+        *opened = fd;
+        return Folder::Open;
+    }
+    if (errno == ENOENT)
+        return Folder::Missing;
+    return errno == ENOTDIR || errno == ELOOP ? Folder::NotTheApps : Folder::Failed;
+}
+
+// Everything below `fd` but the directories; closes `fd`.
+bool deleteFiles(int fd)
+{
+    DIR* dir = fdopendir(fd);
+    if (!dir) {
+        close(fd);
+        return false;
+    }
+    // Listed first: deleting while reading may skip entries.
+    std::vector<std::string> names;
+    errno = 0;
+    while (const dirent* entry = readdir(dir)) {
+        const std::string name = entry->d_name;
+        if (name != "." && name != "..")
+            names.push_back(name);
+        errno = 0;
+    }
+    bool ok = errno == 0;
+    for (const std::string& name : names) {
+        const int inner = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (inner >= 0)
+            ok = deleteFiles(inner) && ok;
+        else if (unlinkat(fd, name.c_str(), 0) != 0 && errno != ENOENT) // already gone is no error
+            ok = false;
+    }
+    closedir(dir);
+    return ok;
 }
 
 } // namespace
@@ -42,7 +95,20 @@ QString appKeyFolder(const QString& home, const QString& flatpakInfo)
     const QString id = qEnvironmentVariable("FLATPAK_ID");
     if (id.isEmpty() || !QFileInfo::exists(flatpakInfo))
         return {};
-    return home + QStringLiteral("/.var/app/") + id + QStringLiteral("/.gnupg");
+    // One name, so that no id can lead to another folder; openFolder() takes ours only.
+    return home + QStringLiteral("/.var/app/") + QString(id).replace(QLatin1Char('/'), QLatin1Char('_'))
+        + QStringLiteral("/.gnupg");
+}
+
+bool closeToOthers(int fd)
+{
+    struct stat info{};
+    if (fstat(fd, &info) != 0 || info.st_uid != geteuid())
+        return false;
+    if ((info.st_mode & 0777) == 0700)
+        return true;
+    (void)fchmod(fd, 0700); // some file systems report success and change nothing
+    return fstat(fd, &info) == 0 && (info.st_mode & 0777) == 0700;
 }
 
 void useAppKeyFolder(const QString& folder, const QString& gnupgHome)
@@ -60,42 +126,42 @@ bool gnupgMayTakeKeys()
 {
     if (installedFolder.isEmpty())
         return true;
-    const QByteArray folder = QFile::encodeName(installedFolder);
+    int fd = -1;
+    const Folder folder = openFolder(installedFolder, &fd);
+    const auto done = qScopeGuard([&] {
+        if (fd >= 0)
+            close(fd);
+    });
+    if (folder == Folder::Missing)
+        return true; // Flatpak makes it unless the user's whole home is open to the app
     struct stat own{}, used{};
-    // Flatpak makes the folder unless the user's whole home is open to the app.
-    if (lstat(folder.constData(), &own) != 0)
-        return errno == ENOENT;
-    if (S_ISDIR(own.st_mode) && stat(QFile::encodeName(installedGnupgHome).constData(), &used) == 0
+    if (lstat(QFile::encodeName(installedFolder).constData(), &own) == 0 && S_ISDIR(own.st_mode)
+        && stat(QFile::encodeName(installedGnupgHome).constData(), &used) == 0
         && (own.st_dev != used.st_dev || own.st_ino != used.st_ino))
         return true; // the user's own keyring, as in the other packages
-    return closeToOthers(folder);
+    return folder == Folder::Open && closeToOthers(fd);
+}
+
+bool appKeyFolderIsTheApps(const QString& folder)
+{
+    int fd = -1;
+    const bool theApps = openFolder(folder, &fd) != Folder::NotTheApps;
+    if (fd >= 0)
+        close(fd);
+    return theApps;
 }
 
 bool clearAppKeyFolder(const QString& folder)
 {
     if (folder.isEmpty())
         return true;
-    const QByteArray name = QFile::encodeName(folder);
-    struct stat info{};
-    if (lstat(name.constData(), &info) != 0)
-        return errno == ENOENT;
-    if (!S_ISDIR(info.st_mode))
-        return false; // a link may lead to a keyring that is not the app's
-
-    // Listed first: deleting while walking may skip entries. Links are not followed.
-    std::vector<fs::path> files;
-    std::error_code error;
-    fs::recursive_directory_iterator it(fs::path(name.toStdString()), error);
-    for (; !error && it != fs::recursive_directory_iterator(); it.increment(error)) {
-        std::error_code unknown;
-        if (it->symlink_status(unknown).type() != fs::file_type::directory)
-            files.push_back(it->path());
+    const MailKeyGate gate;
+    int fd = -1;
+    switch (openFolder(folder, &fd)) {
+    case Folder::Open: return deleteFiles(fd);
+    case Folder::Missing: return true;
+    case Folder::NotTheApps: // it may lead to a keyring that is not the app's
+    case Folder::Failed: break;
     }
-    bool ok = !error;
-    for (const fs::path& file : files) {
-        std::error_code failed;
-        fs::remove(file, failed); // already gone is no error
-        ok = ok && !failed;
-    }
-    return ok;
+    return false;
 }

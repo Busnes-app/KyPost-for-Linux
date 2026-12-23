@@ -94,6 +94,11 @@ bool importInto(const QString& home, const QByteArray& armored, bool requireSecr
     }
 
     // Here, not only where the import began: this is what writes the key.
+    const MailKeyGate gate;
+    if (home.isEmpty() && gate.refusesKeys()) {
+        *detail = QStringLiteral("this device was erased");
+        return false;
+    }
     if (home.isEmpty() && !gnupgMayTakeKeys()) {
         *detail = QStringLiteral("the key folder is open to other users");
         return false;

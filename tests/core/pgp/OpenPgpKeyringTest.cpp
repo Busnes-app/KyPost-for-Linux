@@ -4,11 +4,16 @@
 #include "pgp/OpenPgpEncryptor.h"
 #include "GnupgFixture.h"
 
+#include "AppKeyFolderPath.h"
+#include "pgp/GoPgpBackend.h"
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QScopeGuard>
 #include <QTest>
+#include <chrono>
+#include <thread>
 
 namespace {
 PgpKeyringSnapshot snapshot(const QJsonObject& ring)
@@ -65,6 +70,7 @@ private slots:
     void compressedKeyPacketsAreRefusedBeforeGpgExpansion();
     void jsonEscapesCaseAndNumberRepresentationsWork();
     void noKeyGoesIntoAnOpenAppFolder();
+    void noKeyArrivesAfterAnErase();
 private:
     QJsonObject m_fixture;
     QJsonObject m_ring;
@@ -394,8 +400,8 @@ void OpenPgpKeyringTest::noKeyGoesIntoAnOpenAppFolder()
     QCOMPARE(importPrivateKeyring(bytes, expected, donorHome), PgpKeyringImportStatus::Imported);
     const auto publicKey = runGpg(donorHome, {"--armor", "--export", fingerprint});
 
-    const QString folder = dir.filePath("keys"), elsewhere = dir.filePath("elsewhere");
-    QVERIFY(QDir().mkpath(elsewhere) && QFile::link(elsewhere, folder));
+    const QString folder = appKeyFolderIn(dir.path()), elsewhere = dir.filePath("elsewhere");
+    QVERIFY(QDir().mkpath(elsewhere) && QDir().mkpath(QFileInfo(folder).path()) && QFile::link(elsewhere, folder));
     useAppKeyFolder(folder, folder);
     QCOMPARE(importPublicKey(publicKey, fingerprint).status, PgpImportStatus::KeyFolderOpen);
     QCOMPARE(importPrivateKey(SecureBytes(member["privateKey"].toString().toUtf8()), fingerprint).status, PgpImportStatus::KeyFolderOpen);
@@ -414,6 +420,39 @@ void OpenPgpKeyringTest::noKeyGoesIntoAnOpenAppFolder()
     QVERIFY(QFile::remove(folder) && QDir().mkpath(folder));
     QCOMPARE(importPrivateKeyring(bytes, expected), PgpKeyringImportStatus::Imported);
     QCOMPARE(GnupgFixture::fingerprintsIn(home).size(), 2);
+}
+
+// The same order as for the secret store: an import waits for an erase, and after it none
+// is taken until this session may enroll again.
+void OpenPgpKeyringTest::noKeyArrivesAfterAnErase()
+{
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const QByteArray previous = qgetenv("GNUPGHOME");
+    qputenv("GNUPGHOME", home.toUtf8());
+    const auto cleanup = qScopeGuard([&] {
+        allowGoPgpKeys();
+        GnupgFixture::killAgent(home);
+        previous.isEmpty() ? qunsetenv("GNUPGHOME") : qputenv("GNUPGHOME", previous);
+    });
+    const SecureBytes bytes(encoded(m_ring));
+    const auto expected = snapshot(m_ring);
+
+    PgpKeyringImportStatus late{};
+    std::thread import;
+    {
+        MailKeyGate erase;
+        import = std::thread([&] { late = importPrivateKeyring(bytes, expected); });
+        std::this_thread::sleep_for(std::chrono::seconds(2)); // far longer than an import takes
+        QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+        erase.refuseKeys();
+    }
+    import.join();
+    QCOMPARE(late, PgpKeyringImportStatus::ImportFailed);
+    QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+
+    allowGoPgpKeys();
+    QCOMPARE(importPrivateKeyring(bytes, expected), PgpKeyringImportStatus::Imported);
 }
 
 QTEST_GUILESS_MAIN(OpenPgpKeyringTest)

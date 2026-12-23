@@ -142,7 +142,13 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // Asked BEFORE the file is unlinked -- see databaseIsLiveOnDisk().
     const bool reopenAfterwards = databaseIsLiveOnDisk();
 
+    // Before the first deletion, like WipeTripwire's marker, which may have failed.
+    m_settingsStore.setDeviceErased(true);
+    // Before the first removal, or a write that is still under way comes back after it.
+    const bool secretWritesEnded = m_pairingStore.waitForSecretWrites();
+
     LocalDataWipeResult result = wipeCaches(/*removeCurrentDatabase=*/true);
+    result.secretWritesEnded = secretWritesEnded;
 
     // Every result checked and aggregated, because all of these genuinely
     // fail: SecureStore writes fail on any machine with no reachable Secret
@@ -157,7 +163,6 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // failure to reset it leaks nothing.
     m_settingsStore.setDeliveryMode(QString());
     m_settingsStore.clearAppLockOffered();
-    m_settingsStore.setDeviceErased(true);
 
     // A replacement profile on the same path, so the session that called
     // this is not left writing through a connection whose file no longer has
@@ -176,13 +181,20 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
 
 bool LocalDataWipe::clearLateKeys()
 {
-    return !m_settingsStore.deviceErased() || clearAppKeyFolder(m_appKeyFolder);
+    if (!m_settingsStore.deviceErased())
+        return true;
+    const bool storeCleared = clearGoPgpKeys();
+    return clearAppKeyFolder(m_appKeyFolder) && storeCleared;
 }
 
 LocalDataWipeResult LocalDataWipe::wipeOnDiskDataOnly()
 {
     LocalDataWipeResult result = wipeCaches(/*removeCurrentDatabase=*/true);
-    // Files on this disk, unlike the keys in the secret store, which stay.
+    // Files on this disk, unlike the keys in the secret store, which stay. No import may
+    // follow: this session ends now, unless the erase failed.
+    MailKeyGate gate;
     result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder);
+    if (result.complete())
+        gate.refuseKeys();
     return result;
 }

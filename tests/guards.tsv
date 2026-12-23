@@ -644,7 +644,7 @@ app/mail/MailController.cpp	    if (m_readSearchGeneration)	    if (false)	MailD
 # is the whole control that keeps a protected message out of a compose seed.
 app/qml/utils/format.js	    return !!email && typeof email.pgpState === "number" && email.pgpState !== 1	    return !!email && typeof email.pgpState === "number"	QmlTests:ReplyQuote::test_protectedOrUnknownMailIsNotRepliedTo
 # Spec A: durable binary key bytes must match before the index/enrollment can advance.
-core/pgp/GoPgpBackend.cpp	        persisted.value.bytes() != inspected.data.bytes())	        false)	GoPgpBackendTest:importsV2OnlyAfterCheckingTheWholeSnapshot
+core/pgp/GoPgpBackend.cpp	    if (!validBlob(persisted, blobId) || persisted.value.bytes() != inspected.data.bytes())	    if (false)	GoPgpBackendTest:importsV2OnlyAfterCheckingTheWholeSnapshot
 core/pgp/DeviceEnrollmentCrypto.cpp	    preimage.append(publicKey);	    preimage.append(publicKey.right(32));	DeviceEnrollmentCryptoTest:matchesXWingAndSasV2Vectors
 # Spec A P3: a state write that omits openpgp makes the server store ["v4"].
 core/net/PgpDeviceEnrollmentClient.cpp	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}},	PgpDeviceEnrollmentClientTest:aStateReportKeepsTheReaderCapabilities
@@ -656,28 +656,53 @@ core/net/PgpDeviceEnrollmentClient.cpp	                    {QStringLiteral("fing
 # listed, so each key is named before it is written and the names go last.
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearGoPgpKeys();	    result.mailKeysCleared = true;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
 core/domain/LocalDataWipe.cpp	    m_settingsStore.setDeviceErased(true);	    (void)0;	LocalDataWipeTest:wipeEverythingClearsCachesPairingAndLock
-app/pairing/PairingController.cpp	        m_settingsStore.setDeviceErased(false);	        (void)0;	PairingControllerTest:pairFromDeepLinkHappyPathPairsAndPersists
+app/pairing/PairingController.cpp	    if (!m_settingsStore.setDeviceErased(false)) {	    if (false) {	PairingControllerTest:pairFromDeepLinkHappyPathPairsAndPersists
+app/pairing/PairingController.cpp	    if (!m_settingsStore.setDeviceErased(false)) {	    if (!m_settingsStore.setDeviceErased(false) && false) {	PairingControllerTest:nothingIsPairedWhileTheErasedFlagCannotBeCleared
+core/stores/SettingsStore.cpp	    write(before);	    (void)0;	SettingsStoreTest:theErasedFlagStaysUntilItsRemovalIsSaved
+core/stores/SettingsStore.cpp	    QSettings file(m_settings.fileName(), m_settings.format());	    QSettings& file = m_settings;	SettingsStoreTest:theErasedFlagStaysUntilItsRemovalIsSaved
 core/domain/TrackedWipe.cpp	        allowGoPgpKeys();	        (void)0;	TrackedWipeTest:aMailKeyThatStaysIsDeletedOnTheNextLaunch
-core/pgp/GoPgpBackend.cpp	        if (gate.wiped)	        if (false)	GoPgpBackendTest:aWipeDeletesEveryStoredKeyAndRefusesNewOnes
-core/pgp/GoPgpBackend.cpp	    if (!recordBlob(home, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))	    if (!secretStore->setBytes(name, inspected.data.bytes()))	GoPgpBackendTest:aWipeFindsAKeyWhoseImportNeverFinished
+core/pgp/GoPgpBackend.cpp	    if (hold.refusesKeys())	    if (false)	GoPgpBackendTest:aWipeDeletesEveryStoredKeyAndRefusesNewOnes
+core/pgp/GoPgpBackend.cpp	    if (hold.refusesKeys() || !secretStore->setBytes(name, inspected.data.bytes()))	    if (!secretStore->setBytes(name, inspected.data.bytes()))	GoPgpBackendTest:aWipeInsideAnImportStopsIt
+core/pgp/GoPgpBackend.cpp	    if (!recordBlob(home, blobId))	    if (false)	GoPgpBackendTest:aWipeFindsAKeyWhoseImportNeverFinished
 core/pgp/GoPgpBackend.cpp	        ids += blobIdsIn(held.value);	        ids += keyIndex(home).value_or(QStringList{});	GoPgpBackendTest:aWipeFindsTheKeysADamagedListNames
 core/pgp/GoPgpBackend.cpp	        ok = ok && secretStore->remove(list);	        ok = secretStore->remove(list) && ok;	GoPgpBackendTest:aKeyThatResistedTheWipeIsFoundAgain
+# A write whose caller gave up can still arrive: waited for, and while it may, the wipe is owed.
+core/pgp/GoPgpBackend.cpp	    bool ok = secretStore->waitForWrites();	    bool ok = true;	GoPgpBackendTest:aKeyWhoseWriteComesLateGoesToo
+core/pgp/GoPgpBackend.cpp	    bool ok = secretStore->waitForWrites();	    (void)secretStore->waitForWrites(); bool ok = true;	GoPgpBackendTest:aKeyWhoseWriteComesLateGoesToo
+core/domain/LocalDataWipe.cpp	    result.secretWritesEnded = secretWritesEnded;	    (void)secretWritesEnded;	TrackedWipeTest:aWriteThatIsStillUnderWayKeepsTheWipeOwed
+core/domain/LocalDataWipe.cpp	    const bool secretWritesEnded = m_pairingStore.waitForSecretWrites();	    const bool secretWritesEnded = true;	TrackedWipeTest:aWriteThatIsStillUnderWayKeepsTheWipeOwed
+app/platform/SecureStoreKeychain.cpp	        ++writesUnderWay;	        (void)0;	SecureStoreKeychainTest:aWriteItsCallerGaveUpOnIsWaitedFor
+app/platform/SecureStoreKeychain.cpp	                                      --writesUnderWay;	                                      (void)0;	SecureStoreKeychainTest:aWriteItsCallerGaveUpOnIsWaitedFor
+app/pairing/PairingController.cpp	    if (!left.secretWritesEnded)	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
+# A wipe whose marker could not be written: the flag, the store's own list, the process before.
+core/domain/LocalDataWipe.cpp	    const bool storeCleared = clearGoPgpKeys();	    const bool storeCleared = true;	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
+core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	    if (!owed && !m_tripwire.isArmed() && m_wipe.clearLateKeys()) {	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
+core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	    if (!m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
+core/domain/TrackedWipe.cpp	        allowGoPgpKeys(); // looking for late keys closed the gate	        (void)0;	TrackedWipeTest:aWipeWithoutAMarkerIsStillFinished
 # In the Flatpak also the keys in the app's own GnuPG folder; never the user's keyring,
 # and no key goes into that folder while another user could read it.
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder) && result.mailKeysCleared;	    (void)0;	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
 core/domain/LocalDataWipe.cpp	    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder);	    (void)0;	LocalDataWipeTest:hostileLocationWipeUnlinksTheLiveDatabaseButKeepsThePairing
 core/db/SecurityWipe.cpp	    return clearAppKeyFolder(keyFolder) && erased;	    (void)clearAppKeyFolder(keyFolder); return erased;	SecurityWipeTest:eraseOnDiskProfileRemovesEveryPartOfTheProfile
-core/domain/TrackedWipe.cpp	    if (!m_tripwire.isArmed() && m_wipe.clearLateKeys())	    if (!m_tripwire.isArmed())	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
-core/domain/LocalDataWipe.cpp	    return !m_settingsStore.deviceErased() || clearAppKeyFolder(m_appKeyFolder);	    return clearAppKeyFolder(m_appKeyFolder);	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/domain/TrackedWipe.cpp	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {	    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed()) {	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/domain/LocalDataWipe.cpp	    if (!m_settingsStore.deviceErased())	    if (false)	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/domain/LocalDataWipe.cpp	    return clearAppKeyFolder(m_appKeyFolder) && storeCleared;	    return storeCleared;	TrackedWipeTest:aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch
+core/domain/LocalDataWipe.cpp	        gate.refuseKeys();	        (void)0;	LocalDataWipeTest:hostileLocationWipeUnlinksTheLiveDatabaseButKeepsThePairing
 core/pgp/AppKeyFolder.cpp	    if (id.isEmpty() || !QFileInfo::exists(flatpakInfo))	    if (id.isEmpty())	AppKeyFolderTest:onlyAFlatpakHasAFolder
-core/pgp/AppKeyFolder.cpp	    if (!S_ISDIR(info.st_mode))	    if (false)	AppKeyFolderTest:everyFileGoesAndNothingOutside
-core/pgp/AppKeyFolder.cpp	        if (it->symlink_status(unknown).type() != fs::file_type::directory)	        if (true)	TrackedWipeTest:theFlatpaksOwnGnupgKeysGo
-core/pgp/AppKeyFolder.cpp	        ok = ok && !failed;	        ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
-core/pgp/AppKeyFolder.cpp	    bool ok = !error;	    bool ok = true;	AppKeyFolderTest:aFileThatStaysIsReported
-core/pgp/AppKeyFolder.cpp	    const int fd = open(path.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	    const int fd = open(path.constData(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
-core/pgp/AppKeyFolder.cpp	        closed = fstat(fd, &info) == 0 && (info.st_mode & 0777) == 0700;	        closed = true;	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
+core/pgp/AppKeyFolder.cpp	    if (!folder.endsWith(kBelowHome))	    if (false)	AppKeyFolderTest:anotherIdLeadsNowhere
+core/pgp/AppKeyFolder.cpp	    return home + QStringLiteral("/.var/app/") + QString(id).replace(QLatin1Char('/'), QLatin1Char('_'))	    return home + QStringLiteral("/.var/app/") + id	AppKeyFolderTest:anotherIdLeadsNowhere
+core/pgp/AppKeyFolder.cpp	    if (!keyring.isEmpty() && keyring == QFileInfo(folder).canonicalFilePath())	    if (false)	AppKeyFolderTest:nothingBehindALinkIsTouched
+core/pgp/AppKeyFolder.cpp	        const int next = openat(fd, QFile::encodeName(step).constData(), access | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	        const int next = openat(fd, QFile::encodeName(step).constData(), access | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:nothingBehindALinkIsTouched
+core/pgp/AppKeyFolder.cpp	        const int inner = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	        const int inner = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:everyFileGoesAndNothingOutside
+core/pgp/AppKeyFolder.cpp	    const MailKeyGate gate;	    (void)0;	AppKeyFolderTest:theEraseWaitsForAnImport
+core/pgp/AppKeyFolder.cpp	            ok = false;	            (void)0;	AppKeyFolderTest:aFileThatStaysIsReported
+core/pgp/AppKeyFolder.cpp	            ok = deleteFiles(inner) && ok;	            (void)deleteFiles(inner);	AppKeyFolderTest:aFileThatStaysIsReported
+core/pgp/AppKeyFolder.cpp	    return fstat(fd, &info) == 0 && (info.st_mode & 0777) == 0700;	    return true;	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
+core/pgp/AppKeyFolder.cpp	    return folder == Folder::Open && closeToOthers(fd);	    return folder == Folder::Open;	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
 core/pgp/AppKeyFolder.cpp	        && (own.st_dev != used.st_dev || own.st_ino != used.st_ino))	        && false)	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
 core/pgp/OpenPgpKeyImporter.cpp	    if (home.isEmpty() && !gnupgMayTakeKeys()) {	    if (false) {	OpenPgpKeyringTest:noKeyGoesIntoAnOpenAppFolder
+core/pgp/OpenPgpKeyImporter.cpp	    if (home.isEmpty() && gate.refusesKeys()) {	    if (false) {	OpenPgpKeyringTest:noKeyArrivesAfterAnErase
+core/pgp/OpenPgpKeyImporter.cpp	    const MailKeyGate gate;	    struct { bool refusesKeys() const { return false; } } gate;	OpenPgpKeyringTest:noKeyArrivesAfterAnErase
 app/pgp/PgpEnrollmentController.cpp	    if (!gnupgMayTakeKeys()) {	    if (false) {	PgpEnrollmentStartTest:anOpenKeyFolderStopsItBeforeAnyRequest
 app/mail/MailController.cpp	        if (imported.status == PgpImportStatus::KeyFolderOpen) {	        if (false) {	MailEncryptedSendTest:anOpenKeyFolderStopsTheSendAndSaysWhy
 # While a wipe is owed, nothing is paired: the next launch would erase it too.

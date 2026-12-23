@@ -31,10 +31,10 @@ public:
     bool build(const QString& uid = QStringLiteral("KyPost Test <test@example.com>"),
                const QString& algorithm = QStringLiteral("default"))
     {
-        if (!m_home.isValid())
+        if (!m_home.isValid() || !QDir().mkpath(path()))
             return false;
         // gpg refuses to use a home directory others can read.
-        QFile::setPermissions(m_home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner
+        QFile::setPermissions(path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner
                                    | QFileDevice::ExeOwner);
 
         if (!run(QStringLiteral("gpg"),
@@ -57,9 +57,9 @@ public:
     // holds, and what Sequoia and Proton generate by default.
     bool buildWithSigningSubkey(const QString& uid)
     {
-        if (!m_home.isValid())
+        if (!m_home.isValid() || !QDir().mkpath(path()))
             return false;
-        QFile::setPermissions(m_home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner
+        QFile::setPermissions(path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner
                                    | QFileDevice::ExeOwner);
         if (!run(QStringLiteral("gpg"),
                   { QStringLiteral("--batch"), QStringLiteral("--pinentry-mode"),
@@ -68,7 +68,7 @@ public:
                     QStringLiteral("cert"), QStringLiteral("never") })) {
             return false;
         }
-        const QString primary = firstFingerprint(m_home.path(), uid);
+        const QString primary = firstFingerprint(path(), uid);
         if (primary.isEmpty())
             return false;
         for (const QString& usage : { QStringLiteral("sign"), QStringLiteral("encr") }) {
@@ -117,7 +117,8 @@ public:
         return gpg.readAllStandardOutput();
     }
 
-    QString path() const { return m_home.path(); }
+    QString path() const { return m_home.path() + below; }
+    QString below; // set before building: the keyring is this folder in the throwaway one
 
     // A key that is ALREADY EXPIRED, for the case gpg holds a key and still
     // refuses to encrypt to it.
@@ -127,9 +128,9 @@ public:
     // wall clock, and this one has to be deterministic to be worth having.
     bool buildExpired(const QString& uid)
     {
-        if (!m_home.isValid())
+        if (!m_home.isValid() || !QDir().mkpath(path()))
             return false;
-        QFile::setPermissions(m_home.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner
+        QFile::setPermissions(path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner
                                    | QFileDevice::ExeOwner);
         return run(QStringLiteral("gpg"),
                     { QStringLiteral("--batch"), QStringLiteral("--faked-system-time"),
@@ -188,7 +189,7 @@ public:
                        + uids);
     }
 
-    QString fingerprintOf(const QString& uid) const { return firstFingerprint(m_home.path(), uid); }
+    QString fingerprintOf(const QString& uid) const { return firstFingerprint(path(), uid); }
 
     // The same ciphertext with one byte of the encrypted packet flipped, and a
     // VALID armor checksum.
@@ -361,7 +362,7 @@ private:
     QProcessEnvironment environment() const
     {
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-        env.insert(QStringLiteral("GNUPGHOME"), m_home.path());
+        env.insert(QStringLiteral("GNUPGHOME"), path());
         return env;
     }
 

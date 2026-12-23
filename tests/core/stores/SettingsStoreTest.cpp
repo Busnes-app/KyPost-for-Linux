@@ -1,8 +1,13 @@
 #include "stores/SettingsStore.h"
 
 #include <QDir>
+#include <QFile>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
+
+#include <sys/stat.h>
+#include <unistd.h>
 
 class SettingsStoreTest : public QObject
 {
@@ -16,6 +21,7 @@ private slots:
     void keywordVisibleDefaultsTrueUntilExplicitlyToggled();
     void keywordOrderRoundTrips();
     void aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFailed();
+    void theErasedFlagStaysUntilItsRemovalIsSaved();
 
 private:
     QString tempFilePath(QTemporaryDir& dir, const QString& name) const;
@@ -129,6 +135,32 @@ void SettingsStoreTest::aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFa
     // within a process, so a second store would answer from the same unwritten
     // copy and prove nothing about the next launch.
     QVERIFY2(QDir(blocked).isEmpty(), "something was written where the settings file could not go");
+}
+
+// Pairing goes on only once this flag is off, and a retry after a failure must be able to
+// work: the flag is still on in memory then, and the failure is not remembered.
+void SettingsStoreTest::theErasedFlagStaysUntilItsRemovalIsSaved()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString folder = tempFilePath(dir, QStringLiteral("config"));
+    SettingsStore store(folder + QStringLiteral("/settings.ini"));
+    QVERIFY(store.setDeviceErased(true));
+
+    // The file is there to read, and its folder takes no new one.
+    if (::geteuid() == 0)
+        QSKIP("running as root: directory permissions do not apply");
+    QVERIFY(::chmod(QFile::encodeName(folder).constData(), 0500) == 0);
+    const auto writable = qScopeGuard([&] { ::chmod(QFile::encodeName(folder).constData(), 0700); });
+    QVERIFY(!store.setDeviceErased(false));
+    QVERIFY(store.deviceErased());
+    QVERIFY(!store.setDeviceErased(false));
+
+    QVERIFY(::chmod(QFile::encodeName(folder).constData(), 0700) == 0);
+    QVERIFY(store.setDeviceErased(false));
+    QVERIFY(!store.deviceErased());
+    QFile saved(folder + QStringLiteral("/settings.ini"));
+    QVERIFY(!saved.open(QIODevice::ReadOnly) || !saved.readAll().contains("deviceErased"));
 }
 
 QTEST_GUILESS_MAIN(SettingsStoreTest)

@@ -7,6 +7,10 @@
 
 #include "../../core/pgp/GnupgFixture.h"
 
+#include "../../core/pgp/AppKeyFolderPath.h"
+
+#include <QDir>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -224,8 +228,8 @@ void MailEncryptedSendTest::anOpenKeyFolderStopsTheSendAndSaysWhy()
     fake.setResponseForPath("/api/pgp/recipients/resolve",
                              resolveResponse(QStringLiteral("you@example.com"), m_recipientKey, m_recipientFingerprint));
     QTemporaryDir dir;
-    const QString folder = dir.filePath(QStringLiteral("keys"));
-    QVERIFY(QFile::link(dir.path(), folder));
+    const QString folder = appKeyFolderIn(dir.path());
+    QVERIFY(QDir().mkpath(QFileInfo(folder).path()) && QFile::link(dir.path(), folder));
     useAppKeyFolder(folder, folder);
     const auto uninstall = qScopeGuard([] { useAppKeyFolder({}); });
 

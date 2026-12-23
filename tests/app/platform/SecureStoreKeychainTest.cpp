@@ -35,6 +35,7 @@ private slots:
     void anAbsentLegacyServiceIsNotReportedAsFailure();
     void theCallingThreadIsReleasedByTheTimeoutNotByDBus();
     void theCallingThreadKeepsProcessingEventsWhileAJobRuns();
+    void aWriteItsCallerGaveUpOnIsWaitedFor();
 
 private:
     // Writes `value` under `service`, or QSKIPs if no Secret Service backend
@@ -320,6 +321,30 @@ void SecureStoreKeychainTest::theCallingThreadKeepsProcessingEventsWhileAJobRuns
              qPrintable(QStringLiteral("the calling thread processed no events during a %1 ms "
                                         "keychain call -- a startup window could not paint")
                             .arg(blockedFor)));
+}
+
+// A wipe asks this before it removes anything: the write goes on after its caller timed out.
+void SecureStoreKeychainTest::aWriteItsCallerGaveUpOnIsWaitedFor()
+{
+    SecureStoreKeychain hasty(m_service, /*timeoutMs=*/0);
+    SecureStoreKeychain patient(m_service, kTestTimeoutMs);
+    if (!patient.waitForWrites())
+        QSKIP("this Secret Service never reports back");
+    bool seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) {
+        QVERIFY(!hasty.set(QStringLiteral("sub"), QStringLiteral("late")));
+        seen = !hasty.waitForWrites();
+    }
+    QVERIFY(seen);
+    QVERIFY(patient.waitForWrites());
+    // Both kinds of write count.
+    seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) {
+        QVERIFY(!hasty.setBytes(QStringLiteral("sub"), "late"));
+        seen = !hasty.waitForWrites();
+    }
+    QVERIFY(seen);
+    QVERIFY(patient.waitForWrites());
 }
 
 QTEST_GUILESS_MAIN(SecureStoreKeychainTest)

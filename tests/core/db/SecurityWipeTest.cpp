@@ -1,4 +1,6 @@
 #include "db/SecurityWipe.h"
+
+#include "../pgp/AppKeyFolderPath.h"
 #include "db/ProfileDatabase.h"
 
 #include "db/Database.h"
@@ -8,6 +10,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
@@ -55,17 +58,16 @@ void SecurityWipeTest::eraseOnDiskProfileRemovesEveryPartOfTheProfile()
     writeFile(dbPath + QStringLiteral("-wal"), "mail");
     writeFile(legacyPath, "older mail");
     writeFile(cacheDir + QStringLiteral("/face.png"), "image");
-    const QString keyFolder = dir.filePath(QStringLiteral("keys")); // the Flatpak's own
-    QVERIFY(QDir().mkpath(keyFolder));
+    const QString keyFolder = makeAppKeyFolder(dir.path()); // the Flatpak's own
     writeFile(keyFolder + QStringLiteral("/A.key"), "key");
 
     QVERIFY(SecurityWipe::eraseOnDiskProfile(dbPath, { legacyPath }, cacheDir, keyFolder));
     QVERIFY(!QFile::exists(keyFolder + QStringLiteral("/A.key")));
 
-    // Memory-only mode must not look on when a key stays: a link is not followed.
-    const QString link = dir.filePath(QStringLiteral("link"));
-    QVERIFY(QFile::link(keyFolder, link));
-    QVERIFY(!SecurityWipe::eraseOnDiskProfile(dbPath, { legacyPath }, cacheDir, link));
+    // Memory-only mode must not look on when a key stays: nothing behind a link is erased.
+    const QString blocked = appKeyFolderIn(dir.filePath(QStringLiteral("other")));
+    QVERIFY(QDir().mkpath(QFileInfo(blocked).path()) && QFile::link(keyFolder, blocked));
+    QVERIFY(!SecurityWipe::eraseOnDiskProfile(dbPath, { legacyPath }, cacheDir, blocked));
 
     QVERIFY(!QFile::exists(dbPath));
     QVERIFY(!QFile::exists(dbPath + QStringLiteral("-wal")));

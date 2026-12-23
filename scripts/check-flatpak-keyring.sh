@@ -8,14 +8,23 @@
 #    in the manifest the second launch has no keys. The secret key is where the
 #    documentation says, and the folder the caller's GNUPGHOME names stays as it is.
 # 2. The app closes its key folder to other users when it starts.
-# 3. A wipe that is owed, and memory-only mode, erase the secret keys at the start, and
+# 3. A wipe that is owed, by its marker or by the word of the process before, and
+#    memory-only mode, erase the secret keys at the start, and
 #    the next import works.
 # Uses a throwaway key and a home of its own; the caller's keyring is never touched.
+# Ends every process of the app several times, so it refuses to start while the app runs.
+# This is GnuPG's side: `gpg` imports here, not the app. That the app itself imports
+# nothing into an open folder or after an erase is for its unit tests
+# (AppKeyFolderTest, OpenPgpKeyringTest).
 set -euo pipefail
 
 app=com.kysecurity.mail
 # The installation belongs to the caller; everything below runs in another home.
 export FLATPAK_USER_DIR="${FLATPAK_USER_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/flatpak}"
+if grep -qx "$app" <<< "$(flatpak ps --columns=application)"; then
+  echo "$app is running; close it first, this check would end it" >&2
+  exit 1
+fi
 work=$(mktemp -d "${RUNNER_TEMP:-$HOME}/kyfp.XXXX")
 export HOME="$work/home" GNUPGHOME="$work/host"
 unset XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
@@ -85,9 +94,10 @@ echo "ok: the secret key is in the app's folder"
 
 # Runs the app until <condition> holds. It must still be running then: an app that
 # ended has done something else than what is checked here.
+app_options=()
 start_until() { # <what> <condition, a command>
   local pid
-  dbus-run-session -- flatpak --user run --nosocket=gpg-agent "$app" --platform offscreen > "$work/app.log" 2>&1 &
+  dbus-run-session -- flatpak --user run --nosocket=gpg-agent "${app_options[@]}" "$app" --platform offscreen > "$work/app.log" 2>&1 &
   pid=$!
   for _ in $(seq 240); do
     if "$2"; then
@@ -126,6 +136,14 @@ touch "$data/wipe-pending" # core/security/WipeTripwire.h
 erases_the_key "a wipe that is owed"
 rm -f "$data/wipe-pending"
 enroll_and_restart "after a wipe" all --nosocket=gpg-agent
+
+# Neither a marker nor a flag on the disk: only the process that relaunched the app says it.
+rm -f "$config/settings.ini"
+app_options=(--env=KYPOST_ERASE_OWED=1)
+erases_the_key "an erase the last process did not finish"
+app_options=()
+rm -f "$data/wipe-pending"
+enroll_and_restart "after that erase" all --nosocket=gpg-agent
 
 printf '[security]\nhostileLocationProtection=true\n' > "$config/settings.ini"
 erases_the_key "memory-only mode"

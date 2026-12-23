@@ -126,7 +126,7 @@ the session can.
 | PIN guessing | 6 to 64 characters; Argon2id (64 MiB, 3 passes); 3 free attempts, then delays; wipe after 10 by default (5 to 20, or never) | `core/security/PinPolicy.h`, `core/security/CredentialCipher.h`, `core/security/LockoutPolicy.h` |
 | Weak randomness | `QRandomGenerator::system()` for the database key, salts and IVs; OpenSSL `RAND_bytes` for push salts | `core/security/DatabaseKeyStore.cpp`, `AppLockStore.cpp`, `CredentialCipher.cpp`, `WebPushCrypto.cpp` |
 | Memory-safety defects | `-Wall -Wextra -Wshadow`, `_FORTIFY_SOURCE=3` in optimised builds, `_GLIBCXX_ASSERTIONS`, stack protector, full RELRO; the whole suite also runs under ASan and UBSan in CI (leak detection off) | `CMakeLists.txt`, `.github/workflows/ci.yml` (`build-and-test (sanitizers)`) |
-| A guard silently removed | 257 guards in `tests/guards.tsv`; `scripts/verify-guards.sh` removes each and requires its named test to fail. It is run by hand, not in CI | [CONTRIBUTING.md](../CONTRIBUTING.md#a-security-guard-is-not-proven-until-removing-it-turns-a-test-red) |
+| A guard silently removed | 280 guards in `tests/guards.tsv`; `scripts/verify-guards.sh` removes each and requires its named test to fail. It is run by hand, not in CI | [CONTRIBUTING.md](../CONTRIBUTING.md#a-security-guard-is-not-proven-until-removing-it-turns-a-test-red) |
 | Forged or plaintext push | RFC 8291 decryption under the pairing's keys; an unencrypted sign-in challenge is dropped | `core/security/WebPushCrypto.h`, `app/push/PushPayloadParser.cpp` |
 | Tampered packages | GPG-signed OSTree commits, summary and release bundles | `.github/workflows/flatpak.yml` (`publish`), [VERIFYING-RELEASES.md](VERIFYING-RELEASES.md) |
 

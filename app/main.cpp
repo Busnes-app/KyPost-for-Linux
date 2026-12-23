@@ -214,7 +214,8 @@ int main(int argc, char* argv[])
     // and checked again before every import.
     useAppKeyFolder(appKeyFolder());
     if (!gnupgMayTakeKeys())
-        qCritical("main: the app's GnuPG folder is open to other users and could not be closed; no key will be imported");
+        qCritical("main: the app's GnuPG folder is behind a link, or open to other users and could not be closed; "
+                  "no key will be imported");
 
     // Task 48: KI18n translation domain. Per KLocalizedString::
     // setApplicationDomain()'s own doc comment ("This function should be
@@ -704,6 +705,7 @@ int main(int argc, char* argv[])
         }
         // A key enrolled in this session goes with it. After a crash the next start erases it.
         QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [] {
+            MailKeyGate().refuseKeys(); // an import that is still to come would stay
             if (!clearAppKeyFolder(appKeyFolderInUse()))
                 qCritical("main: the mail keys of this memory-only session could NOT be erased from this disk");
         });
@@ -838,7 +840,7 @@ int main(int argc, char* argv[])
     WipeTripwire wipeTripwire(dataDir + QStringLiteral("/wipe-pending"));
     TrackedWipe trackedWipe(wipeTripwire, localDataWipe);
 
-    const TrackedWipe::RecoveryOutcome wipeRecovery = trackedWipe.recoverIfInterrupted();
+    const TrackedWipe::RecoveryOutcome wipeRecovery = trackedWipe.recoverIfInterrupted(AppRelauncher::takeEraseOwed());
     if (wipeRecovery.wasInterrupted && wipeRecovery.nowErased) {
         qWarning("main: a previous wipe had not completed; it has now been finished");
     } else if (wipeRecovery.wasInterrupted) {
@@ -1067,12 +1069,12 @@ int main(int argc, char* argv[])
                           if (!outcome.tripwireArmed) {
                               // Said out loud rather than passed over: from
                               // here on, a wipe cut short by a power loss or
-                              // an OOM kill will NOT be noticed on the next
+                              // an OOM kill may NOT be noticed on the next
                               // launch. The wipe still runs -- erasing what
                               // we can beats erasing nothing because the
                               // bookkeeping failed.
                               qCritical("App lock: could not record that a wipe started; an interrupted "
-                                         "wipe will not be detected on the next launch");
+                                         "wipe may not be detected on the next launch");
                           }
                           if (!wiped.tablesWiped)
                               qCritical("App lock: WIPE INCOMPLETE -- cached mail and contacts could not be erased");
@@ -1085,6 +1087,9 @@ int main(int argc, char* argv[])
                               qCritical("App lock: WIPE INCOMPLETE -- the stored PIN material could not be removed");
                           if (!wiped.mailKeysCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the mail keys this app keeps could not be removed");
+                          if (!wiped.secretWritesEnded)
+                              qCritical("App lock: WIPE INCOMPLETE -- an entry of the secret store was still being "
+                                        "written; the next launch looks again");
                           if (!wiped.databaseKeyCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the database encryption key is still in "
                                         "the secret store; a recovered copy of the database file is still "
@@ -1109,7 +1114,7 @@ int main(int argc, char* argv[])
                           // attempts would be worse than an incomplete wipe
                           // on its own. The qCritical lines are the record.
                           // Same mechanism the HLP toggle uses.
-                          AppRelauncher::requestRelaunch();
+                          AppRelauncher::requestRelaunch(!outcome.erased());
                       });
 
     // Sealing/unsealing the device secret is no longer wired here: it goes
@@ -1397,7 +1402,7 @@ int main(int argc, char* argv[])
             const LocalDataWipeResult wiped = trackedWipe.wipeEverything().result;
             if (!wiped.complete())
                 qCritical("main: the escalation wipe was itself incomplete -- this device still holds data");
-            AppRelauncher::requestRelaunch();
+            AppRelauncher::requestRelaunch(!wiped.complete());
         });
     // Another account was paired while this device ran in memory: this
     // on-disk cache is the previous account's, so it goes through the same
@@ -1412,7 +1417,7 @@ int main(int argc, char* argv[])
             if (!wiped.complete())
                 qCritical("main: the escalation wipe was itself incomplete -- this device still holds data");
             // Queued: exit() does nothing before the event loop runs.
-            QTimer::singleShot(0, qApp, [] { AppRelauncher::requestRelaunch(); });
+            QTimer::singleShot(0, qApp, [owed = !wiped.complete()] { AppRelauncher::requestRelaunch(owed); });
         }
     }
 

@@ -8,7 +8,8 @@
 // the first path, so that code here can never reach a `~/.gnupg` that is the user's:
 // with `flatpak override --filesystem=home` the second path is their own keyring.
 //
-// Empty outside a Flatpak: the app uses the user's keyring and has no folder.
+// Empty outside a Flatpak: the app uses the user's keyring and has no folder. In a
+// Flatpak with another id than the manifest's, a path that everything below refuses.
 QString appKeyFolder(const QString& home = QDir::homePath(),
                      const QString& flatpakInfo = QStringLiteral("/.flatpak-info"));
 
@@ -18,12 +19,22 @@ void useAppKeyFolder(const QString& folder, const QString& gnupgHome = QDir::hom
 QString appKeyFolderInUse();
 
 // Whether a key may go into GnuPG. False only when it would go into the app's own
-// folder and that is not a real directory, owned by this user, that nobody else can
-// enter. Closes the folder first if it can. Asked again before every import.
+// folder and that is not a real directory, reached without a link, owned by this user,
+// that nobody else can enter. Closes the folder first if it can. Asked again before
+// every import.
 [[nodiscard]] bool gnupgMayTakeKeys();
 
-// Deletes every file in `folder`; false when one stays, or when `folder` is not a real
-// directory. No folder: true. The directories stay: gpg-agent makes private-keys-v1.d
+// False when `folder` is not the app's own or cannot be told from the user's: another
+// name than appKeyFolder() gives, a link anywhere below the home folder, or a `~/.gnupg`
+// that leads to it. Nothing in it is ever deleted or changed then.
+bool appKeyFolderIsTheApps(const QString& folder);
+
+// Makes the directory 0700; false when it is not this user's or stays open. Here for its test.
+[[nodiscard]] bool closeToOthers(int fd);
+
+// Deletes every file in `folder`; false when one stays, or when the folder is not the
+// app's (see above). Waits for an import that is running. No folder: true. The
+// directories stay: gpg-agent makes private-keys-v1.d
 // only when it starts, and one that is still running could store no new key without it.
 // The agent is not stopped, because it may be the computer's.
 [[nodiscard]] bool clearAppKeyFolder(const QString& folder);

@@ -30,18 +30,20 @@ TrackedWipe::Outcome TrackedWipe::wipeEverything()
     return outcome;
 }
 
-TrackedWipe::RecoveryOutcome TrackedWipe::recoverIfInterrupted()
+TrackedWipe::RecoveryOutcome TrackedWipe::recoverIfInterrupted(bool owed)
 {
     RecoveryOutcome outcome;
-    if (!m_tripwire.isArmed() && m_wipe.clearLateKeys())
+    if (!owed && !m_tripwire.isArmed() && !goPgpEraseOwed() && m_wipe.clearLateKeys()) {
+        allowGoPgpKeys(); // looking for late keys closed the gate
         return outcome; // nothing was ever left half-done
+    }
 
     outcome.wasInterrupted = true;
 
-    // Deliberately NOT re-armed first: the marker is already there, which is
-    // the state arm() would produce anyway, and a failed re-arm would then
-    // be indistinguishable from success. Without the marker, a late key is what
-    // stays, and SettingsStore::deviceErased() brings the next launch back here.
+    // The next launch has to know too if this one fails. Already there in the
+    // ordinary case. Failing is no reason to stop: what brought us here is still
+    // there, and the caller refuses to pair while this session lasts.
+    (void)m_tripwire.arm();
     outcome.result = m_wipe.wipeEverything();
     outcome.nowErased = outcome.result.complete();
     if (outcome.nowErased) {

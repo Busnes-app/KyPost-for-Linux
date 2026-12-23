@@ -22,13 +22,27 @@ struct GoPgpReply
 GoPgpReply goPgpCall(int operation, const QByteArray& data = {}, const QByteArray& keys = {},
                      const QByteArray& extra = {}, qint64 limit = OpenPgpDecryptor::kMaxPlaintextBytes);
 QJsonObject goKeyInfo(const QByteArray& key);
+// Held by everything that writes or erases a mail key, in the secret store and in GnuPG,
+// so that one waits for the other. The thread that holds it may take it again.
+class MailKeyGate
+{
+  public:
+    MailKeyGate();
+    ~MailKeyGate();
+    Q_DISABLE_COPY(MailKeyGate)
+    // From here on no key is taken, until allowGoPgpKeys() or a restart.
+    void refuseKeys();
+    bool refusesKeys() const;
+};
 bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, const QString& home = {});
 // The full wipe: deletes every key storeGoPgpKey() ever wrote for `home`, private
 // ones included, and the lists that name them. False when anything may be left;
 // the lists then stay, so calling it again finishes the job. From this call on
-// storeGoPgpKey() refuses, so an enrollment still running cannot put a key back.
-// Never touches the user's GnuPG keyring.
+// storeGoPgpKey() and imports into GnuPG refuse, so an enrollment still running cannot
+// put a key back. Never touches the user's GnuPG keyring.
 bool clearGoPgpKeys(const QString& home = {});
+// Whether clearGoPgpKeys() began and never finished, as the secret store tells it.
+bool goPgpEraseOwed(const QString& home = {});
 // Ends that refusal, for a session that goes on after a finished wipe.
 void allowGoPgpKeys();
 SecureBytes loadGoPgpKeys(const QString& home = {});

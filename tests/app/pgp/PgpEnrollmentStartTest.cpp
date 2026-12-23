@@ -8,7 +8,10 @@
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
 
+#include "../../core/pgp/AppKeyFolderPath.h"
+
 #include <QDir>
+#include <QFileInfo>
 #include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
@@ -37,8 +40,8 @@ void PgpEnrollmentStartTest::anOpenKeyFolderStopsItBeforeAnyRequest()
     NetworkExecutor executor(3000);
     PgpEnrollmentController controller(pairingStore, settings, executor);
 
-    const QString folder = dir.filePath(QStringLiteral("keys")), elsewhere = dir.filePath(QStringLiteral("elsewhere"));
-    QVERIFY(QDir().mkpath(elsewhere) && QFile::link(elsewhere, folder));
+    const QString folder = appKeyFolderIn(dir.path()), elsewhere = dir.filePath(QStringLiteral("elsewhere"));
+    QVERIFY(QDir().mkpath(elsewhere) && QDir().mkpath(QFileInfo(folder).path()) && QFile::link(elsewhere, folder));
     useAppKeyFolder(folder, folder);
     const auto uninstall = qScopeGuard([] { useAppKeyFolder({}); });
     controller.start();
