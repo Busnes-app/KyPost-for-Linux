@@ -60,6 +60,10 @@ enum class PgpImportStatus
     Rejected,
 
     EngineUnavailable,
+
+    // Not imported: other users could read the app's key folder
+    // (gnupgMayTakeKeys()).
+    KeyFolderOpen,
 };
 
 struct PgpImportResult
@@ -144,6 +148,7 @@ enum class PgpKeyringImportStatus
     ImportFailed, // Destination may contain a subset; retain it and retry, never delete.
     Cancelled, // May also follow partial import; cannot acknowledge enrollment.
     EngineUnavailable,
+    KeyFolderOpen, // Nothing imported; see PgpImportStatus.
 };
 
 // Never acknowledge a ring with the legacy boolean. expected comes from the

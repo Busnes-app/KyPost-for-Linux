@@ -1,5 +1,6 @@
 #include "domain/TrackedWipe.h"
 
+#include "../pgp/AppKeyFolderPath.h"
 #include "../pgp/GnupgFixture.h"
 
 #include "db/Database.h"
@@ -8,6 +9,7 @@
 #include "pgp/GoPgpBackend.h"
 #include "security/AppLockStore.h"
 #include "security/DatabaseKeyStore.h"
+#include "security/LockoutPolicy.h"
 #include "security/WipeTripwire.h"
 #include "stores/CursorStore.h"
 #include "stores/SecureStore.h"
@@ -24,16 +26,27 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <functional>
+#include <utility>
+
 namespace {
 
 // Removals silently fail -- a locked wallet, or no Secret Service provider.
 // The wipe notices (LocalDataWipe reports pairingCleared/lockCleared false),
 // which is what makes an INCOMPLETE wipe reachable in a test at all.
+struct Stopped
+{
+}; // the process ended here
+
 class UnremovableSecureStore : public SecureStore
 {
 public:
     bool set(const QString& key, const QString& value) override
     {
+        if (key.startsWith(QLatin1String("applock.")))
+            step();
+        if (!full.isEmpty() && key.startsWith(full))
+            return false;
         m_values.insert(key, value);
         return true;
     }
@@ -44,6 +57,7 @@ public:
     }
     bool remove(const QString& key) override
     {
+        step();
         if (!removable && key.startsWith(refusedPrefix))
             return false;
         m_values.remove(key);
@@ -64,6 +78,23 @@ public:
         return { ReadStatus::Found, SecureBytes(QByteArray(held.constData(), held.size())) };
     }
 
+    bool waitForWrites() override
+    {
+        if (const auto once = std::exchange(onWait, nullptr))
+            once();
+        return !writing;
+    }
+
+    // Counts down the changes a wipe makes; the one at zero never happens.
+    void step()
+    {
+        if (stopBefore >= 0 && stopBefore-- == 0)
+            throw Stopped{};
+    }
+    int stopBefore = -1;
+    QString full; // no entry that begins like this can be written
+    std::function<void()> onWait;
+    bool writing = false;
     bool removable = false;
     QString refusedPrefix; // empty: every key is refused
     QHash<QString, QByteArray> blobs;
@@ -79,6 +110,7 @@ bool storeTestMailKey()
     if (!file.open(QIODevice::ReadOnly))
         return false;
     const QByteArray key = file.readAll();
+    const GoPgpAccountScope scope(goPgpAccount(QStringLiteral("sub-1"), QStringLiteral("https://a.example")));
     return storeGoPgpKey(key, goKeyInfo(key).value(QStringLiteral("fingerprint")).toString());
 }
 
@@ -166,6 +198,15 @@ private slots:
     void theFlatpaksOwnGnupgKeysGo();
     void aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch();
     void replacingAnAccountKeepsTheMailKeys();
+    void aWriteThatIsStillUnderWayKeepsTheWipeOwed();
+    void aWipeWithoutAMarkerIsStillFinished();
+    void aDatabaseThatStayedIsErasedAtALaterStart();
+    void aWipeThatStopsAnywhereIsResumedOrLocked_data();
+    void aWipeThatStopsAnywhereIsResumedOrLocked();
+    void theLockStaysWhileAnythingIsLeft();
+    void anEraseWithoutKeysInTheSecretStoreIsRemembered();
+    void nothingNewIsTakenWhileARecordStays_data();
+    void nothingNewIsTakenWhileARecordStays();
 };
 
 // The ordinary path: everything erased, marker gone, next launch has nothing
@@ -353,7 +394,7 @@ void TrackedWipeTest::aMailKeyThatStaysIsDeletedOnTheNextLaunch()
     TrackedWipe tracked(tripwire, *f.wipe);
     const TrackedWipe::Outcome outcome = tracked.wipeEverything();
     QVERIFY(!outcome.result.mailKeysCleared);
-    QVERIFY(outcome.result.pairingCleared && outcome.result.lockCleared);
+    QVERIFY(outcome.result.pairingCleared);
     QVERIFY(!outcome.erased());
     QVERIFY(tripwire.isArmed());
 
@@ -406,6 +447,7 @@ void TrackedWipeTest::theUsersGnupgKeysStay()
 void TrackedWipeTest::theFlatpaksOwnGnupgKeysGo()
 {
     GnupgFixture gnupg;
+    gnupg.below = appKeyFolderIn({});
     QVERIFY(gnupg.build());
     const auto stopAgent = qScopeGuard([&] { GnupgFixture::killAgent(gnupg.path()); });
     const QByteArray message = gnupg.encryptToTestKey("readable");
@@ -438,18 +480,23 @@ void TrackedWipeTest::theFlatpaksOwnGnupgKeysGo()
     QVERIFY(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext.isEmpty());
 
     gnupg.importKeys(copy);
-    QCOMPARE(OpenPgpDecryptor().decrypt(message, gnupg.path()).plaintext, QByteArray("readable"));
+    QVERIFY(!QDir(secrets).entryList(QDir::Files | QDir::Hidden).isEmpty());
+    const auto again = OpenPgpDecryptor().decrypt(message, gnupg.path());
+    // Only that error on only that version, as in OpenPgpKeyringTest.
+    if (again.status == PgpDecryptStatus::KeyRefused && GnupgFixture::agentLibgcrypt() == "1.12.0")
+        QSKIP("libgcrypt 1.12.0 refused a good key: https://dev.gnupg.org/T8094, fixed in 1.12.1");
+    QCOMPARE(again.plaintext, QByteArray("readable"));
 }
 
 void TrackedWipeTest::aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch()
 {
-    QTemporaryDir folder;
+    QTemporaryDir home;
     WipeFixture f;
-    f.appKeyFolder = folder.path();
+    f.appKeyFolder = makeAppKeyFolder(home.path());
     QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
     WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
     TrackedWipe tracked(tripwire, *f.wipe);
-    const QString late = folder.filePath(QStringLiteral("late.key"));
+    const QString late = f.appKeyFolder + QStringLiteral("/late.key");
     const auto write = [&] {
         QFile file(late);
         return file.open(QIODevice::WriteOnly) && file.write("x") == 1;
@@ -482,6 +529,319 @@ void TrackedWipeTest::replacingAnAccountKeepsTheMailKeys()
     QVERIFY(f.wipe->wipeOnDiskDataOnly().tablesWiped);
     QCOMPARE(store.blobs.size(), 1);
     QVERIFY(!loadGoPgpKeys().isEmpty());
+}
+
+// The secret store may commit a write after its caller gave up on it. Waited for before
+// the first removal, and while one is left the wipe is not done.
+void TrackedWipeTest::aWriteThatIsStillUnderWayKeepsTheWipeOwed()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    DevicePairing late;
+    late.subscriberId = QStringLiteral("sub-2");
+    late.deviceId = QStringLiteral("dev-2");
+    late.deviceSecret = QStringLiteral("secret-2");
+    store.onWait = [&] {
+        QVERIFY(f.pairingStore->save(late));
+    };
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    TrackedWipe tracked(tripwire, *f.wipe);
+    QVERIFY(tracked.wipeEverything().erased());
+    QVERIFY(!f.pairingStore->load().has_value());
+
+    store.writing = true;
+    const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.result.secretWritesEnded);
+    QVERIFY(!outcome.erased());
+    QVERIFY(tripwire.isArmed());
+    store.writing = false;
+    QVERIFY(tracked.recoverIfInterrupted().nowErased);
+}
+
+// The marker is a file, and the disk may be full or read-only. What else says that a wipe
+// is owed: the "erased" flag, the secret store's own list, and the process before this one.
+void TrackedWipeTest::aWipeWithoutAMarkerIsStillFinished()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    WipeTripwire tripwire(QStringLiteral("/proc/no-marker-here/wipe-pending"));
+    TrackedWipe tracked(tripwire, *f.wipe);
+
+    // Only the flag: the wipe never got to the keys.
+    QVERIFY(storeTestMailKey());
+    QVERIFY(f.settingsStore->setDeviceErased(true));
+    store.removable = true;
+    QVERIFY(tracked.recoverIfInterrupted().nowErased);
+    QVERIFY(store.blobs.isEmpty());
+    QVERIFY(storeTestMailKey()); // and this session may enroll
+
+    // A key that came back after a finished wipe: it goes, and no wipe is owed.
+    QVERIFY(f.settingsStore->eraseFinished());
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+    QVERIFY(store.blobs.isEmpty());
+    QVERIFY(storeTestMailKey());
+
+    // Only the list.
+    store.removable = false;
+    store.refusedPrefix = QStringLiteral("pgp.go.");
+    const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.tripwireArmed);
+    QVERIFY(!outcome.erased());
+    QVERIFY(f.settingsStore->setDeviceErased(false)); // it could not be written either
+    setGoPgpSecretStore(&store); // the next launch
+    TrackedWipe::RecoveryOutcome recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.wasInterrupted);
+    QVERIFY(!recovery.nowErased);
+    QVERIFY(f.settingsStore->setDeviceErased(false));
+    setGoPgpSecretStore(&store);
+    store.removable = true;
+    recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.wasInterrupted && recovery.nowErased);
+    QVERIFY(store.blobs.isEmpty());
+
+    // Only the word of the process that relaunched this one.
+    QVERIFY(f.settingsStore->setDeviceErased(false));
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+    QVERIFY(tracked.recoverIfInterrupted(/*owed=*/true).wasInterrupted);
+}
+
+// The keys go at the first try, the database doesn't, and there is no marker.
+void TrackedWipeTest::aDatabaseThatStayedIsErasedAtALaterStart()
+{
+    WipeFixture f;
+    const QString folder = f.dataDir.filePath(QStringLiteral("db"));
+    QVERIFY(QDir().mkpath(folder));
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false, folder + QStringLiteral("/kypost.db")));
+    WipeTripwire tripwire(QStringLiteral("/proc/no-marker-here/wipe-pending"));
+    TrackedWipe tracked(tripwire, *f.wipe);
+    const auto locked = [&](bool lock) {
+        const auto write = lock ? QFileDevice::Permissions() : QFileDevice::Permissions(QFileDevice::WriteOwner);
+        return QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner | write);
+    };
+    const auto unlock = qScopeGuard([&] { locked(false); });
+    QVERIFY(locked(true));
+    if (QFileInfo(folder).isWritable())
+        QSKIP("root can delete from a read-only directory");
+
+    TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.tripwireArmed);
+    QVERIFY(outcome.result.mailKeysCleared);
+    QVERIFY(!outcome.result.currentDatabaseRemoved);
+    QVERIFY(!tracked.recoverIfInterrupted(/*owed=*/true).nowErased); // the relaunch
+    const TrackedWipe::RecoveryOutcome still = tracked.recoverIfInterrupted(); // a later start
+    QVERIFY(still.wasInterrupted && !still.nowErased);
+    QVERIFY(f.emailsRemain());
+
+    QVERIFY(locked(false));
+    const TrackedWipe::RecoveryOutcome later = tracked.recoverIfInterrupted();
+    QVERIFY(later.wasInterrupted && later.nowErased);
+    QVERIFY(!f.emailsRemain());
+    QVERIFY(!f.pairingStore->load().has_value());
+    QVERIFY(f.settingsStore->deviceErased()); // the pairing page still says so
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+
+    // What an earlier wipe finished says nothing about the next one.
+    QVERIFY(locked(true));
+    outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.erased());
+    QVERIFY(tracked.recoverIfInterrupted().wasInterrupted);
+}
+
+void TrackedWipeTest::aWipeThatStopsAnywhereIsResumedOrLocked_data()
+{
+    QTest::addColumn<bool>("lock");
+    QTest::addColumn<bool>("recorded"); // in the secret store; the marker and the settings never are
+    QTest::newRow("no record, a lock") << true << false;
+    QTest::newRow("a record, no lock") << false << true;
+}
+
+// The process may end between any two changes. What is left must not lie open at the next start.
+void TrackedWipeTest::aWipeThatStopsAnywhereIsResumedOrLocked()
+{
+    QFETCH(bool, lock);
+    QFETCH(bool, recorded);
+    int stops = 0;
+    for (bool finished = false; !finished; ++stops) {
+        QVERIFY(stops < 100);
+        QTemporaryDir home;
+        WipeFixture f;
+        f.appKeyFolder = makeAppKeyFolder(home.path());
+        const QString folderKey = f.appKeyFolder + QStringLiteral("/A.key");
+        QFile file(folderKey);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write("x") == 1);
+        file.close();
+        QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true, f.dataDir.filePath(QStringLiteral("kypost.db"))));
+        auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+        store.removable = true;
+        setGoPgpSecretStore(&store);
+        const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+        QVERIFY(storeTestMailKey());
+        if (lock) {
+            QVERIFY(f.appLockStore->setPin(QStringLiteral("123456")));
+            QVERIFY(f.appLockStore->setFailedAttemptCount(10));
+        }
+        if (!recorded)
+            store.full = QStringLiteral("pgp.go.");
+        QFile::setPermissions(f.settingsDir.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+        const auto writable = qScopeGuard([&] {
+            QFile::setPermissions(f.settingsDir.path(),
+                                  QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        });
+        if (QFileInfo(f.settingsDir.path()).isWritable())
+            QSKIP("root can write to a read-only directory");
+        WipeTripwire tripwire(QStringLiteral("/proc/no-marker-here/wipe-pending"));
+        TrackedWipe tracked(tripwire, *f.wipe);
+
+        store.stopBefore = stops;
+        try {
+            const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+            QCOMPARE(outcome.result.recorded, recorded);
+            QVERIFY(outcome.erased());
+            finished = true;
+        } catch (const Stopped&) {
+        }
+        store.stopBefore = -1;
+        setGoPgpSecretStore(&store); // the next start
+
+        const bool left = f.pairingStore->load().has_value() || !store.blobs.isEmpty() || QFileInfo::exists(folderKey);
+        const bool locked = f.appLockStore->lockEnabled();
+        if (locked) // the count stands too, so the next wrong PIN wipes again
+            QVERIFY(LockoutPolicy::shouldWipe(f.appLockStore->failedAttemptCount() + 1, f.appLockStore->wipeAfterAttempts()));
+        const bool resumed = tracked.recoverIfInterrupted().wasInterrupted;
+        QVERIFY2(!left || locked || resumed, qPrintable(QStringLiteral("open after %1 changes").arg(stops)));
+        QVERIFY(!recorded || !left || resumed);
+        if (resumed) {
+            QVERIFY(!f.pairingStore->load().has_value() && store.blobs.isEmpty() && !QFileInfo::exists(folderKey));
+            QVERIFY(!f.appLockStore->lockEnabled());
+        }
+    }
+    QVERIFY(stops > 10); // it did stop in between
+}
+
+// Something can't be deleted, and only the secret store knows of the wipe.
+void TrackedWipeTest::theLockStaysWhileAnythingIsLeft()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.refusedPrefix = QStringLiteral("pairing.");
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    QVERIFY(f.appLockStore->setPin(QStringLiteral("123456")));
+    WipeTripwire tripwire(QStringLiteral("/proc/no-marker-here/wipe-pending"));
+    TrackedWipe tracked(tripwire, *f.wipe);
+
+    const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.result.pairingCleared && outcome.result.mailKeysCleared);
+    QVERIFY(!outcome.result.lockCleared);
+    QVERIFY(f.appLockStore->lockEnabled());
+
+    QVERIFY(f.settingsStore->setDeviceErased(false)); // it could not be written either
+    setGoPgpSecretStore(&store);
+    store.removable = true;
+    const TrackedWipe::RecoveryOutcome recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.wasInterrupted && recovery.nowErased);
+    QVERIFY(!f.pairingStore->load().has_value());
+    QVERIFY(!f.appLockStore->lockEnabled());
+}
+
+// No lock, no v6 key, and neither the marker nor the settings can be written. The keys in the
+// Flatpak's folder can't be deleted at first, not by the retry after the relaunch either.
+void TrackedWipeTest::anEraseWithoutKeysInTheSecretStoreIsRemembered()
+{
+    QTemporaryDir home;
+    WipeFixture f;
+    f.appKeyFolder = makeAppKeyFolder(home.path());
+    const QString key = f.appKeyFolder + QStringLiteral("/A.key");
+    QFile file(key);
+    QVERIFY(file.open(QIODevice::WriteOnly) && file.write("x") == 1);
+    file.close();
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const auto writable = [&](bool on) {
+        const auto write = on ? QFileDevice::Permissions(QFileDevice::WriteOwner) : QFileDevice::Permissions();
+        for (const QString& folder : { f.settingsDir.path(), f.appKeyFolder })
+            QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner | write);
+    };
+    const auto undo = qScopeGuard([&] { writable(true); });
+    writable(false);
+    if (QFileInfo(f.appKeyFolder).isWritable())
+        QSKIP("root can delete from a read-only directory");
+    WipeTripwire tripwire(QStringLiteral("/proc/no-marker-here/wipe-pending"));
+    TrackedWipe tracked(tripwire, *f.wipe);
+
+    const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    QVERIFY(!outcome.tripwireArmed && outcome.result.recorded);
+    QVERIFY(!outcome.erased());
+    setGoPgpSecretStore(&store); // the relaunch
+    QVERIFY(!tracked.recoverIfInterrupted(/*owed=*/true).nowErased);
+    setGoPgpSecretStore(&store); // started by hand later
+    TrackedWipe::RecoveryOutcome recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.wasInterrupted && !recovery.nowErased);
+    QVERIFY(!storeTestMailKey());
+    QVERIFY(QFileInfo::exists(key));
+
+    writable(true);
+    setGoPgpSecretStore(&store);
+    recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.wasInterrupted && recovery.nowErased);
+    QVERIFY(!QFileInfo::exists(key));
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+}
+
+void TrackedWipeTest::nothingNewIsTakenWhileARecordStays_data()
+{
+    QTest::addColumn<bool>("marker"); // the marker's folder is read-only, or the settings' one
+    QTest::newRow("the marker") << true;
+    QTest::newRow("the settings") << false;
+}
+
+// Everything is erased, but the note that it is owed can't be removed. The next start
+// erases again, so what is set up until then would be lost.
+void TrackedWipeTest::nothingNewIsTakenWhileARecordStays()
+{
+    QFETCH(bool, marker);
+    QTemporaryDir markerDir;
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    WipeTripwire tripwire(markerDir.filePath(QStringLiteral("wipe-pending")));
+    TrackedWipe tracked(tripwire, *f.wipe);
+    QVERIFY(marker ? tripwire.arm() : f.settingsStore->setDeviceErased(true));
+
+    const QString folder = marker ? markerDir.path() : f.settingsDir.path();
+    const auto writable = [&](bool on) {
+        const auto write = on ? QFileDevice::Permissions(QFileDevice::WriteOwner) : QFileDevice::Permissions();
+        QFile::setPermissions(folder, QFileDevice::ReadOwner | QFileDevice::ExeOwner | write);
+    };
+    const auto undo = qScopeGuard([&] { writable(true); });
+    writable(false);
+    if (QFileInfo(folder).isWritable())
+        QSKIP("root can delete from a read-only directory");
+
+    TrackedWipe::RecoveryOutcome recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.result.complete());
+    QVERIFY(!recovery.nowErased);
+    QCOMPARE(recovery.recordLeft, marker ? tripwire.path() : f.settingsStore->filePath());
+    QVERIFY(!storeTestMailKey());
+
+    writable(true);
+    setGoPgpSecretStore(&store); // the next start
+    recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.wasInterrupted && recovery.nowErased && recovery.recordLeft.isEmpty());
+    QVERIFY(storeTestMailKey());
+    QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
 }
 
 QTEST_GUILESS_MAIN(TrackedWipeTest)

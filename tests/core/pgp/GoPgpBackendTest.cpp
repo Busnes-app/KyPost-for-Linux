@@ -14,6 +14,7 @@
 #include <chrono>
 #include <functional>
 #include <thread>
+#include <utility>
 
 // Only public test secrets; no real Secret Service or user GNUPGHOME touched.
 class BinaryStore : public SecureStore
@@ -27,6 +28,18 @@ class BinaryStore : public SecureStore
     QString refuseSetOf;    // set() of a key ending in this fails
     QString refuseRemoveOf; // remove() of this key fails
     bool refuseReads = false;
+    // The secret store's answer comes after its caller has given up.
+    bool late = false;
+    bool neverEnds = false;
+    std::function<void()> pending;
+    bool waitForWrites() override
+    {
+        if (neverEnds)
+            return false;
+        if (pending)
+            std::exchange(pending, nullptr)();
+        return true;
+    }
     ReadResult read(const QString& key) const override
     {
         return refuseReads ? ReadResult{} : SecureStore::read(key);
@@ -60,6 +73,11 @@ class BinaryStore : public SecureStore
     {
         if (refuse)
             return false;
+        if (late)
+        {
+            pending = [this, key, copy = QByteArray(value.constData(), value.size())] { binary[key] = copy; };
+            return false;
+        }
         binary[key] = value;
         if (corruptWrites && !binary[key].isEmpty())
             binary[key][0] = char(binary[key].at(0) ^ 1);
@@ -95,6 +113,8 @@ class GoPgpBackendTest : public QObject
     void aKeyWorksOnlyForTheAccountItIsFiledUnder();
     void removingOneAccountsKeysLeavesTheOthers();
     void keysFromBeforeFilingBelongToTheAccountPairedThen();
+    void aKeyWhoseWriteComesLateGoesToo();
+    void aWipeInsideAnImportStopsIt();
 };
 static QByteArray fixture(const char* name)
 {
@@ -229,7 +249,9 @@ void GoPgpBackendTest::importsV2OnlyAfterCheckingTheWholeSnapshot()
     setGoPgpSecretStore(&broken);
     QCOMPARE(importDeviceDelivery(6, SecureBytes(QJsonDocument(ring).toJson()), expected, "broken-home"),
              PgpKeyringImportStatus::ImportFailed);
-    QVERIFY(broken.text.isEmpty()); // Unverified writes never reach the durable index.
+    // Unverified writes never reach the durable index. They are only listed for a wipe to delete.
+    for (const auto& name : broken.text.keys())
+        QVERIFY2(name.endsWith(".written"), qPrintable(name));
     setGoPgpSecretStore(&store);
     const auto bytes = store.binary;
     QCOMPARE(importDeviceDelivery(6, SecureBytes(QJsonDocument(ring).toJson()), expected, home,
@@ -554,6 +576,7 @@ void GoPgpBackendTest::aWipeDeletesEveryStoredKeyAndRefusesNewOnes()
     // The next key of an enrollment that was running during the wipe.
     QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
     QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty()); // not on the list of written keys either
     allowGoPgpKeys();
     QVERIFY(storeFixture("openpgp-v6/v6-pqc.sec.asc"));
 }
@@ -745,6 +768,59 @@ void GoPgpBackendTest::keysFromBeforeFilingBelongToTheAccountPairedThen()
         QVERIFY(store.binary.isEmpty());
         QVERIFY(store.text.isEmpty());
     }
+}
+
+void GoPgpBackendTest::aKeyWhoseWriteComesLateGoesToo()
+{
+    BinaryStore store;
+    const GoPgpAccountScope scope(kOne);
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    store.late = true;
+    QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(store.pending);
+    QVERIFY(clearGoPgpKeys());
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
+
+    // It does not end while the wipe can wait: owed, and the name is still known.
+    allowGoPgpKeys();
+    QVERIFY(!goPgpEraseOwed());
+    QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(!goPgpEraseOwed());
+    store.neverEnds = true;
+    QVERIFY(!clearGoPgpKeys());
+    QVERIFY(!store.text.isEmpty());
+    std::exchange(store.pending, nullptr)();
+    QCOMPARE(store.binary.size(), 1);
+
+    setGoPgpSecretStore(&store); // the next launch
+    store.neverEnds = false;
+    QVERIFY(goPgpEraseOwed());
+    QVERIFY(clearGoPgpKeys());
+    QVERIFY(store.binary.isEmpty());
+    QVERIFY(store.text.isEmpty());
+    QVERIFY(!goPgpEraseOwed());
+}
+
+// The secret store runs an event loop while it writes, and the erase can start in it.
+void GoPgpBackendTest::aWipeInsideAnImportStopsIt()
+{
+    BinaryStore store;
+    const GoPgpAccountScope scope(kOne);
+    setGoPgpSecretStore(&store);
+    const auto clear = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    bool wiped = false;
+    store.onBeforeSet = [&](const QString& key) {
+        if (!wiped && key.endsWith(QStringLiteral(".written")))
+        {
+            wiped = true;
+            wiped = clearGoPgpKeys();
+        }
+    };
+    QVERIFY(!storeFixture("openpgp-v6/v6-pqc.sec.asc"));
+    QVERIFY(wiped);
+    QVERIFY(store.binary.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(GoPgpBackendTest)

@@ -8,6 +8,7 @@ constexpr auto kMinimizeToTrayOnCloseKey = "general/minimizeToTrayOnClose";
 constexpr auto kHostileLocationKey = "security/hostileLocationProtection";
 constexpr auto kAppLockOfferedKey = "security/appLockOffered";
 constexpr auto kDeviceErasedKey = "security/deviceErased";
+constexpr auto kEraseFinishedKey = "security/eraseFinished";
 constexpr auto kUnpairedCacheSubscriberKey = "account/unpairedCacheSubscriber";
 constexpr auto kUnpairedCacheServerKey = "account/unpairedCacheServer";
 constexpr auto kDeliveryModeKey = "push/deliveryMode";
@@ -113,13 +114,40 @@ bool SettingsStore::deviceErased() const
     return m_settings.value(kDeviceErasedKey, false).toBool();
 }
 
-void SettingsStore::setDeviceErased(bool erased)
+bool SettingsStore::eraseFinished() const
 {
-    if (erased)
-        m_settings.setValue(kDeviceErasedKey, true);
-    else
-        m_settings.remove(kDeviceErasedKey);
-    m_settings.sync(); // the wipe's next act is a relaunch
+    return m_settings.value(kEraseFinishedKey, false).toBool();
+}
+
+bool SettingsStore::setDeviceErased(bool erased)
+{
+    return saveErased(erased, /*finished=*/false);
+}
+
+bool SettingsStore::setEraseFinished()
+{
+    return saveErased(/*erased=*/true, /*finished=*/true);
+}
+
+bool SettingsStore::saveErased(bool erased, bool finished)
+{
+    const bool wasErased = deviceErased();
+    const bool wasFinished = eraseFinished();
+    if (wasErased == erased && wasFinished == finished)
+        return true;
+    // Written through an object of its own: a QSettings keeps its first error for good,
+    // and a retry must be able to succeed. Both work on the same file and memory.
+    QSettings file(m_settings.fileName(), m_settings.format());
+    const auto write = [&file](bool isErased, bool isFinished) {
+        isErased ? file.setValue(kDeviceErasedKey, true) : file.remove(kDeviceErasedKey);
+        isFinished ? file.setValue(kEraseFinishedKey, true) : file.remove(kEraseFinishedKey);
+    };
+    write(erased, finished);
+    file.sync(); // the wipe's next act is a relaunch
+    if (file.status() == QSettings::NoError)
+        return true;
+    write(wasErased, wasFinished);
+    return false;
 }
 
 std::optional<std::pair<QString, QString>> SettingsStore::unpairedCacheOwner() const

@@ -1,5 +1,8 @@
 #include "domain/LocalDataWipe.h"
 
+#include "../pgp/AppKeyFolderPath.h"
+#include "pgp/GoPgpBackend.h"
+
 #include "stores/CursorStore.h"
 
 #include "db/Database.h"
@@ -15,6 +18,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QHash>
 #include <QSqlQuery>
 #include <QTemporaryDir>
@@ -392,13 +396,27 @@ void LocalDataWipeTest::hostileLocationWipeUnlinksTheLiveDatabaseButKeepsThePair
     QVERIFY(cursorStore.setMailCursor(QStringLiteral("sub-1"), QStringLiteral("INBOX"), QStringLiteral("4242")));
     QVERIFY(cursorStore.setNotificationCursor(77));
     DatabaseKeyStore databaseKeyStore(secureStore);
+    const QString keyFolder = makeAppKeyFolder(dir.path()); // the Flatpak's own
+    writeDummyDatabase(keyFolder + QStringLiteral("/A.key"));
     LocalDataWipe wipe(database, databaseKeyStore, pairingStore, appLockStore, settingsStore, cursorStore,
-                        dir.path(), dbPath, {});
+                        dir.path(), dbPath, {}, keyFolder);
     const LocalDataWipeResult result = wipe.wipeOnDiskDataOnly();
     QVERIFY(result.complete());
+    // The relaunch follows: an import that ends now would leave its key behind.
+    QVERIFY(MailKeyGate().refusesKeys());
+    allowGoPgpKeys();
 
     // Nothing left on disk -- the next launch opens ":memory:".
     QVERIFY(!QFile::exists(dbPath));
+    QVERIFY(!QFile::exists(keyFolder + QStringLiteral("/A.key")));
+
+    // A key that stays keeps the mode off (AppLockManager asks complete()).
+    const QString link = appKeyFolderIn(dir.filePath(QStringLiteral("other")));
+    QVERIFY(QDir().mkpath(QFileInfo(link).path()) && QFile::link(keyFolder, link));
+    LocalDataWipe blocked(database, databaseKeyStore, pairingStore, appLockStore, settingsStore, cursorStore,
+                          dir.path(), dbPath, {}, link);
+    QVERIFY(!blocked.wipeOnDiskDataOnly().complete());
+    QVERIFY(!MailKeyGate().refusesKeys()); // this session goes on
 
     // But the user is not being wiped: they are still paired and still
     // locked. Taking their credential here would be a bug, not a feature.

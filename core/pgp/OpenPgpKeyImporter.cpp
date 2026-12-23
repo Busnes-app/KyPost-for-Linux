@@ -1,5 +1,6 @@
 #include "pgp/OpenPgpKeyImporter.h"
 #include "pgp/PgpFingerprint.h"
+#include "pgp/AppKeyFolder.h"
 #include "pgp/GoPgpBackend.h"
 
 #include "pgp/GpgmeInit.h"
@@ -93,6 +94,16 @@ bool importInto(const QString& home, const QByteArray& armored, bool requireSecr
         return false;
     }
 
+    // Here, not only where the import began: this is what writes the key.
+    const MailKeyGate gate;
+    if (home.isEmpty() && gate.refusesKeys()) {
+        *detail = QStringLiteral("this device was erased");
+        return false;
+    }
+    if (home.isEmpty() && !gnupgMayTakeKeys()) {
+        *detail = QStringLiteral("the key folder is open to other users");
+        return false;
+    }
     if (gpgme_err_code(gpgme_op_import(context.handle, keyData.handle)) != GPG_ERR_NO_ERROR) {
         *detail = QStringLiteral("gpg refused the key");
         return false;
@@ -753,6 +764,9 @@ PgpImportResult importPublicKey(const QByteArray& armoredPublicKey, const QStrin
         // Keep the classical recipient material usable by GnuPG too.
     }
 
+    if (homeDirectory.isEmpty() && !gnupgMayTakeKeys())
+        return {PgpImportStatus::KeyFolderOpen, {}, {}};
+
     PgpImportResult out;
 
     if (armoredPublicKey.trimmed().isEmpty()) {
@@ -925,6 +939,9 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
         // GnuPG can retain the classical signing material of a mixed v4 key.
     }
 
+    if (homeDirectory.isEmpty() && !gnupgMayTakeKeys())
+        return {PgpImportStatus::KeyFolderOpen, {}, {}};
+
     PgpImportResult out;
     if (armoredPrivateKey.isEmpty()) {
         out.status = PgpImportStatus::Rejected;
@@ -987,6 +1004,8 @@ PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
     const PgpKeyringSnapshot& expected, const QString& homeDirectory,
     const std::function<bool()>& stillCurrent, QList<AddedPgpKey>* added)
 {
+    if (homeDirectory.isEmpty() && !gnupgMayTakeKeys())
+        return PgpKeyringImportStatus::KeyFolderOpen;
     RingPayload ring;
     if (!RingReader(keyringJson.bytes()).read(ring))
         return PgpKeyringImportStatus::Rejected;
@@ -1101,6 +1120,7 @@ PgpKeyringImportStatus importDeviceDelivery(int version, const SecureBytes& plai
     case PgpImportStatus::Imported: return PgpKeyringImportStatus::Imported;
     case PgpImportStatus::Unchanged: return PgpKeyringImportStatus::Unchanged;
     case PgpImportStatus::EngineUnavailable: return PgpKeyringImportStatus::EngineUnavailable;
+    case PgpImportStatus::KeyFolderOpen: return PgpKeyringImportStatus::KeyFolderOpen;
     case PgpImportStatus::Rejected: break;
     }
     return PgpKeyringImportStatus::Rejected;

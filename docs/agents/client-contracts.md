@@ -366,10 +366,27 @@ imports, and on unpair unless the user asks to remove them (below). The full wip
 Go-managed key through `clearGoPgpKeys()`; keys in the user's GnuPG keyring are theirs
 and stay. The Secret Service cannot be listed, so `storeGoPgpKey()` names each entry in
 a `written` list before it writes it, and the wipe removes the entries first and the
-lists last, so a failed deletion is found again. After a wipe the store takes no key
-until the process restarts or a startup recovery has finished. The wipe sets
+lists last, so a failed deletion is found again. **Three records say that a wipe began,
+all written before the first deletion**, because each may fail: `WipeTripwire`'s marker,
+`deviceErased()` in the settings, and "erase-began" in that list (`beginGoPgpErase()`,
+read back by `goPgpEraseOwed()`). The list goes only once everything but the lock is gone.
+**The app lock goes last, and only then**: a wipe that stops anywhere, even with no record
+at all, leaves the PIN in front of the rest, and the count of wrong PINs stands, so the
+next wrong one wipes again. Never refuse to wipe because no record can be saved: a full
+disk would then switch the wipe off. **After a startup recovery nothing is paired or
+imported while one of these records is still there** (`RecoveryOutcome::recordLeft`): the next
+start would erase the new account. **A write whose caller timed
+out goes on**, so a wipe calls `SecureStore::waitForWrites()` before the first removal
+and is not complete while a write is under way. **A read can outlive a removal too**:
+`SecureStoreKeychain::read()` copies an old service's value forward after waiting in an
+event loop, so it compares `removalsBegun` right before the copy and answers Absent when a
+removal or a wipe began meanwhile. After a wipe neither the store nor GnuPG
+takes a key until the process restarts or a startup recovery has finished:
+`MailKeyGate` is held by everything that writes or erases a mail key. The wipe sets
 `SettingsStore::deviceErased()`, which names no account; the pairing page then says
-what is gone until an account is paired. Go revisions
+what is gone until an account is paired. `eraseFinished()` is set only once every part
+reported success. Until then each launch runs the whole wipe again: that the mail keys
+are gone says nothing about the database. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
 
@@ -400,17 +417,40 @@ hold:
   removal runs once that account is paired; it is not repeated, because GnuPG may
   then hold the same key for the new account.
 
-**In the Flatpak, `~/.gnupg` is the app's own folder** (`--persist=.gnupg`), never the
-user's keyring. With an agent on the computer it holds public keys only and the secret
-ones go to that agent. Without one, gpg starts an agent inside the sandbox and the
-secret keys are files in that folder. `main()` sets it to 0700 before anything uses
-gpg. `scripts/check-flatpak-keyring.sh` checks both cases on the built app in CI.
-The full wipe deletes every file in it (`clearAppKeyFolder()`), and the first starts
-after a wipe do so again until an account is paired, because an import that was running
-could still add a key. The directories stay and no agent is stopped: a running agent
-can't store a key without `private-keys-v1.d`, and it may be the computer's.
-`appKeyFolder()` is empty unless `~/.gnupg` and `~/.var/app/<id>/.gnupg` are the same
-directory: with `flatpak override --filesystem=home` it is the user's own keyring.
+**In the Flatpak, `~/.gnupg` is the app's own folder** (`--persist=.gnupg`), not the
+user's keyring. With an agent on the computer, new secret keys go to that agent and the
+folder gets public keys only. Without one, gpg starts an agent inside the sandbox and
+secret keys are files in that folder. Files from a time without an agent stay there when
+the computer gets one, until a wipe or the user removes them.
+
+- The app names the folder `~/.var/app/<id>/.gnupg` (`appKeyFolder()`), never `~/.gnupg`:
+  with `flatpak override --filesystem=home` that is the user's own keyring. Nothing
+  there is checked, changed or erased.
+- **Only that exact path is ever opened, for our app id, and never through a link.**
+  `AppKeyFolder.cpp` walks from the home folder with `openat(O_NOFOLLOW)` and deletes
+  relative to the descriptor. A link anywhere below the home folder, or a `~/.gnupg` that
+  leads to the folder, is refused: no key goes in, an erase fails and names the link
+  (`appKeyFolderIsTheApps()`). Never tell a user to delete by hand what is behind it.
+- **Nor through a mount.** A bind mount is no link, so the last step and every folder opened
+  while deleting must be on the same mount as the one it is in (`mnt_id` from
+  `/proc/self/fdinfo`, not `st_dev`, which a bind mount on one file system shares; no ID
+  means no). Inside the sandbox `.gnupg` is on the same mount as the app's folder, with
+  every `--filesystem` override too.
+- **No key goes into a folder somebody else could read.** `gnupgMayTakeKeys()` wants a
+  real directory of this user with mode 0700 and closes it if it can. `main()` asks at
+  the start, `PgpEnrollmentController::start()` before any request, and `importInto()`
+  right before gpg writes. A refusal is `KeyFolderOpen` and gets its own message; reading
+  mail goes on. `PrivatePath` stays as it is, because its callers follow links.
+- **What erases it:** the full wipe, Hostile Location Protection when it is switched on,
+  and in that mode every start and exit. A key that stays makes each of them report
+  failure. Unpairing removes only what enrollment added, and only when asked. An import that is running is waited for, and after
+  the wipe none is taken. The first starts after a wipe look again, here and at the
+  secret store's lists, until an account is paired. So `setDeviceErased(false)` must be
+  saved before a pairing request goes out: a flag that stays would delete the new keys.
+- Only files are deleted and no agent is stopped: a running agent can't store a key
+  without `private-keys-v1.d`, and it may be the computer's.
+- `scripts/check-flatpak-keyring.sh` checks GnuPG's side on the built app in CI. The
+  app's own import guard has its unit tests.
 
 **While a wipe is owed, nothing is paired** (`PairingController::setWipeRecovery()`): the
 next launch retries it and would erase the new pairing too. The refusal comes before any
@@ -444,7 +484,10 @@ in than to retrofit.
   different answers with four different things for the user to do, and none
   of them is showing the ciphertext or an empty body as though it were the
   mail. `PgpMessagePresentation` already draws this distinction for the
-  server-side modes; the client-side ones must not collapse it.
+  server-side modes; the client-side ones must not collapse it. "Bad secret
+  key" (`GPG_ERR_BAD_SECKEY` → `KeyRefused`) is one of them: it is about this
+  computer's GnuPG, never the message. Reading, sending and saving an
+  encrypted draft each say so, and nothing leaves unencrypted because of it.
 
 - **A PGP payload is attacker-controlled input.** It arrives from whoever
   sent the mail. Parsing it needs a bound on the decrypted size (the wire
@@ -936,7 +979,10 @@ never once run.
   component gone; anything else leaves it armed, and finding it at startup
   means "do it again". Retrying is safe because every step of `LocalDataWipe`
   is idempotent. Every caller of a full wipe goes through `TrackedWipe`, the
-  account-replacement escalations included.
+  account-replacement escalations included. The marker can fail on a full or read-only
+  disk. Then the secret store's list says it (above), and an unfinished wipe is passed to
+  the relaunched process (`AppRelauncher::requestRelaunch(eraseOwed)`), which tries again
+  at once and says what is left.
 
 - **Recovery runs before anything reads the state the recovery changes.**
   A completed recovery erases the stored PIN, so it happens above

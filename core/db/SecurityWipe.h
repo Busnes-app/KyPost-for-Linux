@@ -56,7 +56,10 @@ bool clearCacheDirectory(const QString& cacheDir);
 // filesystem -- left the app opening ":memory:" and presenting itself as
 // protected while the old mail was still sitting there. One aggregated
 // answer, so the caller has something it can check and surface.
+//
+// `keyFolder`: the app's own GnuPG folder in a Flatpak (pgp/AppKeyFolder.h), else
+// empty. Its keys are files on this disk, which this mode promises not to keep.
 bool eraseOnDiskProfile(const QString& databasePath, const QStringList& legacyDatabasePaths,
-                        const QString& cacheDir);
+                        const QString& cacheDir, const QString& keyFolder = {});
 
 } // namespace SecurityWipe

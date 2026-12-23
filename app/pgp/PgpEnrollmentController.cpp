@@ -7,6 +7,7 @@
 #include "net/PgpBootstrapClient.h"
 #include "net/PgpDeviceEnrollmentClient.h"
 #include "pgp/GoPgpBackend.h"
+#include "pgp/KeyFolderText.h"
 #include "pgp/OpenPgpKeyImporter.h"
 
 #include <KLocalizedString>
@@ -67,6 +68,10 @@ void PgpEnrollmentController::start()
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
     if (!pairing.has_value() || pairing->deviceSecret.isEmpty()) {
         finishWithFailure(i18n("Pair and unlock %1 before enrolling this device.", QStringLiteral(KY_BRAND_NAME)));
+        return;
+    }
+    if (!gnupgMayTakeKeys()) {
+        finishWithFailure(keyFolderOpenText());
         return;
     }
     if (!m_crypto.generate()) {
@@ -233,6 +238,9 @@ void PgpEnrollmentController::poll()
                         switch (importResult.imported) {
                         case PgpKeyringImportStatus::EngineUnavailable:
                             finishWithFailure(i18n("GnuPG is not available on this computer."));
+                            break;
+                        case PgpKeyringImportStatus::KeyFolderOpen:
+                            finishWithFailure(keyFolderOpenText());
                             break;
                         case PgpKeyringImportStatus::UnsupportedRevocationCertificate:
                             finishWithFailure(i18n("Your keyring includes an unpublished revocation certificate, which %1 cannot import. Nothing was imported.", QStringLiteral(KY_BRAND_NAME)));

@@ -43,6 +43,13 @@ struct LocalDataWipeResult
     // Flatpak, in its own GnuPG folder (pgp/AppKeyFolder.h). Keys in the user's
     // GnuPG keyring are theirs and are never part of a wipe.
     bool mailKeysCleared = true;
+    // False: an entry of the secret store was still being written, after its caller had
+    // given up on it, and may be back.
+    bool secretWritesEnded = true;
+
+    // False: neither the settings nor the secret store could note that the wipe began.
+    // Not part of complete(), like TrackedWipe::Outcome::tripwireArmed.
+    bool recorded = true;
 
     // How the replacement profile was opened after the wipe unlinked the
     // live database, or nullopt when this wipe had no database to reopen
@@ -57,7 +64,8 @@ struct LocalDataWipeResult
     bool complete() const
     {
         return tablesWiped && currentDatabaseRemoved && databaseKeyCleared && legacyDatabasesRemoved
-            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared && mailKeysCleared;
+            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared && mailKeysCleared
+            && secretWritesEnded;
     }
 };
 
@@ -104,14 +112,21 @@ public:
     // creating it there is the one thing those modes exist to prevent.
     LocalDataWipeResult wipeEverything();
 
-    // An import that was running during the wipe can put a key back into the app's
-    // GnuPG folder. Run at the start after a wipe, until an account is paired;
-    // false when something stays.
+    // wipeEverything() began and never had every part succeed, as the settings tell it.
+    // The whole wipe is owed then, whatever single parts are gone.
+    bool eraseUnfinished() const;
+    QString settingsPath() const; // where that is saved
+
+    // Mail keys that are there although this device was erased: something else than this
+    // process put them back.
+    // Looks at the secret store's own lists and at the app's GnuPG folder. Run at the start
+    // after a wipe, until an account is paired; false when something stays.
     [[nodiscard]] bool clearLateKeys();
 
     // Hostile Location Protection being switched ON. Erases what is already
     // on disk (the mode would otherwise "protect" a machine still holding
-    // every cached message) but keeps the pairing and the lock: the user is
+    // every cached message; in a Flatpak also the keys in the app's own GnuPG
+    // folder) but keeps the pairing and the lock: the user is
     // not being wiped, they are changing where their mail lives. The
     // database key is not kept -- leaving it behind would mean any recovered
     // copy of the file it just unlinked is still readable. Unless the unlink

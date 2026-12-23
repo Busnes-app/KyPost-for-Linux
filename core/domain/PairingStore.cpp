@@ -72,6 +72,11 @@ std::optional<DevicePairing> PairingStore::load() const
     return loadChecked().pairing;
 }
 
+bool PairingStore::waitForSecretWrites()
+{
+    return m_secureStore.waitForWrites();
+}
+
 PairingStore::LoadResult PairingStore::loadChecked() const
 {
     // Served from the cache when one is current.

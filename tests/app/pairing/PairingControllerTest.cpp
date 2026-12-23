@@ -15,6 +15,8 @@
 #include "../../core/net/FakeRelayServer.h"
 #include "../../core/net/TestTls.h"
 
+#include "../../core/pgp/AppKeyFolderPath.h"
+
 #include <QFile>
 #include <QHash>
 #include <QJsonObject>
@@ -32,6 +34,9 @@
 #include <QUrl>
 #include <QUrlQuery>
 
+#include <sys/stat.h>
+#include <unistd.h>
+
 class PairingControllerTest : public QObject
 {
     Q_OBJECT
@@ -43,6 +48,7 @@ private slots:
     void cancelPendingPairDiscardsRequestWithNoNetworkCall();
     void pairFromDeepLinkHappyPathPairsAndPersists();
     void nothingIsPairedWhileAWipeIsUnfinished();
+    void nothingIsPairedWhileTheErasedFlagCannotBeCleared();
     void pairFromDeepLinkSendsDeviceTokenWhenSet();
     void pairFromDeepLinkDerivesRegistrationUrlFromSrvWhenRegOmitted();
     void pairFromDeepLinkMissingRequiredParam_data();
@@ -354,7 +360,7 @@ void PairingControllerTest::nothingIsPairedWhileAWipeIsUnfinished()
     const QUrl link = buildLink({ { QStringLiteral("sub"), QStringLiteral("sub-1") },
                                   { QStringLiteral("srv"), server },
                                   { QStringLiteral("pt"), QStringLiteral("pair-tok") },
-                                  { QStringLiteral("reg"), server + QStringLiteral("/register") } });
+                                  { QStringLiteral("reg"), server + QStringLiteral("/api/notifications/native/register") } });
 
     TrackedWipe::RecoveryOutcome owed;
     owed.wasInterrupted = true;
@@ -370,6 +376,38 @@ void PairingControllerTest::nothingIsPairedWhileAWipeIsUnfinished()
     for (const char* part : { "start it again", "/data-dir", "mail keys", "com.kysecurity.mail", "/key-folder" })
         QVERIFY2(controller.pairingError().contains(QLatin1String(part)), qPrintable(controller.pairingError()));
     QVERIFY(!controller.pairingError().contains(QLatin1String("the PIN")));
+    // That folder may be the user's own keyring; only the app's own is to be emptied by hand.
+    QVERIFY(controller.pairingError().contains(QLatin1String("Do not delete it by hand")));
+    controller.setWipeRecovery(owed, QStringLiteral("/data-dir"), appKeyFolderIn(QStringLiteral("/home/me")));
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QVERIFY(controller.pairingError().contains(QLatin1String("/.gnupg: mail keys")));
+    QVERIFY(!controller.pairingError().contains(QLatin1String("Do not delete it by hand")));
+
+    // The lock stays because something else does. Nobody is told to take it away first.
+    owed.result.lockCleared = false;
+    controller.setWipeRecovery(owed, QStringLiteral("/data-dir"), QString());
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QVERIFY(!controller.pairingError().contains(QLatin1String("the PIN")));
+    TrackedWipe::RecoveryOutcome onlyTheLock;
+    onlyTheLock.wasInterrupted = true;
+    onlyTheLock.result.lockCleared = false;
+    controller.setWipeRecovery(onlyTheLock, QStringLiteral("/data-dir"), QString());
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QVERIFY(controller.pairingError().contains(QLatin1String("the PIN")));
+
+    // Every reason for a wipe to be owed has a name, or nothing would be refused.
+    TrackedWipe::RecoveryOutcome writing;
+    writing.wasInterrupted = true;
+    writing.result.secretWritesEnded = false;
+    controller.setWipeRecovery(writing, QStringLiteral("/data-dir"), QString());
+    QVERIFY(!controller.pairFromDeepLink(link));
+
+    TrackedWipe::RecoveryOutcome onlyTheRecord;
+    onlyTheRecord.wasInterrupted = true;
+    onlyTheRecord.recordLeft = QStringLiteral("/data-dir/wipe-pending");
+    controller.setWipeRecovery(onlyTheRecord, QStringLiteral("/data-dir"), QString());
+    QVERIFY(!controller.pairFromDeepLink(link));
+    QVERIFY(controller.pairingError().contains(QLatin1String("/data-dir/wipe-pending")));
 
     // A pairing the wipe could not delete does not get a new credential either.
     DevicePairing survivor;
@@ -392,6 +430,54 @@ void PairingControllerTest::nothingIsPairedWhileAWipeIsUnfinished()
     QVERIFY(controller.confirmPendingPair());
     QTRY_COMPARE_WITH_TIMEOUT(controller.pairingState(), QStringLiteral("paired"), 5000);
     QCOMPARE(pairingStore.load()->deviceId, QStringLiteral("dev-1"));
+}
+
+// While the flag is on, a launch deletes the mail keys: also those of the new account.
+void PairingControllerTest::nothingIsPairedWhileTheErasedFlagCannotBeCleared()
+{
+    FakeRelayServer fake(httpResponse(200, "OK",
+                                      R"({"ok":true,"synced":true,"deviceId":"dev-1","deviceSecret":"secret-1",)"
+                                      R"("devices":1,"deliveryMode":"pull",)"
+                                      R"("pullEndpoint":"http://relay.example/api/notifications/native/pull",)"
+                                      R"("transport":"unifiedpush"})"));
+    QTemporaryDir secureDir;
+    SecureStoreFile secureStore(secureDir.path());
+    PairingStore pairingStore(secureStore);
+    QTemporaryDir settingsDir;
+    const QString config = settingsDir.filePath(QStringLiteral("config"));
+    SettingsStore settingsStore(config + QStringLiteral("/settings.ini"));
+    QVERIFY(settingsStore.setDeviceErased(true));
+    QNetworkAccessManager manager;
+    HttpClient http(manager);
+    NativeRegistrationClient client(http);
+    HttpClientPinSink pinSink(http);
+    NetworkExecutor executor(3000);
+    DeviceRegistrationService service(client, pairingStore, settingsStore, pinSink);
+    PairingController controller(service, pairingStore, settingsStore, pinSink, executor);
+    const QString server = QStringLiteral("http://127.0.0.1:%1").arg(fake.port());
+    const QUrl link = buildLink({ { QStringLiteral("sub"), QStringLiteral("sub-1") },
+                                  { QStringLiteral("srv"), server },
+                                  { QStringLiteral("pt"), QStringLiteral("pair-tok") },
+                                  { QStringLiteral("reg"), server + QStringLiteral("/api/notifications/native/register") } });
+
+    if (::geteuid() == 0)
+        QSKIP("running as root: directory permissions do not apply");
+    QVERIFY(::chmod(QFile::encodeName(config).constData(), 0500) == 0);
+    const auto writable = qScopeGuard([&] { ::chmod(QFile::encodeName(config).constData(), 0700); });
+    QVERIFY(controller.pairFromDeepLink(link));
+    controller.confirmPendingPair();
+    QTRY_COMPARE_WITH_TIMEOUT(controller.pairingState(), QStringLiteral("failed"), 5000);
+    QVERIFY2(controller.pairingError().contains(config + QStringLiteral("/settings.ini")), qPrintable(controller.pairingError()));
+    QTest::qWait(100);
+    QCOMPARE(fake.connectionCount(), 0);
+    QVERIFY(!pairingStore.load().has_value());
+    QVERIFY(controller.deviceErased());
+
+    QVERIFY(::chmod(QFile::encodeName(config).constData(), 0700) == 0);
+    QVERIFY(controller.pairFromDeepLink(link));
+    controller.confirmPendingPair();
+    QTRY_COMPARE_WITH_TIMEOUT(controller.pairingState(), QStringLiteral("paired"), 5000);
+    QVERIFY(!controller.deviceErased());
 }
 
 void PairingControllerTest::pairFromDeepLinkSendsDeviceTokenWhenSet()
@@ -952,6 +1038,7 @@ void PairingControllerTest::refreshFromStoreReflectsPreSeededPairingStoreAndRemo
     QFile keyFile(QStringLiteral(KYPOST_GO_TESTDATA "/openpgp-v6/v6-pqc.sec.asc")); // public test key
     QVERIFY(keyFile.open(QIODevice::ReadOnly));
     const QByteArray key = keyFile.readAll();
+    const GoPgpAccountScope scope(goPgpAccount(QStringLiteral("sub-seed"), QStringLiteral("https://relay.example.com:8443")));
     QVERIFY(storeGoPgpKey(key, goKeyInfo(key).value(QStringLiteral("fingerprint")).toString()));
     PairingStore pairingStore(secureStore);
 

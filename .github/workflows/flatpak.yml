@@ -377,7 +377,7 @@ jobs:
 
       # `flatpak-builder --run` does not apply --persist, so this installs what
       # was exported and runs it the way a user does.
-      - name: Check that enrolled keys survive a restart
+      - name: Check where enrolled keys are kept and when they are erased
         run: |
           set -euo pipefail
           flatpak --user remote-add --no-gpg-verify built "repo-${{ matrix.arch }}"

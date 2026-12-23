@@ -1023,7 +1023,7 @@ Item {
                     }
 
                     Explain {
-                        text: i18n("Mail, contacts and folders are held in memory only and are gone when %1 closes. Turning this on erases what is already stored and restarts the app. Attachments open in a temporary location instead of being saved to Downloads.", brandName)
+                        text: i18n("Mail, contacts and folders are held in memory only and are gone when %1 closes. Turning this on erases what is already stored and restarts the app. In the Flatpak that includes keys in the app's own GnuPG folder, now and each time it closes; other mail keys stay. Attachments open in a temporary location instead of being saved to Downloads.", brandName)
                     }
                 }
 
@@ -1455,6 +1455,7 @@ Item {
         anchors.fill: parent
         z: 900
         title: i18n("Remove this device's pairing?")
+        message: i18n("Your mail keys stay on this computer.")
         acceptText: i18n("Remove pairing")
         checkText: i18n("Also remove this device's contacts")
         onAccepted: {

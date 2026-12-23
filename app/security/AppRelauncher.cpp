@@ -8,18 +8,28 @@
 
 namespace {
 bool s_relaunchPending = false;
+bool s_eraseOwed = false;
+constexpr auto kEraseOwed = "KYPOST_ERASE_OWED";
 }
 
 namespace AppRelauncher {
 
-void requestRelaunch()
+void requestRelaunch(bool eraseOwed)
 {
     s_relaunchPending = true;
+    s_eraseOwed = s_eraseOwed || eraseOwed;
     // exit(), not quit(): on Qt 6 quit() first asks every window to close,
     // and a window may refuse (a pop-out composer asking "Discard this
     // message?"). A wipe or a protection relaunch must not wait on that.
     if (QCoreApplication::instance())
         QCoreApplication::exit(0);
+}
+
+bool takeEraseOwed()
+{
+    const bool owed = qEnvironmentVariableIsSet(kEraseOwed);
+    qunsetenv(kEraseOwed);
+    return owed;
 }
 
 bool relaunchPending()
@@ -49,6 +59,9 @@ bool performPendingRelaunch()
             continue;
         arguments.append(argument);
     }
+
+    if (s_eraseOwed)
+        qputenv(kEraseOwed, "1");
 
     // Checked, not fire-and-forget: a failed spawn here means the app simply
     // vanishes -- right after wiping the user's local data, in the case the

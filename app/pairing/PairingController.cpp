@@ -1,5 +1,7 @@
 #include "pairing/PairingController.h"
 
+#include "pgp/AppKeyFolder.h"
+
 #include "domain/DeviceApproval.h"
 #include "domain/DeviceRegistrationService.h"
 #include "domain/DevicePairing.h"
@@ -400,16 +402,28 @@ void PairingController::setWipeRecovery(const TrackedWipe::RecoveryOutcome& reco
     QStringList secrets;
     if (!left.pairingCleared)
         secrets += i18n("the pairing");
-    if (!left.lockCleared)
+    // The lock goes last on purpose. Named only when it is the only thing left: whoever
+    // removed it by hand before would open what it still protects.
+    LocalDataWipeResult others = left;
+    others.lockCleared = true;
+    if (!left.lockCleared && others.complete())
         secrets += i18n("the PIN");
     if (!left.databaseKeyCleared)
         secrets += i18n("the database key");
     if (!left.mailKeysCleared)
         secrets += i18n("mail keys");
+    if (!left.secretWritesEnded)
+        secrets += i18n("an entry that was still being written");
     if (!secrets.isEmpty()) // the service name main() gives SecureStoreKeychain
         lines += i18n("Secret store, entries of com.kysecurity.mail: %1", secrets.join(QStringLiteral(", ")));
     if (!left.mailKeysCleared && !keyFolder.isEmpty())
-        lines += i18n("Folder %1: mail keys", keyFolder);
+        lines += appKeyFolderIsTheApps(keyFolder)
+            ? i18n("Folder %1: mail keys", keyFolder)
+            : i18n("Folder %1: it is reached through a link, is your own GnuPG folder, or another folder is mounted on it "
+                   "or in it, so what is behind that was not deleted. Do not delete it by hand; put a normal folder in "
+                   "its place, with no link in its path and nothing mounted on it.", keyFolder);
+    if (!recovery.recordLeft.isEmpty())
+        lines += i18n("File %1: the note that this device is to be erased. Everything else is gone.", recovery.recordLeft);
     m_unfinishedWipe = lines.join(QLatin1Char('\n'));
 }
 
@@ -1105,6 +1119,18 @@ void PairingController::pairFromParsedParams(PairingParams params)
         applyRegistrationResult(out);
         return;
     }
+    // Before the request: while this is set, a launch deletes this device's mail keys, and
+    // after pairing those are the new account's.
+    if (!m_settingsStore.setDeviceErased(false)) {
+        NativeRegistrationResult out;
+        out.outcome = RegistrationOutcome::Failure;
+        out.detail = i18n("Nothing was paired: %1 could not save its settings, and without that the next start would "
+                          "delete the new account's mail keys. Check that the disk is not full and that you may write "
+                          "to %2, then pair again.",
+                          QStringLiteral(KY_BRAND_NAME), m_settingsStore.filePath());
+        applyRegistrationResult(out);
+        return;
+    }
     capturePreviousAccount(previous.pairing);
 
     // Phase 1 on this thread: the guards, the sealing-key snapshot and the
@@ -1171,7 +1197,6 @@ void PairingController::applyRegistrationResult(const NativeRegistrationResult& 
         // A successful handshake just re-pinned this server's SPKI, so any
         // earlier mismatch is resolved by construction.
         setCertificateMismatch(false);
-        m_settingsStore.setDeviceErased(false);
         setPairingState(State::Paired);
         return;
     case RegistrationOutcome::Unauthorized:

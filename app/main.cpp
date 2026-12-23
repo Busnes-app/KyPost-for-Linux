@@ -210,12 +210,12 @@ int main(int argc, char* argv[])
     app.setWindowIcon(bundledAppIcon());
 
     // The key folder the manifest keeps (--persist=.gnupg). Flatpak makes it
-    // readable by other users; closed here, before anything can write a key.
-    if (QFileInfo::exists(QStringLiteral("/.flatpak-info"))
-        && PrivatePath::ensureDirectory(QDir::homePath() + QStringLiteral("/.gnupg"))
-            != PrivatePath::Status::Ready) {
-        qCritical("main: the GnuPG folder of this Flatpak could not be closed to other users");
-    }
+    // readable by other users; closed here, before anything can write a key,
+    // and checked again before every import.
+    useAppKeyFolder(appKeyFolder());
+    if (!gnupgMayTakeKeys())
+        qCritical("main: the app's GnuPG folder is behind a link, or open to other users and could not be closed; "
+                  "no key will be imported");
 
     // Task 48: KI18n translation domain. Per KLocalizedString::
     // setApplicationDomain()'s own doc comment ("This function should be
@@ -697,11 +697,18 @@ int main(int argc, char* argv[])
         // rather than rediscovered; proven by
         // SecurityWipeTest::removesEveryCopyTheEncryptionMigrationCanLeave.
         hostileLocationResidue = !SecurityWipe::eraseOnDiskProfile(newDbPath, legacyDbPaths,
-                                                                    ContactPhotoCache::directoryFor(dataDir, true));
+                                                                    ContactPhotoCache::directoryFor(dataDir, true),
+                                                                    appKeyFolderInUse());
         if (hostileLocationResidue) {
             qCritical("main: Hostile Location Protection is on, but this device's on-disk data could "
-                       "NOT be erased -- cached mail or contacts may still be readable on this disk");
+                       "NOT be erased -- cached mail, contacts or mail keys may still be readable on this disk");
         }
+        // A key enrolled in this session goes with it. After a crash the next start erases it.
+        QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [] {
+            MailKeyGate().refuseKeys(); // an import that is still to come would stay
+            if (!clearAppKeyFolder(appKeyFolderInUse()))
+                qCritical("main: the mail keys of this memory-only session could NOT be erased from this disk");
+        });
         if (!database.open(QStringLiteral(":memory:")))
             qFatal("main: Database::open failed for in-memory database");
     } else if (!dataDirPrivate) {
@@ -828,15 +835,17 @@ int main(int argc, char* argv[])
     // Placed here, above AppLockManager, on purpose: a completed recovery
     // erases the stored PIN, and an AppLockManager constructed before that
     // would already be holding the pre-wipe answer to "is there a lock".
-    const QString ownKeyFolder = appKeyFolder();
     LocalDataWipe localDataWipe(database, databaseKeyStore, pairingStore, appLockStore, settingsStore,
-                                 cursorStore, dataDir, newDbPath, legacyDbPaths, ownKeyFolder);
+                                 cursorStore, dataDir, newDbPath, legacyDbPaths, appKeyFolderInUse());
     WipeTripwire wipeTripwire(dataDir + QStringLiteral("/wipe-pending"));
     TrackedWipe trackedWipe(wipeTripwire, localDataWipe);
 
-    const TrackedWipe::RecoveryOutcome wipeRecovery = trackedWipe.recoverIfInterrupted();
+    const TrackedWipe::RecoveryOutcome wipeRecovery = trackedWipe.recoverIfInterrupted(AppRelauncher::takeEraseOwed());
     if (wipeRecovery.wasInterrupted && wipeRecovery.nowErased) {
         qWarning("main: a previous wipe had not completed; it has now been finished");
+    } else if (!wipeRecovery.recordLeft.isEmpty()) {
+        qCritical("main: a previous wipe has now been finished, but %s still says that one is owed -- "
+                  "nothing can be paired until it is gone", qPrintable(wipeRecovery.recordLeft));
     } else if (wipeRecovery.wasInterrupted) {
         qCritical("main: a previous wipe did NOT complete and could not be finished on this launch -- "
                    "data the user believes was erased is still on this device");
@@ -1071,15 +1080,15 @@ int main(int argc, char* argv[])
                           // is the worst available outcome.
                           const TrackedWipe::Outcome outcome = trackedWipe.wipeEverything();
                           const LocalDataWipeResult& wiped = outcome.result;
-                          if (!outcome.tripwireArmed) {
+                          if (!outcome.tripwireArmed && !wiped.recorded) {
                               // Said out loud rather than passed over: from
                               // here on, a wipe cut short by a power loss or
-                              // an OOM kill will NOT be noticed on the next
+                              // an OOM kill may NOT be noticed on the next
                               // launch. The wipe still runs -- erasing what
                               // we can beats erasing nothing because the
                               // bookkeeping failed.
                               qCritical("App lock: could not record that a wipe started; an interrupted "
-                                         "wipe will not be detected on the next launch");
+                                         "wipe may not be detected on the next launch");
                           }
                           if (!wiped.tablesWiped)
                               qCritical("App lock: WIPE INCOMPLETE -- cached mail and contacts could not be erased");
@@ -1089,9 +1098,12 @@ int main(int argc, char* argv[])
                               qCritical("App lock: WIPE INCOMPLETE -- the pairing credential could not be removed "
                                         "from the secret store; this device may still be able to reach the relay");
                           if (!wiped.lockCleared)
-                              qCritical("App lock: WIPE INCOMPLETE -- the stored PIN material could not be removed");
+                              qCritical("App lock: WIPE INCOMPLETE -- the app lock stays until everything else is gone");
                           if (!wiped.mailKeysCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the mail keys this app keeps could not be removed");
+                          if (!wiped.secretWritesEnded)
+                              qCritical("App lock: WIPE INCOMPLETE -- an entry of the secret store was still being "
+                                        "written; the next launch looks again");
                           if (!wiped.databaseKeyCleared)
                               qCritical("App lock: WIPE INCOMPLETE -- the database encryption key is still in "
                                         "the secret store; a recovered copy of the database file is still "
@@ -1116,7 +1128,7 @@ int main(int argc, char* argv[])
                           // attempts would be worse than an incomplete wipe
                           // on its own. The qCritical lines are the record.
                           // Same mechanism the HLP toggle uses.
-                          AppRelauncher::requestRelaunch();
+                          AppRelauncher::requestRelaunch(!outcome.erased());
                       });
 
     // Sealing/unsealing the device secret is no longer wired here: it goes
@@ -1141,7 +1153,7 @@ int main(int argc, char* argv[])
         const LocalDataWipeResult wiped = localDataWipe.wipeOnDiskDataOnly();
         if (!wiped.complete()) {
             qCritical("Hostile Location Protection: could not erase all on-disk data; the mode has "
-                       "NOT been enabled and this device still holds cached mail");
+                       "NOT been enabled and this device still holds cached mail or mail keys");
         }
         return wiped.complete();
     });
@@ -1255,7 +1267,7 @@ int main(int argc, char* argv[])
     // KDBusService::activateRequested relay are covered by construction, since
     // both funnel through pairFromDeepLink().
     pairingController.setAppLocked(appLockManager.locked());
-    pairingController.setWipeRecovery(wipeRecovery, dataDir, ownKeyFolder);
+    pairingController.setWipeRecovery(wipeRecovery, dataDir, appKeyFolderInUse());
     QObject::connect(&appLockManager, &AppLockManager::lockedChanged, &pairingController,
                      [&pairingController, &appLockManager]() {
                          pairingController.setAppLocked(appLockManager.locked());
@@ -1404,7 +1416,7 @@ int main(int argc, char* argv[])
             const LocalDataWipeResult wiped = trackedWipe.wipeEverything().result;
             if (!wiped.complete())
                 qCritical("main: the escalation wipe was itself incomplete -- this device still holds data");
-            AppRelauncher::requestRelaunch();
+            AppRelauncher::requestRelaunch(!wiped.complete());
         });
     // Another account was paired while this device ran in memory: this
     // on-disk cache is the previous account's, so it goes through the same
@@ -1419,7 +1431,7 @@ int main(int argc, char* argv[])
             if (!wiped.complete())
                 qCritical("main: the escalation wipe was itself incomplete -- this device still holds data");
             // Queued: exit() does nothing before the event loop runs.
-            QTimer::singleShot(0, qApp, [] { AppRelauncher::requestRelaunch(); });
+            QTimer::singleShot(0, qApp, [owed = !wiped.complete()] { AppRelauncher::requestRelaunch(owed); });
         }
     }
 

@@ -72,4 +72,8 @@ public:
     virtual std::optional<QString> get(const QString& key) const = 0;
     virtual bool remove(const QString& key) = 0;
     virtual bool contains(const QString& key) const = 0;
+
+    // Waits, for a bounded time, until no write is under way any more, also none whose
+    // caller was told that it failed. False: one may still arrive.
+    virtual bool waitForWrites() { return true; }
 };

@@ -32,33 +32,6 @@ IndexCommitGate& indexCommitGate()
     static IndexCommitGate gate;
     return gate;
 }
-// One thread at a time; that thread may nest (SecretStore pumps an event loop).
-class GateHold
-{
-  public:
-    GateHold()
-    {
-        auto& gate = indexCommitGate();
-        std::unique_lock<std::mutex> lock(gate.mu);
-        gate.cv.wait(lock, [&] {
-            return gate.recursionDepth == 0 || gate.ownerThread == std::this_thread::get_id();
-        });
-        gate.ownerThread = std::this_thread::get_id();
-        ++gate.recursionDepth;
-    }
-    ~GateHold()
-    {
-        auto& gate = indexCommitGate();
-        std::lock_guard<std::mutex> lock(gate.mu);
-        if (--gate.recursionDepth == 0)
-        {
-            gate.ownerThread = {};
-            gate.activeBlobs.clear();
-            gate.cv.notify_all();
-        }
-    }
-    Q_DISABLE_COPY(GateHold)
-};
 QString sha256Hex(const QString& text)
 {
     return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
@@ -173,7 +146,44 @@ PgpSignature signatureOf(const QByteArray& metadata)
     out.primaryFingerprint = object.value(QStringLiteral("primary")).toString();
     return out;
 }
+// Starts the "written" list once an erase began, so that the list itself says that one
+// is owed when neither the marker nor the settings could be written.
+const QString kEraseBegan = QStringLiteral("erase-began");
 } // namespace
+// One thread at a time; that thread may nest (SecretStore pumps an event loop).
+MailKeyGate::MailKeyGate()
+{
+    auto& gate = indexCommitGate();
+    std::unique_lock<std::mutex> lock(gate.mu);
+    gate.cv.wait(lock, [&] {
+        return gate.recursionDepth == 0 || gate.ownerThread == std::this_thread::get_id();
+    });
+    gate.ownerThread = std::this_thread::get_id();
+    ++gate.recursionDepth;
+}
+MailKeyGate::~MailKeyGate()
+{
+    auto& gate = indexCommitGate();
+    std::lock_guard<std::mutex> lock(gate.mu);
+    if (--gate.recursionDepth == 0)
+    {
+        gate.ownerThread = {};
+        gate.activeBlobs.clear();
+        gate.cv.notify_all();
+    }
+}
+void MailKeyGate::refuseKeys()
+{
+    auto& gate = indexCommitGate();
+    std::lock_guard<std::mutex> lock(gate.mu);
+    gate.wiped = true;
+}
+bool MailKeyGate::refusesKeys() const
+{
+    auto& gate = indexCommitGate();
+    std::lock_guard<std::mutex> lock(gate.mu);
+    return gate.wiped;
+}
 void setGoPgpSecretStore(SecureStore* store)
 {
     secretStore = store;
@@ -182,10 +192,20 @@ void setGoPgpSecretStore(SecureStore* store)
     gate.writtenBlobs.clear();
     gate.wiped = false;
 }
+bool beginGoPgpErase()
+{
+    const MailKeyGate hold;
+    if (!secretStore)
+        return false;
+    const QString written = prefix({}) + QStringLiteral("written");
+    const auto held = secretStore->read(written);
+    return !held.failed()
+           && secretStore->set(written, (QStringList{kEraseBegan} + blobIdsIn(held.value)).join(QLatin1Char(' ')));
+}
 namespace
 {
-// The caller holds the gate.
-bool clearFiled(const QString& filed)
+// The caller holds the gate. `finished` false keeps the lists.
+bool clearFiled(const QString& filed, bool finished)
 {
     auto& gate = indexCommitGate();
     QStringList ids;
@@ -193,21 +213,29 @@ bool clearFiled(const QString& filed)
         std::lock_guard<std::mutex> lock(gate.mu);
         ids = gate.writtenBlobs.value(filed);
     }
-    const QStringList lists{filed + QStringLiteral("index"), filed + QStringLiteral("written")};
+    const QString written = filed + QStringLiteral("written");
+    const QStringList lists{filed + QStringLiteral("index"), written};
+    QStringList kept;
     for (const auto& list : lists)
     {
         const auto held = secretStore->read(list);
         if (held.failed())
             return false;
         ids += blobIdsIn(held.value);
+        if (held.value.startsWith(kEraseBegan))
+            kept = {kEraseBegan};
     }
     ids.removeDuplicates();
-    bool ok = true;
+    if (!ids.isEmpty())
+        (void)secretStore->set(written, (kept + ids).join(QLatin1Char(' ')));
+    // A write that its caller gave up on can still arrive, and would bring back what is
+    // deleted here. While one may, the lists stay and the erase is owed.
+    bool ok = secretStore->waitForWrites();
     for (const auto& id : ids)
         ok = secretStore->remove(filed + id) && ok;
     // The lists last: they are how the next attempt finds what is left.
     for (const auto& list : lists)
-        ok = ok && secretStore->remove(list);
+        ok = ok && (!finished || secretStore->remove(list));
     if (ok)
     {
         std::lock_guard<std::mutex> lock(gate.mu);
@@ -237,24 +265,31 @@ bool recordAccount(const QString& account)
 }
 } // namespace
 
-bool clearGoPgpKeys()
+bool clearGoPgpKeys(bool finished)
 {
+    MailKeyGate hold;
+    hold.refuseKeys();
     // No store was installed, so this process neither wrote nor can reach a key.
     if (!secretStore)
         return true;
-    auto& gate = indexCommitGate();
-    const GateHold hold;
-    {
-        std::lock_guard<std::mutex> lock(gate.mu);
-        gate.wiped = true;
-    }
     const auto accounts = knownAccounts();
     if (!accounts)
         return false;
-    bool ok = clearFiled(prefix({}));
+    (void)beginGoPgpErase(); // owed from here on, also when nobody said so before
+    bool ok = clearFiled(prefix({}), false);
     for (const auto& account : *accounts)
-        ok = clearFiled(prefix(QStringLiteral("account\n") + account)) && ok;
-    return ok && secretStore->remove(kUnfiledOwner) && secretStore->remove(kAccounts);
+        ok = clearFiled(prefix(QStringLiteral("account\n") + account), finished) && ok;
+    // The list that says a wipe is owed goes last, after the one that names the accounts.
+    return ok
+           && (!finished
+               || (secretStore->remove(kUnfiledOwner) && secretStore->remove(kAccounts)
+                   && secretStore->remove(prefix({}) + QStringLiteral("index"))
+                   && secretStore->remove(prefix({}) + QStringLiteral("written"))));
+}
+bool goPgpEraseOwed()
+{
+    return secretStore
+           && secretStore->read(prefix({}) + QStringLiteral("written")).value.startsWith(kEraseBegan);
 }
 QString goPgpAccount(const QString& subscriberId, const QString& serverBaseUrl)
 {
@@ -300,9 +335,9 @@ std::optional<bool> goPgpAccountHasPrivateKey(const QString& account)
 }
 bool removeGoPgpAccountKeys(const QString& account)
 {
-    const GateHold hold;
+    const MailKeyGate hold;
     const auto filed = accountPrefix(account);
-    return filed && clearFiled(*filed);
+    return filed && clearFiled(*filed, true);
 }
 void allowGoPgpKeys()
 {
@@ -350,12 +385,9 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
     const QString blobId = blobHash(inspected.data.bytes());
 
     auto& gate = indexCommitGate();
-    const GateHold hold;
-    {
-        std::lock_guard<std::mutex> lock(gate.mu);
-        if (gate.wiped)
-            return false;
-    }
+    const MailKeyGate hold;
+    if (hold.refusesKeys())
+        return false;
     const auto place = keyPrefix(home);
     if (!place)
         return false;
@@ -377,7 +409,10 @@ bool storeGoPgpKey(const QByteArray& key, const QString& expectedFingerprint, co
     // Immutable, content-addressed entries retain historical subkeys and secrets.
     if (home.isEmpty() && !recordAccount(threadAccount))
         return false;
-    if (!recordBlob(filed, blobId) || !secretStore->setBytes(name, inspected.data.bytes()))
+    if (!recordBlob(filed, blobId))
+        return false;
+    // Again: the event loop of the line above may have run the erase.
+    if (hold.refusesKeys() || !secretStore->setBytes(name, inspected.data.bytes()))
         return false;
     const auto persisted = secretStore->readBytes(name);
     if (!validBlob(persisted, blobId) || persisted.value.bytes() != inspected.data.bytes())

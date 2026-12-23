@@ -138,6 +138,11 @@ public:
     bool setBytes(const QString& key, const QByteArray& value) override;
     BytesResult readBytes(const QString& key) const override;
 
+    // Every store in this process, because they share the worker thread. A write whose
+    // job never reports back counts as under way until the process ends.
+    static constexpr int kWriteGraceMs = 10000;
+    bool waitForWrites() override;
+
     int timeoutMs() const { return m_timeoutMs; }
 
 private:
@@ -166,7 +171,8 @@ private:
     // uses. Abandoning it costs one leaked job in a session that is already
     // broken, and QtKeychain's autoDelete reaps it if the backend ever
     // answers.
-    JobOutcome runBlocking(const JobFactory& makeJob, bool binaryRead = false) const;
+    enum class Kind { Text, BinaryRead, Write };
+    JobOutcome runBlocking(const JobFactory& makeJob, Kind kind = Kind::Text) const;
 
 
     // The service-parameterised primitives read()/remove() drive for both the

@@ -26,7 +26,14 @@ namespace AppRelauncher {
 //
 // Calling this sets a flag and quits the event loop; main() then calls
 // performPendingRelaunch() as its last act.
-void requestRelaunch();
+//
+// `eraseOwed`: a wipe did not finish. The new process is told, so that it finishes the
+// wipe or says what is left, also when nothing could be written to the disk about it.
+void requestRelaunch(bool eraseOwed = false);
+
+// Whether the process that started this one said so. Asked once: a child started later
+// must not inherit it.
+bool takeEraseOwed();
 
 bool relaunchPending();
 

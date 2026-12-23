@@ -6,6 +6,7 @@
 #include <QThread>
 #include <QTimer>
 #include <QtLogging>
+#include <atomic>
 #include <qt6keychain/keychain.h>
 
 namespace {
@@ -45,6 +46,14 @@ QObject& keychainWorkerContext()
     return *context;
 }
 
+// Writes handed to the worker that have not reported back. A caller that timed out has
+// stopped waiting for its write; the write goes on.
+std::atomic<int> writesUnderWay{ 0 };
+
+// Raised when a removal or a wipe begins. A read that was under way then may hold a value
+// that has been removed since.
+std::atomic<int> removalsBegun{ 0 };
+
 } // namespace
 
 SecureStoreKeychain::SecureStoreKeychain(const QString& service, int timeoutMs,
@@ -56,7 +65,7 @@ SecureStoreKeychain::SecureStoreKeychain(const QString& service, int timeoutMs,
 {
 }
 
-SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactory& makeJob, bool binaryRead) const
+SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactory& makeJob, Kind kind) const
 {
     // Shared with the worker thread and outliving this frame on purpose. On
     // the timeout path we return while the job is still running, so anything
@@ -108,9 +117,11 @@ SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactor
     // repaints that keep the window alive -- while it waits.
     QTimer::singleShot(m_timeoutMs, &loop, &QEventLoop::quit);
 
+    if (kind == Kind::Write)
+        ++writesUnderWay;
     QMetaObject::invokeMethod(
         &keychainWorkerContext(),
-        [makeJob, payload, binaryRead]() {
+        [makeJob, payload, kind]() {
             QKeychain::Job* job = makeJob();
 
             // DIRECT, because the receiver is the job itself and it lives on
@@ -125,11 +136,13 @@ SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactor
             // ("the job is guaranteed alive") had been true only while both
             // ends shared a thread.
             QObject::connect(job, &QKeychain::Job::finished, job,
-                              [payload, binaryRead](QKeychain::Job* finished) {
+                              [payload, kind](QKeychain::Job* finished) {
+                                  if (kind == Kind::Write)
+                                      --writesUnderWay;
                                   const QMutexLocker locker(&payload->mutex);
                                   payload->error = static_cast<int>(finished->error());
                                   if (auto* read = qobject_cast<QKeychain::ReadPasswordJob*>(finished)) {
-                                      if (binaryRead)
+                                      if (kind == Kind::BinaryRead)
                                           payload->binaryData = SecureBytes(read->binaryData());
                                       else
                                           payload->textData = read->textData();
@@ -162,12 +175,13 @@ bool SecureStoreKeychain::writeTo(const QString& service, const QString& key,
         job->setKey(key);
         job->setTextData(value);
         return job;
-    });
+    }, Kind::Write);
     return outcome.completed && outcome.error == QKeychain::NoError;
 }
 
 SecureStore::ReadResult SecureStoreKeychain::read(const QString& key) const
 {
+    const int removalsBefore = removalsBegun;
     const ReadResult result = readFrom(m_service, key);
 
     // Found, or the store could not be consulted at all: the legacy service
@@ -185,6 +199,10 @@ SecureStore::ReadResult SecureStoreKeychain::read(const QString& key) const
         return ReadResult{ ReadStatus::Failed, QString() };
     }
     if (!legacy.found())
+        return result;
+    // Removed while this waited: the copy would bring it back. No event loop runs from here
+    // to the write.
+    if (removalsBegun != removalsBefore)
         return result;
 
     // Copy forward, best-effort. A failure here costs nothing but a repeat of
@@ -231,9 +249,9 @@ std::optional<QString> SecureStoreKeychain::get(const QString& key) const
 
 bool SecureStoreKeychain::remove(const QString& key)
 {
-    const bool removed = removeFrom(m_service, key);
-
-    // Clear the pre-rename copy too. This is not tidiness: PairingStore::
+    ++removalsBegun; // before the first removal
+    // Clear the pre-rename copy too, and first: a read that begins meanwhile may still copy
+    // it forward, and the removal below takes that copy. This is not tidiness: PairingStore::
     // clear() and the ten-failure wipe are both implemented as remove() over
     // their keys, and read() above resurrects anything the legacy service
     // still holds. Without this line a wipe the user was told had happened
@@ -244,7 +262,9 @@ bool SecureStoreKeychain::remove(const QString& key)
     // first failure skipped the legacy service and still reported success, so
     // a wipe that half-failed came back clean. Each key gets its own attempt
     // and its own answer, even if that costs the D-Bus timeout per key.
-    if (!m_legacyService.isEmpty() && !removeFrom(m_legacyService, key)) {
+    const bool legacyRemoved = m_legacyService.isEmpty() || removeFrom(m_legacyService, key);
+    const bool removed = removeFrom(m_service, key);
+    if (!legacyRemoved) {
         qWarning("SecureStoreKeychain: could not clear '%s' from the pre-rename service; a copy "
                  "may remain in the keyring",
                  qUtf8Printable(key));
@@ -283,9 +303,27 @@ bool SecureStoreKeychain::setBytes(const QString& key, const QByteArray& value)
         job->setInsecureFallback(false); // Private packets never enter a QSettings fallback.
         job->setBinaryData(bytes->bytes());
         return job;
-    });
+    }, Kind::Write);
     return outcome.completed && outcome.error == QKeychain::NoError;
 }
+
+bool SecureStoreKeychain::waitForWrites()
+{
+    ++removalsBegun; // a wipe asks this first
+    QEventLoop loop;
+    QTimer poll;
+    poll.setInterval(5);
+    QObject::connect(&poll, &QTimer::timeout, &loop, [&loop]() {
+        if (writesUnderWay == 0)
+            loop.quit();
+    });
+    poll.start();
+    QTimer::singleShot(qMin(m_timeoutMs, kWriteGraceMs), &loop, &QEventLoop::quit);
+    if (writesUnderWay != 0)
+        loop.exec();
+    return writesUnderWay == 0;
+}
+
 SecureStore::BytesResult SecureStoreKeychain::readBytes(const QString& key) const
 {
     auto outcome = runBlocking([service = m_service, key]() -> QKeychain::Job* {
@@ -293,7 +331,7 @@ SecureStore::BytesResult SecureStoreKeychain::readBytes(const QString& key) cons
         job->setKey(key);
         job->setInsecureFallback(false); // Private packets never enter a QSettings fallback.
         return job;
-    }, true);
+    }, Kind::BinaryRead);
     SecureBytes bytes(std::move(outcome.binaryData));
     if (!outcome.completed) return {};
     if (outcome.error == QKeychain::EntryNotFound) return {ReadStatus::Absent, {}};
