@@ -1,6 +1,7 @@
 #include "stores/ContactPhotoCache.h"
 
 #include "security/PrivatePath.h"
+#include "stores/StoreGate.h"
 
 #include <QCryptographicHash>
 #include <QDebug>
@@ -57,7 +58,7 @@ QString ContactPhotoCache::cachedPathFor(const QString& photoRef) const
 
 QString ContactPhotoCache::store(const QString& photoRef, const QByteArray& bytes) const
 {
-    if (!m_available || photoRef.isEmpty() || bytes.isEmpty())
+    if (!m_available || StoreGate::closed() || photoRef.isEmpty() || bytes.isEmpty())
         return QString();
 
     // QSaveFile writes to a temporary beside the target and renames on

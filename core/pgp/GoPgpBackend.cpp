@@ -2,6 +2,7 @@
 #include "kypostpgp.h"
 #include "pgp/PgpFingerprint.h"
 #include "stores/SecureStore.h"
+#include "stores/StoreGate.h"
 #include <QCryptographicHash>
 #include <QHash>
 #include <QJsonArray>
@@ -157,7 +158,7 @@ bool MailKeyGate::refusesKeys() const
 {
     auto& gate = indexCommitGate();
     std::lock_guard<std::mutex> lock(gate.mu);
-    return gate.wiped;
+    return gate.wiped || StoreGate::closed();
 }
 void setGoPgpSecretStore(SecureStore* store)
 {
@@ -166,6 +167,7 @@ void setGoPgpSecretStore(SecureStore* store)
     std::lock_guard<std::mutex> lock(gate.mu);
     gate.writtenBlobs.clear();
     gate.wiped = false;
+    StoreGate::open();
 }
 bool beginGoPgpErase(const QString& home)
 {
@@ -175,7 +177,7 @@ bool beginGoPgpErase(const QString& home)
     const QString written = prefix(home) + QStringLiteral("written");
     const auto held = secretStore->read(written);
     return !held.failed()
-           && secretStore->set(written, (QStringList{kEraseBegan} + blobIdsIn(held.value)).join(QLatin1Char(' ')));
+           && secretStore->setWipeMark(written, (QStringList{kEraseBegan} + blobIdsIn(held.value)).join(QLatin1Char(' ')));
 }
 bool clearGoPgpKeys(const QString& home, bool finished)
 {
@@ -201,7 +203,7 @@ bool clearGoPgpKeys(const QString& home, bool finished)
     }
     ids.removeDuplicates();
     if (!ids.isEmpty())
-        (void)secretStore->set(written, kEraseBegan + QLatin1Char(' ') + ids.join(QLatin1Char(' ')));
+        (void)secretStore->setWipeMark(written, kEraseBegan + QLatin1Char(' ') + ids.join(QLatin1Char(' ')));
     // A write that its caller gave up on can still arrive, and would bring back what is
     // deleted here. While one may, the lists stay and the erase is owed.
     bool ok = secretStore->waitForWrites();

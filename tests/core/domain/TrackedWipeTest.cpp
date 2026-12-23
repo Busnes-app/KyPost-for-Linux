@@ -10,11 +10,14 @@
 #include "security/AppLockStore.h"
 #include "security/DatabaseKeyStore.h"
 #include "security/LockoutPolicy.h"
+#include "security/WebPushCrypto.h"
 #include "security/WipeTripwire.h"
+#include "stores/ContactPhotoCache.h"
 #include "stores/CursorStore.h"
 #include "stores/SecureStore.h"
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include <QDir>
 #include <QFile>
@@ -41,7 +44,7 @@ struct Stopped
 class UnremovableSecureStore : public SecureStore
 {
 public:
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         if (key.startsWith(QLatin1String("applock.")))
             step();
@@ -65,7 +68,7 @@ public:
         return true;
     }
     bool contains(const QString& key) const override { return m_values.contains(key); }
-    bool setBytes(const QString& key, const QByteArray& value) override
+    bool writeBytes(const QString& key, const QByteArray& value) override
     {
         blobs.insert(key, QByteArray(value.constData(), value.size()));
         return true;
@@ -95,6 +98,7 @@ public:
         if (stopBefore >= 0 && stopBefore-- == 0)
             throw Stopped{};
     }
+    QStringList entries() const { return m_values.keys() + blobs.keys(); }
     int stopBefore = -1;
     std::function<void()> onStep; // before every change
     QString full; // no entry that begins like this can be written
@@ -184,6 +188,72 @@ struct WipeFixture
     }
 };
 
+// Tries every store there is and names those that took something.
+QStringList storesThatTake(WipeFixture& f, const ContactPhotoCache& photos)
+{
+    QStringList took;
+    const auto tried = [&took](const char* store, bool taken) {
+        if (taken)
+            took += QString::fromLatin1(store);
+    };
+    DevicePairing late;
+    late.subscriberId = QStringLiteral("sub-late");
+    late.deviceId = QStringLiteral("dev-late");
+    late.deviceSecret = QStringLiteral("secret-late");
+    tried("pairing", f.pairingStore->save(late));
+    tried("push keys", f.pairingStore->savePushKeys(WebPushCrypto::generate().value()));
+    tried("lock", f.appLockStore->setBackgroundGraceSeconds(60));
+    tried("database key", !f.databaseKeyStore->create().isEmpty());
+    tried("secret", f.secureStore->set(QStringLiteral("late"), QStringLiteral("x")));
+    tried("binary secret", f.secureStore->setBytes(QStringLiteral("late"), "x"));
+    tried("mail key", storeTestMailKey());
+    tried("GnuPG import", !MailKeyGate().refusesKeys());
+
+    // A value of its own each time: one that an earlier call left would look like a write.
+    static int calls = 0;
+    const QString fresh = QStringLiteral("late%1").arg(++calls);
+    SettingsStore& settings = *f.settingsStore;
+    tried("erased flag", settings.setDeviceErased(false));
+    tried("mode", settings.setPreferredMode(QStringLiteral("late")));
+    tried("hostile location", settings.setHostileLocationProtectionEnabled(false));
+    tried("lock offer", settings.setAppLockOffered());
+    tried("cache owner", settings.setUnpairedCacheOwner(QStringLiteral("sub-late"), QStringLiteral("srv")));
+    tried("key generation", settings.setPgpMaterialGeneration(QStringLiteral("sub-late"), QStringLiteral("srv"), 1));
+    settings.setThemeId(fresh);
+    tried("theme", settings.themeId() == fresh);
+    const bool tray = settings.trayIconEnabled();
+    settings.setTrayIconEnabled(!tray);
+    tried("tray", settings.trayIconEnabled() != tray);
+    const bool minimize = settings.minimizeToTrayOnClose();
+    settings.setMinimizeToTrayOnClose(!minimize);
+    tried("minimize", settings.minimizeToTrayOnClose() != minimize);
+    settings.setDeliveryMode(fresh);
+    tried("delivery", settings.deliveryMode() == fresh);
+    settings.setPullEndpoint(fresh);
+    tried("endpoint", settings.pullEndpoint() == fresh);
+    settings.setTransport(fresh);
+    tried("transport", settings.transport() == fresh);
+    settings.setKeywordVisible(fresh, false);
+    tried("keyword", !settings.keywordVisible(fresh));
+    settings.setKeywordOrder({ fresh });
+    tried("keyword order", settings.keywordOrder() == QStringList{ fresh });
+
+    CursorStore& cursors = *f.cursorStore;
+    tried("mail cursor", cursors.setMailCursor(QStringLiteral("sub-late"), QStringLiteral("INBOX"), QStringLiteral("1")));
+    tried("contact cursor", cursors.setContactBaseCursor(QStringLiteral("1")));
+    tried("notification cursor", cursors.setNotificationCursor(1));
+    tried("carry mark", cursors.setContactCarryPending(true));
+    tried("memory mark", cursors.setAdvancedPastTheDiskCache(true));
+    tried("cache mark", cursors.setDiskCacheIsAnotherAccounts(true));
+
+    tried("photo", !photos.store(QStringLiteral("late"), "x").isEmpty());
+    tried("database", QSqlQuery(f.database.handle()).exec(QStringLiteral(
+        "INSERT OR REPLACE INTO emails (message_id, folder, at_utc) VALUES ('late', 'INBOX', '2026-01-01')")));
+    Database another;
+    tried("database file", another.open(f.dataDir.filePath(QStringLiteral("another.db"))));
+    return took;
+}
+
 } // namespace
 
 class TrackedWipeTest : public QObject
@@ -191,6 +261,7 @@ class TrackedWipeTest : public QObject
     Q_OBJECT
 
 private slots:
+    void init() { StoreGate::open(); } // every test is a new start of the app
     void aCompleteWipeLeavesNoMarkerBehind();
     void anIncompleteWipeKeepsTheMarkerArmed();
     void anInterruptedWipeIsFinishedOnTheNextLaunch();
@@ -212,6 +283,8 @@ private slots:
     void anEraseWithoutKeysInTheSecretStoreIsRemembered();
     void nothingNewIsTakenWhileARecordStays_data();
     void nothingNewIsTakenWhileARecordStays();
+    void noStoreTakesAnythingFromTheWipeToTheNextStart();
+    void aRecoveredSessionInMemoryCanWriteAgain();
 };
 
 // The ordinary path: everything erased, marker gone, next launch has nothing
@@ -510,7 +583,8 @@ void TrackedWipeTest::aKeyAddedWhileTheWipeRanGoesAtTheNextLaunch()
     QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
     QVERIFY(!QFileInfo::exists(late));
 
-    f.settingsStore->setDeviceErased(false); // paired again: the key is the new one
+    StoreGate::open(); // that was the next start
+    QVERIFY(f.settingsStore->setDeviceErased(false)); // paired again: the key is the new one
     QVERIFY(write());
     QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
     QVERIFY(QFileInfo::exists(late));
@@ -568,13 +642,8 @@ void TrackedWipeTest::aWriteThatIsStillUnderWayKeepsTheWipeOwed()
     QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true));
     auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
     store.removable = true;
-    DevicePairing late;
-    late.subscriberId = QStringLiteral("sub-2");
-    late.deviceId = QStringLiteral("dev-2");
-    late.deviceSecret = QStringLiteral("secret-2");
-    store.onWait = [&] {
-        QVERIFY(f.pairingStore->save(late));
-    };
+    // Past the gate: it began before the wipe did.
+    store.onWait = [&] { QVERIFY(store.write(QStringLiteral("sub"), QStringLiteral("sub-2"))); };
     WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
     TrackedWipe tracked(tripwire, *f.wipe);
     QVERIFY(tracked.wipeEverything().erased());
@@ -621,13 +690,13 @@ void TrackedWipeTest::aWipeWithoutAMarkerIsStillFinished()
     const TrackedWipe::Outcome outcome = tracked.wipeEverything();
     QVERIFY(!outcome.tripwireArmed);
     QVERIFY(!outcome.erased());
-    QVERIFY(f.settingsStore->setDeviceErased(false)); // it could not be written either
     setGoPgpSecretStore(&store); // the next launch
+    QVERIFY(f.settingsStore->setDeviceErased(false)); // it could not be written either
     TrackedWipe::RecoveryOutcome recovery = tracked.recoverIfInterrupted();
     QVERIFY(recovery.wasInterrupted);
     QVERIFY(!recovery.nowErased);
-    QVERIFY(f.settingsStore->setDeviceErased(false));
     setGoPgpSecretStore(&store);
+    QVERIFY(f.settingsStore->setDeviceErased(false));
     store.removable = true;
     recovery = tracked.recoverIfInterrupted();
     QVERIFY(recovery.wasInterrupted && recovery.nowErased);
@@ -770,8 +839,8 @@ void TrackedWipeTest::theLockStaysWhileAnythingIsLeft()
     QVERIFY(!outcome.result.lockCleared);
     QVERIFY(f.appLockStore->lockEnabled());
 
-    QVERIFY(f.settingsStore->setDeviceErased(false)); // it could not be written either
     setGoPgpSecretStore(&store);
+    QVERIFY(f.settingsStore->setDeviceErased(false)); // it could not be written either
     store.removable = true;
     const TrackedWipe::RecoveryOutcome recovery = tracked.recoverIfInterrupted();
     QVERIFY(recovery.wasInterrupted && recovery.nowErased);
@@ -871,6 +940,84 @@ void TrackedWipeTest::nothingNewIsTakenWhileARecordStays()
     QVERIFY(recovery.wasInterrupted && recovery.nowErased && recovery.recordLeft.isEmpty());
     QVERIFY(storeTestMailKey());
     QVERIFY(!tracked.recoverIfInterrupted().wasInterrupted);
+}
+
+// A wipe runs event loops, so anything can arrive between two of its steps and be stored in a
+// place that was cleared already. Every store is tried at every step, and after the last one.
+void TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart()
+{
+    WipeFixture f;
+    const QString dbPath = f.dataDir.filePath(QStringLiteral("kypost.db"));
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/true, dbPath));
+    auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
+    store.removable = true;
+    setGoPgpSecretStore(&store);
+    const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+    const QString photoFolder = ContactPhotoCache::directoryFor(f.dataDir.path(), true);
+    const ContactPhotoCache photos(photoFolder);
+    // Before the wipe all of them take something, or the rest of this proves nothing.
+    const QStringList all = storesThatTake(f, photos);
+    QCOMPARE(all.size(), 31);
+    QVERIFY(f.appLockStore->setPin(QStringLiteral("123456")));
+    QVERIFY(QFile::remove(f.dataDir.filePath(QStringLiteral("another.db"))));
+    QVERIFY(store.remove(QStringLiteral("late"))); // no entry of the app's
+
+    int steps = 0;
+    QStringList took;
+    const auto tryAll = [&] {
+        ++steps;
+        took += storesThatTake(f, photos);
+    };
+    store.onWait = tryAll;
+    store.onStep = tryAll;
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    TrackedWipe tracked(tripwire, *f.wipe);
+    const TrackedWipe::Outcome outcome = tracked.wipeEverything();
+    store.onStep = nullptr;
+    QVERIFY(steps > 20); // the pairing, the keys and the lock are cleared one entry at a time
+    QCOMPARE(took, QStringList());
+    QVERIFY(outcome.erased());
+    // The wipe is through, the app has not started again yet.
+    QCOMPARE(storesThatTake(f, photos), QStringList());
+
+    QVERIFY2(store.entries().isEmpty(), qPrintable(store.entries().join(u' ')));
+    QVERIFY(f.settingsStore->deviceErased() && f.settingsStore->eraseFinished());
+    QVERIFY(f.settingsStore->deliveryMode().isEmpty());
+    QCOMPARE(QDir(photoFolder).entryList(QDir::Files), QStringList());
+    QCOMPARE(QDir(f.dataDir.path()).entryList({ QStringLiteral("*.db*") }, QDir::Files), QStringList());
+
+    // While a wipe that was owed can't be finished, the session after it stores nothing either.
+    setGoPgpSecretStore(&store); // the next start
+    QVERIFY(f.database.open(dbPath));
+    store.removable = false;
+    store.refusedPrefix = QStringLiteral("deviceId");
+    QVERIFY(tripwire.arm());
+    TrackedWipe::RecoveryOutcome recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.wasInterrupted && !recovery.nowErased);
+    QCOMPARE(*recovery.result.databaseReopenedAs, ProfileDatabaseMode::FailedToOpen);
+    QCOMPARE(storesThatTake(f, photos), QStringList());
+
+    // The one that finishes it goes on as a normal session.
+    store.removable = true;
+    setGoPgpSecretStore(&store);
+    QVERIFY(f.database.open(dbPath));
+    recovery = tracked.recoverIfInterrupted();
+    QVERIFY(recovery.nowErased);
+    QCOMPARE(storesThatTake(f, ContactPhotoCache(photoFolder)), all);
+}
+
+// Under Hostile Location Protection the database is in memory, and nothing is opened in its place.
+void TrackedWipeTest::aRecoveredSessionInMemoryCanWriteAgain()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    QVERIFY(tripwire.arm());
+    const TrackedWipe::RecoveryOutcome recovery = TrackedWipe(tripwire, *f.wipe).recoverIfInterrupted();
+    QVERIFY(recovery.nowErased && !recovery.result.databaseReopenedAs);
+    QVERIFY(!f.emailsRemain());
+    QVERIFY(QSqlQuery(f.database.handle()).exec(QStringLiteral(
+        "INSERT INTO emails (message_id, folder, at_utc) VALUES ('new', 'INBOX', '2026-01-01')")));
 }
 
 QTEST_GUILESS_MAIN(TrackedWipeTest)

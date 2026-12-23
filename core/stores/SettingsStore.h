@@ -119,5 +119,9 @@ public:
 private:
     bool saveErased(bool erased, bool finished);
 
+    void put(const QString& key, const QVariant& value);
+    // Whether what was put is on the disk; false during a full wipe, which refuses it.
+    bool flush();
+
     QSettings m_settings;
 };

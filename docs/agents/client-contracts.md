@@ -375,7 +375,19 @@ at all, leaves the PIN in front of the rest, and the count of wrong PINs stands,
 next wrong one wipes again. Never refuse to wipe because no record can be saved: a full
 disk would then switch the wipe off. **After a startup recovery nothing is paired or
 imported while one of these records is still there** (`RecoveryOutcome::recordLeft`): the next
-start would erase the new account. **A write whose caller timed
+start would erase the new account. **From the start of
+`wipeEverything()` until the app has started again, no store takes anything**
+(`StoreGate`): a wipe runs event loops, and the answer to a registration, a sync or an
+import that arrives in one would be stored in a place that was cleared already. Only
+`TrackedWipe::recoverIfInterrupted()` opens the gate again, and only when nothing is left;
+a session after an unfinished recovery keeps its mail in memory and saves no setting.
+A new store asks `StoreGate::closed()` before it writes and gets a line in
+`TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart`. A `SecureStore` backend
+implements `write()`, which `set()` guards; what the wipe itself must note uses
+`setWipeMark()`, a value that goes back to its default `reset()`. Every statement on the
+database goes through `Database::refuseWrites()` (`PRAGMA query_only`). A controller drops
+the answer to a request that was out, as `PairingController::droppedByWipe()` does: a
+refused write alone would end in a second purge or a wrong message. **A write whose caller timed
 out goes on**, so a wipe calls `SecureStore::waitForWrites()` before the first removal
 and is not complete while a write is under way. **A read can outlive a removal too**:
 `SecureStoreKeychain::read()` copies an old service's value forward after waiting in an

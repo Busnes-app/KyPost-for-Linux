@@ -2,6 +2,7 @@
 
 #include "pgp/GoPgpBackend.h"
 #include "security/WipeTripwire.h"
+#include "stores/StoreGate.h"
 
 TrackedWipe::TrackedWipe(WipeTripwire& tripwire, LocalDataWipe& wipe) : m_tripwire(tripwire), m_wipe(wipe)
 {
@@ -54,8 +55,11 @@ TrackedWipe::RecoveryOutcome TrackedWipe::recoverIfInterrupted(bool owed)
             outcome.recordLeft = m_wipe.settingsPath();
         outcome.nowErased = outcome.recordLeft.isEmpty();
     }
-    if (outcome.nowErased)
+    if (outcome.nowErased) {
         allowGoPgpKeys(); // this session goes on, so it may enroll again
+        StoreGate::open(); // and pair, sync and save again
+    }
+    outcome.result.databaseReopenedAs = m_wipe.reopenDatabase();
 
     return outcome;
 }

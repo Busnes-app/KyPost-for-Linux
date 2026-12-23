@@ -153,7 +153,7 @@ app/mail/MailController.cpp	    if (QFileInfo(dir).isSymLink()) {	    if (false)
 app/mail/MailController.cpp	    if (!m_launchAttachment(QUrl::fromLocalFile(path))) {	    if (false) {	MailControllerTest:anAttachmentNoApplicationWillOpenIsDeletedRatherThanLeftBehind
 
 # --- the photo cache refuses a directory other users can read -------------
-core/stores/ContactPhotoCache.cpp	    if (!m_available || photoRef.isEmpty() || bytes.isEmpty())	    if (photoRef.isEmpty() || bytes.isEmpty())	ContactPhotoCacheTest:aCacheDirectoryOtherUsersCanReadDisablesTheCacheEntirely
+core/stores/ContactPhotoCache.cpp	    if (!m_available || StoreGate::closed() || photoRef.isEmpty() || bytes.isEmpty())	    if (photoRef.isEmpty() || bytes.isEmpty())	ContactPhotoCacheTest:aCacheDirectoryOtherUsersCanReadDisablesTheCacheEntirely
 
 # --- and a cached photo is owner-only on the disk, not just in a 0700 dir -
 core/stores/ContactPhotoCache.cpp	    if (!PrivatePath::ensureFile(path)) {	    if (false) {	ContactPhotoCacheTest:aStoredPhotoIsUnreadableToOtherUsers
@@ -180,7 +180,7 @@ core/db/DatabaseEncryptionMigration.cpp	        if (!QFile::rename(m_supersededP
 # and the state transition that acted on it.
 
 # the flag that decides ":memory:" vs the real file, and whether it landed
-core/stores/SettingsStore.cpp	    return m_settings.status() == QSettings::NoError; // Hostile-location relaunch requires durable settings.	    return true;	SettingsStoreTest:aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFailed
+core/stores/SettingsStore.cpp	    return flush(); // Hostile-location relaunch requires durable settings.	    return true;	SettingsStoreTest:aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFailed
 
 # the erase and the relaunch happen only if that flag actually landed
 app/security/AppLockManager.cpp	    if (!m_settingsStore.setHostileLocationProtectionEnabled(enabled)) {	    if (m_settingsStore.setHostileLocationProtectionEnabled(enabled), false) {	AppLockManagerTest:hostileLocationErasesNothingWhenTheFlagCannotBePersisted
@@ -296,13 +296,13 @@ app/qml/components/PillTab.qml	        textFormat: Text.PlainText		QmlTests:Plai
 # fails outright or is invisible to the next launch -- which cursors.ini
 # (erased by the wipe, then repopulated by the re-pair's sync) tells is
 # already up to date.
-core/domain/LocalDataWipe.cpp	    if (reopenAfterwards)	    if (false)	TrackedWipeTest:aFinishedRecoveryLeavesASessionWhoseWritesSurvive
+core/domain/LocalDataWipe.cpp	    if (!m_reopenAfterwards) {	    if (true) {	TrackedWipeTest:aFinishedRecoveryLeavesASessionWhoseWritesSurvive
 #
 # The mirror: the reopen must NOT fire for a session that was never on that
 # file. Under Hostile Location Protection main() opens ":memory:" while
 # LocalDataWipe still holds the on-disk path so a leftover file gets erased --
 # reopening there would create the one thing the mode exists to prevent.
-core/domain/LocalDataWipe.cpp	    const bool reopenAfterwards = databaseIsLiveOnDisk();	    const bool reopenAfterwards = true;	LocalDataWipeTest:wipeEverythingLeavesNoDatabaseFileWhenTheSessionWasInMemory
+core/domain/LocalDataWipe.cpp	    m_reopenAfterwards = databaseIsLiveOnDisk();	    m_reopenAfterwards = true;	LocalDataWipeTest:wipeEverythingLeavesNoDatabaseFileWhenTheSessionWasInMemory
 #
 # The SQLCipher key goes only once the file it opens is confirmed gone.
 # QFile::remove() genuinely fails -- a non-writable profile directory, an
@@ -712,7 +712,7 @@ core/pgp/AppKeyFolder.cpp	        if (where.startsWith(inside))	        if (fals
 # A wipe that stops anywhere, even with no record of it, leaves the lock in front of the rest.
 core/domain/LocalDataWipe.cpp	    result.lockCleared = result.complete() && m_appLockStore.clear();	    result.lockCleared = m_appLockStore.clear();	TrackedWipeTest:theLockStaysWhileAnythingIsLeft
 core/domain/LocalDataWipe.cpp	    result.pairingCleared = m_pairingStore.clear();	    (void)m_appLockStore.clear(); result.pairingCleared = m_pairingStore.clear();	TrackedWipeTest:aWipeThatStopsAnywhereIsResumedOrLocked
-core/domain/LocalDataWipe.cpp	    MailKeyGate().refuseKeys();	    (void)0;	TrackedWipeTest:noKeyIsTakenDuringTheWipe
+core/pgp/GoPgpBackend.cpp	    return gate.wiped || StoreGate::closed();	    return gate.wiped;	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
 core/domain/LocalDataWipe.cpp	    const bool inSecretStore = beginGoPgpErase();	    const bool inSecretStore = true;	TrackedWipeTest:aWipeThatStopsAnywhereIsResumedOrLocked
 core/pgp/GoPgpBackend.cpp	        ok = ok && (!finished || secretStore->remove(list));	        ok = ok && secretStore->remove(list);	TrackedWipeTest:theLockStaysWhileAnythingIsLeft
 app/pairing/PairingController.cpp	    if (!left.lockCleared && others.complete())	    if (!left.lockCleared)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
@@ -744,3 +744,28 @@ core/domain/TrackedWipe.cpp	        else if (m_wipe.eraseUnfinished())	        e
 core/domain/TrackedWipe.cpp	        outcome.nowErased = outcome.recordLeft.isEmpty();	        outcome.nowErased = true;	TrackedWipeTest:nothingNewIsTakenWhileARecordStays
 core/pgp/GoPgpBackend.cpp	    return !held.failed()	    return !held.failed() && !blobIdsIn(held.value).isEmpty()	TrackedWipeTest:anEraseWithoutKeysInTheSecretStoreIsRemembered
 app/pairing/PairingController.cpp	    if (!recovery.recordLeft.isEmpty())	    if (false)	PairingControllerTest:nothingIsPairedWhileAWipeIsUnfinished
+# From the start of a full wipe until the app has started again nothing new is stored.
+core/domain/LocalDataWipe.cpp	    StoreGate::close();	    (void)0;	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/domain/LocalDataWipe.cpp	    StoreGate::close();	    (void)0;	PairingControllerTest:anAnswerThatArrivesDuringAWipeIsDropped
+core/domain/LocalDataWipe.cpp	    m_database.refuseWrites();	    (void)0;	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SecureStore.h	    bool set(const QString& key, const QString& value) { return !StoreGate::closed() && write(key, value); }	    bool set(const QString& key, const QString& value) { return write(key, value); }	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SecureStore.h	    bool setBytes(const QString& key, const QByteArray& value) { return !StoreGate::closed() && writeBytes(key, value); }	    bool setBytes(const QString& key, const QByteArray& value) { return writeBytes(key, value); }	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SecureStore.h	    bool reset(const QString& key, const QString& value) { return StoreGate::closed() ? remove(key) : write(key, value); }	    bool reset(const QString& key, const QString& value) { return write(key, value); }	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SettingsStore.cpp	    if (!StoreGate::closed())	    if (true)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SettingsStore.cpp	    return !StoreGate::closed() && m_settings.status() == QSettings::NoError;	    return m_settings.status() == QSettings::NoError;	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SettingsStore.cpp	    if (!erased && StoreGate::closed()) // a pairing that began just before the wipe	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SettingsStore.cpp	    if (mode.isEmpty())	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/CursorStore.cpp	    if (StoreGate::closed())	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/ContactPhotoCache.cpp	    if (!m_available || StoreGate::closed() || photoRef.isEmpty() || bytes.isEmpty())	    if (!m_available || photoRef.isEmpty() || bytes.isEmpty())	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/db/Database.cpp	    if (StoreGate::closed() && path != QStringLiteral(":memory:"))	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/db/Database.cpp	    const auto restore = qScopeGuard([this] { setQueryOnly(m_refusesWrites); });	    (void)0;	DatabaseTest:refusesWritesAgainAfterItsOwnErasing
+core/domain/LocalDataWipe.cpp	    if (StoreGate::closed())	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/domain/TrackedWipe.cpp	        StoreGate::open(); // and pair, sync and save again	        (void)0;	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/domain/TrackedWipe.cpp	    outcome.result.databaseReopenedAs = m_wipe.reopenDatabase();	    (void)0;	TrackedWipeTest:aFinishedRecoveryLeavesASessionWhoseWritesSurvive
+core/domain/LocalDataWipe.cpp	        m_database.refuseWrites(false); // still the session's own, in memory	        (void)0;	TrackedWipeTest:aRecoveredSessionInMemoryCanWriteAgain
+core/domain/DeviceRegistrationService.cpp	    if (StoreGate::closed()) {	    if (false) {	DeviceRegistrationServiceTest:anAnswerDuringAWipeIsDropped
+app/pairing/PairingController.cpp	    if (!StoreGate::closed())	    if (true)	PairingControllerTest:anAnswerThatArrivesDuringAWipeIsDropped
+app/pairing/PairingController.cpp	    if (droppedByWipe())	    if (false)	PairingControllerTest:anAnswerThatArrivesDuringAWipeIsDropped
+app/mail/MailController.cpp	    if (path.isEmpty() || StoreGate::closed()) // a download that arrives during a full wipe	    if (path.isEmpty())	MailControllerTest:anAttachmentThatLandsUnderTheLockIsNeverWrittenOrOpened
+app/mail/MailController.cpp	    if (StoreGate::closed()) // a full wipe is running	    if (false)	MailDecryptionTest:decryptedAttachmentsStayLocalAndRequireTheCurrentToken
+app/platform/SecureStoreKeychain.cpp	    if (!StoreGate::closed() && !writeTo(m_service, key, legacy.value))	    if (!writeTo(m_service, key, legacy.value))	SecureStoreKeychainTest:nothingIsWrittenDuringAWipe

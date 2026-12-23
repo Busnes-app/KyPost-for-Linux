@@ -1099,13 +1099,6 @@ int main(int argc, char* argv[])
                                         "readable");
                           if (!wiped.currentDatabaseRemoved)
                               qCritical("App lock: WIPE INCOMPLETE -- the database file could not be erased");
-                          if (wiped.databaseReopenedAs == ProfileDatabaseMode::FailedToOpen) {
-                              // Not fatal here: the relaunch below is what
-                              // this session ends with anyway, and the fresh
-                              // process opens the profile from scratch.
-                              qCritical("App lock: no replacement database could be opened after the wipe; "
-                                         "nothing written between here and the relaunch will be saved");
-                          }
                           if (!wiped.legacyDatabasesRemoved)
                               qCritical("App lock: WIPE INCOMPLETE -- a pre-rename database could not be erased");
                           if (!wiped.syncCursorsCleared)

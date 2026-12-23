@@ -1,6 +1,9 @@
 #include "platform/SecureStoreKeychain.h"
 
+#include "stores/StoreGate.h"
+
 #include <QElapsedTimer>
+#include <QScopeGuard>
 #include <QTimer>
 #include <QTest>
 #include <QUuid>
@@ -33,6 +36,7 @@ private slots:
     void removeClearsTheLegacyServiceToo();
     void aRemovalDuringALegacyReadIsNotUndone_data();
     void aRemovalDuringALegacyReadIsNotUndone();
+    void nothingIsWrittenDuringAWipe();
     void aFailedLegacyRemovalDoesNotSilenceTheNextKey();
     void anAbsentLegacyServiceIsNotReportedAsFailure();
     void theCallingThreadIsReleasedByTheTimeoutNotByDBus();
@@ -253,6 +257,27 @@ void SecureStoreKeychainTest::aRemovalDuringALegacyReadIsNotUndone()
         QVERIFY(store.remove(key));
     }
     QVERIFY(during > 0);
+}
+
+// A full wipe is running: what is read is still answered, but nothing is written.
+void SecureStoreKeychainTest::nothingIsWrittenDuringAWipe()
+{
+    const QString key = QStringLiteral("sub");
+    seedOrSkip(m_legacyService, key, QStringLiteral("legacy-subscriber"));
+    SecureStoreKeychain store(m_service, kTestTimeoutMs, m_legacyService);
+    SecureStoreKeychain current(m_service, kTestTimeoutMs);
+    {
+        StoreGate::close();
+        const auto open = qScopeGuard([] { StoreGate::open(); });
+        QCOMPARE(store.read(key).value, QStringLiteral("legacy-subscriber"));
+        QVERIFY(!current.contains(key));
+        QVERIFY(!store.set(key, QStringLiteral("new")));
+        QVERIFY(!store.setBytes(key, "new"));
+        QVERIFY(!current.contains(key));
+    }
+    QCOMPARE(store.read(key).value, QStringLiteral("legacy-subscriber"));
+    QVERIFY(current.contains(key));
+    QVERIFY(store.remove(key));
 }
 
 // The ten-failed-PIN wipe is eleven remove() calls over ONE store, and it used

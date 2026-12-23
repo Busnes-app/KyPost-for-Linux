@@ -1,7 +1,9 @@
 #include "pairing/PairingController.h"
 
 #include "domain/DeviceRegistrationService.h"
+#include "db/Database.h"
 #include "domain/DevicePairing.h"
+#include "domain/LocalDataWipe.h"
 #include "domain/PairingStore.h"
 #include "net/DeregisterClient.h"
 #include "net/CertificatePinSink.h"
@@ -9,8 +11,12 @@
 #include "net/HttpClient.h"
 #include "net/NativeRegistrationClient.h"
 #include "pgp/GoPgpBackend.h"
+#include "security/AppLockStore.h"
+#include "security/DatabaseKeyStore.h"
+#include "stores/CursorStore.h"
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include "../../core/net/FakeRelayServer.h"
 #include "../../core/net/TestTls.h"
@@ -30,6 +36,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QSysInfo>
+#include <functional>
 #include <memory>
 #include <QUrl>
 #include <QUrlQuery>
@@ -100,6 +107,8 @@ private slots:
     void approvalOverTlsCompletesPinnedToTheRegistrationsIssuer();
     void aNewWaitStillPollsWhileACancelledPollIsOut();
     void aDirectRegistrationPairsAtOnceWithoutPolling();
+    void anAnswerThatArrivesDuringAWipeIsDropped_data();
+    void anAnswerThatArrivesDuringAWipeIsDropped();
 
 private:
     // Builds a kypost://native-pair?... link from a param map, letting
@@ -1007,7 +1016,7 @@ class KeyHoldingStore : public SecureStoreFile
 {
 public:
     using SecureStoreFile::SecureStoreFile;
-    bool setBytes(const QString& key, const QByteArray& value) override
+    bool writeBytes(const QString& key, const QByteArray& value) override
     {
         blobs.insert(key, QByteArray(value.constData(), value.size())); // deep: the caller wipes its copy
         return true;
@@ -1696,10 +1705,29 @@ class UnreachableSecureStore : public SecureStore
 {
 public:
     ReadResult read(const QString&) const override { return ReadResult{ ReadStatus::Failed, QString() }; }
-    bool set(const QString&, const QString&) override { return false; }
+    bool write(const QString&, const QString&) override { return false; }
     std::optional<QString> get(const QString&) const override { return std::nullopt; }
     bool remove(const QString&) override { return false; }
     bool contains(const QString&) const override { return false; }
+};
+
+// Like the system's secret store, which runs an event loop for every entry.
+class WaitingStore : public SecureStoreFile
+{
+public:
+    WaitingStore(const QString& folder, std::function<void()> lockClearing)
+        : SecureStoreFile(folder), m_lockClearing(std::move(lockClearing))
+    {
+    }
+    bool remove(const QString& key) override
+    {
+        if (key.startsWith(QLatin1String("applock.pin")))
+            m_lockClearing();
+        return SecureStoreFile::remove(key);
+    }
+
+private:
+    std::function<void()> m_lockClearing;
 };
 
 struct ReplacementFixture
@@ -1724,6 +1752,7 @@ struct ReplacementFixture
     // Swaps SecureStoreFile for a store whose reads FAIL rather than answer
     // "absent" -- a locked wallet, no Secret Service, a D-Bus timeout.
     bool storeUnreadable = false;
+    std::function<void()> lockClearing; // set: runs when a wipe comes to the lock
 
     explicit ReplacementFixture(QByteArray response)
         : fake(std::move(response))
@@ -1736,6 +1765,8 @@ struct ReplacementFixture
             return false;
         if (storeUnreadable)
             secureStore = std::make_unique<UnreachableSecureStore>();
+        else if (lockClearing)
+            secureStore = std::make_unique<WaitingStore>(secureDir.path(), lockClearing);
         else
             secureStore = std::make_unique<SecureStoreFile>(secureDir.path());
         pairingStore = std::make_unique<PairingStore>(*secureStore);
@@ -2416,6 +2447,74 @@ void PairingControllerTest::pushStatusShowsOnlyTheDistributorHost()
     controller.setDistributorActive(true);
     QVERIFY(controller.distributorActive());
     QCOMPARE(spy.size(), 2);
+}
+
+void PairingControllerTest::anAnswerThatArrivesDuringAWipeIsDropped_data()
+{
+    QTest::addColumn<QByteArray>("answer");
+    QTest::addColumn<QString>("waitingState");
+    QTest::newRow("a registration") << httpResponse(200, "OK", kRegisterOk) << QStringLiteral("working");
+    QTest::newRow("an approval") << QByteArray() << QStringLiteral("approval");
+    QTest::newRow("a reconnect") << httpResponse(200, "OK", kRegisterOk) << QStringLiteral("working");
+}
+
+// The pairing is cleared already and the lock is going, when the server's answer arrives in the
+// event loop of the secret store. Saved, it would be a pairing without a PIN after the wipe.
+void PairingControllerTest::anAnswerThatArrivesDuringAWipeIsDropped()
+{
+    QFETCH(QByteArray, answer);
+    QFETCH(QString, waitingState);
+    const bool approval = answer.isEmpty();
+    const auto opened = qScopeGuard([] { StoreGate::open(); });
+
+    ReplacementFixture f(approval ? kStillPending : answer);
+    if (approval)
+        f.fake.setResponseForPath("/native/register", pendingRegistration(f.fake.port()));
+    int clearings = 0;
+    f.lockClearing = [&] {
+        // Setting the PIN comes here too.
+        if (!StoreGate::closed() || ++clearings > 1)
+            return;
+        QVERIFY(!f.pairingStore->isPaired());
+        QCOMPARE(f.controller->pairingState(), waitingState);
+        if (approval)
+            f.fake.setResponse(httpResponse(200, "OK",
+                                            R"({"ok":true,"synced":true,"status":"approved","deviceId":"dev-new",)"
+                                            R"("deliveryMode":"pull","transport":"unifiedpush"})"));
+        QTRY_VERIFY_WITH_TIMEOUT(f.controller->pairingState() != waitingState, 8000);
+    };
+    QVERIFY(f.build(QStringLiteral("sub-previous")));
+    AppLockStore lock(*f.secureStore);
+    QVERIFY(lock.setPin(QStringLiteral("123456")));
+    CursorStore cursors(f.settingsDir.filePath(QStringLiteral("cursors.ini")));
+    DatabaseKeyStore databaseKey(*f.secureStore);
+    Database database;
+    QVERIFY(database.open(QStringLiteral(":memory:")));
+    LocalDataWipe wipe(database, databaseKey, *f.pairingStore, lock, *f.settingsStore, cursors,
+                       f.settingsDir.path(), QString(), {});
+
+    if (qstrcmp(QTest::currentDataTag(), "a reconnect") == 0) {
+        f.controller->reconnectToServer();
+    } else {
+        QVERIFY(f.controller->pairFromDeepLink(QUrl(f.linkFor(QStringLiteral("sub-new")))));
+        QVERIFY(f.controller->confirmPendingPair());
+    }
+    if (approval)
+        QTRY_COMPARE_WITH_TIMEOUT(f.controller->pairingState(), waitingState, 5000);
+
+    QVERIFY(wipe.wipeEverything().complete());
+
+    QVERIFY(clearings > 0);
+    QCOMPARE(f.controller->pairingState(), QStringLiteral("idle"));
+    QCOMPARE(f.purgeCalls, 0); // that would be a second wipe inside the first
+    QCOMPARE(f.escalateCalls, 0);
+    StoreGate::open(); // the next start
+    QVERIFY(!PairingStore(*f.secureStore).isPaired());
+    QVERIFY(!f.pairingStore->hasPushKeys());
+    QVERIFY(!AppLockStore(*f.secureStore).lockEnabled());
+    QCOMPARE(QDir(f.secureDir.path()).entryList(QDir::Files), QStringList());
+    QVERIFY(f.settingsStore->deviceErased());
+    QVERIFY(f.settingsStore->deliveryMode().isEmpty() && f.settingsStore->pullEndpoint().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(PairingControllerTest)

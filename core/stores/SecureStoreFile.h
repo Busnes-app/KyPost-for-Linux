@@ -14,7 +14,7 @@ class SecureStoreFile : public SecureStore
 public:
     explicit SecureStoreFile(const QString& directoryPath);
 
-    bool set(const QString& key, const QString& value) override;
+    bool write(const QString& key, const QString& value) override;
     std::optional<QString> get(const QString& key) const override;
     bool remove(const QString& key) override;
     bool contains(const QString& key) const override;

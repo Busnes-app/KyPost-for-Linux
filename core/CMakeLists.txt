@@ -117,6 +117,7 @@ add_library(kypostcore STATIC
   stores/CursorStore.cpp
   stores/CursorStore.h
   stores/SecureStore.h
+  stores/StoreGate.h
   stores/SecureStoreFile.cpp
   stores/SecureStoreFile.h
   stores/ContactPhotoCache.cpp

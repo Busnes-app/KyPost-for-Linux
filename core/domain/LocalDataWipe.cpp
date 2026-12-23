@@ -10,6 +10,7 @@
 #include "security/DatabaseKeyStore.h"
 #include "stores/CursorStore.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -139,15 +140,18 @@ bool LocalDataWipe::databaseIsLiveOnDisk() const
 
 LocalDataWipeResult LocalDataWipe::wipeEverything()
 {
+    // First of all. Every step below may run an event loop, and what arrives in one -- the answer
+    // to a registration, a sync, an import, a click -- would be stored in a place that was cleared
+    // already. TrackedWipe opens it again; otherwise only a new start of the app does.
+    StoreGate::close();
+    m_database.refuseWrites();
     // Asked BEFORE the file is unlinked -- see databaseIsLiveOnDisk().
-    const bool reopenAfterwards = databaseIsLiveOnDisk();
+    m_reopenAfterwards = databaseIsLiveOnDisk();
 
     // Before the first deletion, like WipeTripwire's marker. Three records in different places,
     // because any of them may fail: the disk is full, or the secret store doesn't answer.
     const bool inSettings = m_settingsStore.setDeviceErased(true);
-    // Waits for an import that is running. From here on none is taken: one between two of the
-    // steps below would leave its key behind, in a place that was cleared already.
-    MailKeyGate().refuseKeys();
+    // Waits for an import that is running.
     const bool inSecretStore = beginGoPgpErase();
     // Before the first removal, or a write that is still under way comes back after it.
     const bool secretWritesEnded = m_pairingStore.waitForSecretWrites();
@@ -182,19 +186,23 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     if (result.complete()) // every part, not only the keys
         m_settingsStore.setEraseFinished(); // failing costs one more wipe of an erased device
 
-    // A replacement profile on the same path, so the session that called
-    // this is not left writing through a connection whose file no longer has
-    // a name. See the header for what that costs the one caller --
-    // TrackedWipe::recoverIfInterrupted() -- that does not relaunch.
-    //
+    return result;
+}
+
+std::optional<ProfileDatabaseMode> LocalDataWipe::reopenDatabase()
+{
+    if (!m_reopenAfterwards) {
+        m_database.refuseWrites(false); // still the session's own, in memory
+        return std::nullopt;
+    }
+    // Something is left, so this session stores nothing.
+    if (StoreGate::closed())
+        return ProfileDatabaseMode::FailedToOpen;
     // openProfileDatabase() rather than Database::open(): whether the key
     // was erased a moment ago depends on whether the file actually went, so
     // this has to mint a new one or reuse the surviving one, and every
     // decision about how a profile may be opened already lives there.
-    if (reopenAfterwards)
-        result.databaseReopenedAs = openProfileDatabase(m_database, m_databaseKeyStore, m_currentDatabasePath);
-
-    return result;
+    return openProfileDatabase(m_database, m_databaseKeyStore, m_currentDatabasePath);
 }
 
 bool LocalDataWipe::eraseUnfinished() const

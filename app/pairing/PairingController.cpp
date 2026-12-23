@@ -11,6 +11,7 @@
 #include "net/CertificatePinSink.h"
 #include "net/HttpClient.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include <KLocalizedString>
 
@@ -676,6 +677,8 @@ void PairingController::applyApprovalStatus(quint64 generation, const PairingSta
     // Cancelled, or another wait began, while this poll was out.
     if (!m_approval || generation != m_approvalGeneration)
         return;
+    if (droppedByWipe())
+        return;
     // Locked: no next poll until unlock (setAppLocked resumes), and an
     // approval waits for it too. A final refusal still ends the wait.
     if (m_appLocked && (status.status == PairingStatusResult::Status::Pending
@@ -739,6 +742,17 @@ void PairingController::applyApprovalStatus(quint64 generation, const PairingSta
     applyRegistrationResult(applied);
     if (applied.outcome == RegistrationOutcome::Success && approval->fromLink)
         emit pairedFromLink();
+}
+
+// For the answer to a request that was out when a full wipe began. Nothing may come of it, not even
+// the purge of another account's data, which would begin a second wipe inside the first. The app
+// starts again after the wipe.
+bool PairingController::droppedByWipe()
+{
+    if (!StoreGate::closed())
+        return false;
+    endApproval(State::Idle);
+    return true;
 }
 
 void PairingController::endApproval(State state, const QString& error)
@@ -1048,6 +1062,8 @@ void PairingController::reconnectToServer()
         },
         [this, params, attempt = std::move(attempt)](const NativeRegistrationResult& result) mutable {
             m_inNetworkCall = false;
+            if (droppedByWipe())
+                return;
             if (result.outcome == RegistrationOutcome::PendingApproval) {
                 beginAwaitingApproval(params, std::move(attempt), result, /*fromLink=*/false);
                 return;
@@ -1152,6 +1168,8 @@ void PairingController::pairFromParsedParams(PairingParams params)
         },
         [this, params, attempt = std::move(attempt)](const NativeRegistrationResult& result) mutable {
             m_inNetworkCall = false;
+            if (droppedByWipe())
+                return;
             if (result.outcome == RegistrationOutcome::PendingApproval) {
                 beginAwaitingApproval(params, std::move(attempt), result, /*fromLink=*/true);
                 return;

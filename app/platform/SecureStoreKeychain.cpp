@@ -162,7 +162,7 @@ SecureStoreKeychain::JobOutcome SecureStoreKeychain::runBlocking(const JobFactor
     return JobOutcome{ payload->completed, payload->error, payload->textData, std::move(payload->binaryData) };
 }
 
-bool SecureStoreKeychain::set(const QString& key, const QString& value)
+bool SecureStoreKeychain::write(const QString& key, const QString& value)
 {
     return writeTo(m_service, key, value);
 }
@@ -208,7 +208,7 @@ SecureStore::ReadResult SecureStoreKeychain::read(const QString& key) const
     // Copy forward, best-effort. A failure here costs nothing but a repeat of
     // this fallback on the next read, so it is not worth failing the read the
     // caller actually asked for.
-    if (!writeTo(m_service, key, legacy.value))
+    if (!StoreGate::closed() && !writeTo(m_service, key, legacy.value))
         qWarning("SecureStoreKeychain: could not copy '%s' forward from the pre-rename service; "
                  "it will be read from there again next launch",
                  qUtf8Printable(key));
@@ -294,7 +294,7 @@ bool SecureStoreKeychain::contains(const QString& key) const
     return get(key).has_value();
 }
 
-bool SecureStoreKeychain::setBytes(const QString& key, const QByteArray& value)
+bool SecureStoreKeychain::writeBytes(const QString& key, const QByteArray& value)
 {
     auto bytes = std::make_shared<SecureBytes>(QByteArray(value.constData(), value.size()));
     const auto outcome = runBlocking([service = m_service, key, bytes]() -> QKeychain::Job* {

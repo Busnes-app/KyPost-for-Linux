@@ -52,8 +52,8 @@ struct LocalDataWipeResult
     bool recorded = true;
 
     // How the replacement profile was opened after the wipe unlinked the
-    // live database, or nullopt when this wipe had no database to reopen
-    // (see LocalDataWipe::wipeEverything). FailedToOpen means the caller has
+    // live database, or nullopt when nothing was reopened: only
+    // TrackedWipe::recoverIfInterrupted() does (LocalDataWipe::reopenDatabase). FailedToOpen means the caller has
     // no database at all and must not go on using the old connection.
     //
     // Deliberately NOT part of complete(): that answers "is everything
@@ -94,23 +94,26 @@ public:
     // can only treat as fatal. Which is exactly why the key is erased only
     // once the file is confirmed gone: see wipeCaches().
     //
-    // A REPLACEMENT profile is then opened on the same path, reported in
-    // `databaseReopenedAs`, and this is not a nicety. Two of the three
-    // callers relaunch immediately, but TrackedWipe::recoverIfInterrupted()
-    // -- which finishes an interrupted wipe at startup -- returns into a
-    // full normal session. Without the reopen that session is left holding a
-    // connection whose file has no name: writes through it either fail
-    // outright or land in an inode no later launch can reach. The user
+    // From the start of this on, no store takes anything (StoreGate): not the answer to a
+    // registration that is under way, not a sync, not an import. Two of the three callers relaunch,
+    // which ends it. TrackedWipe::recoverIfInterrupted() goes on: it opens the gate when everything
+    // is gone, and then calls reopenDatabase().
+    LocalDataWipeResult wipeEverything();
+
+    // A replacement for the database file that wipeEverything() unlinked, for the session that goes
+    // on. Without it that session is left holding a connection whose file has no name: writes
+    // through it either fail outright or land in an inode no later launch can reach. The user
     // re-pairs (the wipe cleared the pairing, so they are shown that screen)
     // and syncs, while cursors.ini -- erased by this wipe and repopulated by
     // that same sync -- tells the next launch it is already up to date, so
     // the mail is permanently absent locally with nothing left to force a
     // resync.
     //
-    // Skipped when this session was never on that file (":memory:", under
+    // nullopt when this session was never on that file (":memory:", under
     // Hostile Location Protection or an unprotected data directory):
     // creating it there is the one thing those modes exist to prevent.
-    LocalDataWipeResult wipeEverything();
+    // FailedToOpen while the wipe is unfinished: nothing goes on the disk then.
+    std::optional<ProfileDatabaseMode> reopenDatabase();
 
     // wipeEverything() began and never had every part succeed, as the settings tell it.
     // The whole wipe is owed then, whatever single parts are gone.
@@ -187,4 +190,5 @@ private:
     QString m_currentDatabasePath;
     QStringList m_legacyDatabasePaths;
     QString m_appKeyFolder;
+    bool m_reopenAfterwards = false; // the database that wipeEverything() unlinked was in use
 };

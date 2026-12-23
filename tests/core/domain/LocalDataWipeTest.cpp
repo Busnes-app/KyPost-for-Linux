@@ -15,6 +15,7 @@
 #include "stores/SecureStore.h"
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include <QDir>
 #include <QFile>
@@ -31,7 +32,7 @@ namespace {
 class UnremovableSecureStore : public SecureStore
 {
 public:
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         m_values.insert(key, value);
         return true;
@@ -89,6 +90,7 @@ class LocalDataWipeTest : public QObject
     Q_OBJECT
 
 private slots:
+    void init() { StoreGate::open(); } // every test is a new start of the app
     void wipeEverythingClearsCachesPairingAndLock();
     void wipeEverythingErasesTheSyncCursors();
     void wipeEverythingTakesThePreRenameDatabasesToo();
@@ -236,6 +238,11 @@ void LocalDataWipeTest::wipeEverythingUnlinksTheLiveDatabaseAndReopensAWritableO
     QVERIFY(result.databaseKeyCleared);
     QVERIFY(result.currentDatabaseRemoved);
 
+    // What TrackedWipe does at the start of the app.
+    QVERIFY(!QFile::exists(dbPath));
+    StoreGate::open();
+    const std::optional<ProfileDatabaseMode> reopenedAs = wipe.reopenDatabase();
+
     // The pre-wipe key is gone. Whatever sits on that path now, it is not
     // the database this wipe was asked to destroy.
     const DatabaseKeyStore::Result keyAfter = databaseKeyStore.existing();
@@ -257,8 +264,8 @@ void LocalDataWipeTest::wipeEverythingUnlinksTheLiveDatabaseAndReopensAWritableO
     QVERIFY2(readBack.value(0).toInt() == 1,
               "the post-wipe session wrote into an unlinked inode; the next launch cannot see it");
 
-    QVERIFY(result.databaseReopenedAs.has_value());
-    QVERIFY(*result.databaseReopenedAs != ProfileDatabaseMode::FailedToOpen);
+    QVERIFY(reopenedAs.has_value());
+    QVERIFY(*reopenedAs != ProfileDatabaseMode::FailedToOpen);
 }
 
 // The mirror image, and the reason the reopen is conditional. Under Hostile
@@ -287,7 +294,8 @@ void LocalDataWipeTest::wipeEverythingLeavesNoDatabaseFileWhenTheSessionWasInMem
     const LocalDataWipeResult result = wipe.wipeEverything();
 
     QVERIFY(result.complete());
-    QVERIFY2(!result.databaseReopenedAs.has_value(),
+    StoreGate::open();
+    QVERIFY2(!wipe.reopenDatabase().has_value(),
               "a session running in memory was handed an on-disk profile by the wipe");
     QVERIFY2(!QFile::exists(dbPath), "the wipe created a database file on a disk that must hold none");
     QCOMPARE(databaseKeyStore.existing().status, DatabaseKeyStore::Status::Absent);
@@ -325,11 +333,7 @@ void LocalDataWipeTest::wipeEverythingTakesTheEncryptionMigrationsPlaintextCopy(
     QVERIFY(wipe.wipeEverything().complete());
 
     QVERIFY2(!QFile::exists(supersededPath), "the migration's plaintext copy survived the wipe");
-    // A file is here, but it is a REPLACEMENT rather than the survivor this
-    // assertion originally described: wipeEverything() now unlinks the live
-    // database and opens a fresh profile in its place, so what exists at this
-    // path is empty.
-    QVERIFY(QFile::exists(dbPath));
+    QVERIFY(!QFile::exists(dbPath));
 }
 
 // "Wiped" while the device secret is still in the keychain is a materially
@@ -648,6 +652,7 @@ void LocalDataWipeTest::aDatabaseFileThatSurvivedTheWipeKeepsTheKeyThatOpensIt()
     // The consequence first, because it is the one that matters: the next
     // launch opens the profile instead of reaching main()'s qFatal, so the
     // incomplete wipe stays recoverable.
+    StoreGate::open();
     Database nextLaunch;
     QCOMPARE(openProfileDatabase(nextLaunch, databaseKeyStore, dbPath), ProfileDatabaseMode::EncryptedOnDisk);
 
