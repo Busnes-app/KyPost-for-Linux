@@ -14,6 +14,7 @@ import "../utils/layout.js" as Breakpoints
 // the earlier "plain text only" constraint no longer applies.
 Item {
     id: root
+    objectName: "composePage"
 
     // Public API -- pre-fill values, set by EmailDetail.qml for reply/
     // reply-all/forward, left empty for a fresh compose.
@@ -154,13 +155,8 @@ Item {
 
     function onFieldQueryChanged(field, query) {
         root.activeField = field
-        autocompleteDropdown.query = query
-        if (query === "") {
-            autocompleteDropdown.close()
-        } else {
-            root.repositionDropdown(field)
-            autocompleteDropdown.open()
-        }
+        root.repositionDropdown(field)
+        autocompleteDropdown.search(query, field)
     }
 
     function targetField(target) {
@@ -234,6 +230,11 @@ Item {
         toField.commitInputAsToken()
         ccField.commitInputAsToken()
         bccField.commitInputAsToken()
+        const unusable = toField.unusableToken() || ccField.unusableToken() || bccField.unusableToken()
+        if (unusable !== "") {
+            root.validationError = i18n("\"%1\" isn't an email address. Complete it or remove it.", unusable)
+            return
+        }
 
         root.readingBody = true
         bodyEditor.requestSendableHtml(function(result) {
@@ -504,6 +505,7 @@ Item {
                 FieldLabel { text: i18n("To:") }
                 TokenField {
                     id: toField
+                    objectName: "toField"
                     Layout.fillWidth: true
                     dropdown: autocompleteDropdown
                     onQueryChanged: (query) => root.onFieldQueryChanged(toField, query)
@@ -523,6 +525,7 @@ Item {
                 FieldLabel { text: i18n("Cc:") }
                 TokenField {
                     id: ccField
+                    objectName: "ccField"
                     Layout.fillWidth: true
                     dropdown: autocompleteDropdown
                     onQueryChanged: (query) => root.onFieldQueryChanged(ccField, query)
@@ -537,6 +540,7 @@ Item {
                 FieldLabel { text: i18n("Bcc:") }
                 TokenField {
                     id: bccField
+                    objectName: "bccField"
                     Layout.fillWidth: true
                     dropdown: autocompleteDropdown
                     onQueryChanged: (query) => root.onFieldQueryChanged(bccField, query)
@@ -551,6 +555,7 @@ Item {
                 FieldLabel { text: i18n("Subject") }
                 ThemedTextField {
                     id: subjectField
+                    objectName: "subjectField"
                     Layout.fillWidth: true
                 }
             }
@@ -881,6 +886,7 @@ Item {
                 onClicked: sendLaterDialog.open()
             }
             PrimaryButton {
+                objectName: "sendButton"
                 text: i18n("Send")
                 enabled: !root.sendInFlight && !root.draftInFlight
                 onClicked: root.trySend()
@@ -909,10 +915,11 @@ Item {
     // the form instead of taking up layout space.
     AutocompleteDropdown {
         id: autocompleteDropdown
+        objectName: "autocompleteDropdown"
         z: 10
         onItemChosen: (email) => {
             if (root.activeField)
-                root.activeField.addToken(email)
+                root.activeField.acceptSuggestion(email)
             autocompleteDropdown.close()
         }
     }

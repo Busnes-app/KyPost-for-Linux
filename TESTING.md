@@ -314,8 +314,12 @@ pieces: an inline dropdown under each To/Cc/Bcc `TokenField`, a full
       (`Compose.qml:49-61`). With no matches, the dropdown shows a "No
       contacts found" row rather than staying blank or closing.
 - [ ] **Keyboard navigation works in the dropdown** — Up/Down to move the
-      selection, Enter/Tab to confirm into a token, Escape to close without
-      selecting.
+      selection, Enter/Tab/comma to confirm into a token, Escape to close
+      without selecting. A partial name or address highlights the first match.
+      A complete address highlights only its own contact; without one, nothing
+      is highlighted until an arrow key or a click picks a longer address, and
+      Enter/Tab/comma or leaving the field adds what was typed
+      (`tests/shell-reader/tst_RecipientFields.qml`).
 - [ ] **Selecting a match (dropdown or picker) creates a token pill** with
       an "X" to remove it, and re-selecting the same contact from either
       the dropdown or the picker while it's already a token shows the
