@@ -13,7 +13,7 @@ import com.kysecurity.mail 1.0
 // queryChanged, and hands it back here via the `dropdown` property so
 // Up/Down/Enter/Tab can be forwarded to it. This is a small duck-typed
 // contract (dropdown.moveSelectionUp()/moveSelectionDown()/currentSelection()/
-// close()/visible), not a hard type dependency -- keeps this component usable
+// close()/visible/owner), not a hard type dependency -- keeps this component usable
 // without necessarily reaching back into a specific dropdown implementation.
 Item {
     id: root
@@ -21,7 +21,10 @@ Item {
     // Public API.
     property var tokens: [] // [{email, valid}]
     property string placeholderText: ""
-    property var dropdown: null // duck-typed: visible, moveSelectionUp()/moveSelectionDown()/currentSelection()/close()
+    property var dropdown: null // duck-typed: visible, owner, moveSelectionUp()/moveSelectionDown()/currentSelection()/close()
+
+    // The dropdown is shared: only the list opened for this field answers its keys.
+    readonly property bool listOpen: !!root.dropdown && root.dropdown.visible && root.dropdown.owner === root
 
     readonly property string joinedText: {
         const emails = []
@@ -69,6 +72,23 @@ Item {
             return
         inputField.text = ""
         root.addToken(text)
+    }
+
+    // The person chosen replaces what was typed to find them.
+    function acceptSuggestion(email) {
+        inputField.text = ""
+        root.addToken(email)
+    }
+
+    // The first token without an "@" between two parts, or "". No server can
+    // deliver to it, so Compose refuses to send. A pasted "Name <address>" or
+    // list passes; the relay reads those.
+    function unusableToken() {
+        for (let i = 0; i < root.tokens.length; i++) {
+            if (!/[^\s@]@[^\s@]/.test(root.tokens[i].email))
+                return root.tokens[i].email
+        }
+        return ""
     }
 
     implicitWidth: 260
@@ -130,6 +150,7 @@ Item {
 
         TextInput {
             id: inputField
+            objectName: "recipientInput"
             width: Math.max(80, flow.width - 20)
             height: 32
             verticalAlignment: TextInput.AlignVCenter
@@ -153,28 +174,40 @@ Item {
 
             onTextChanged: root.queryChanged(text.trim())
 
+            // Leaving the field adds a complete address; unfinished text stays.
+            // `focus`, not `activeFocus`: switching windows is not leaving.
+            onFocusChanged: {
+                if (focus) {
+                    if (text.trim() !== "")
+                        root.queryChanged(text.trim()) // its list again, not another field's
+                    return
+                }
+                if (root.emailPattern.test(text.trim()))
+                    root.commitInputAsToken()
+                if (root.dropdown && root.dropdown.owner === root)
+                    root.dropdown.close()
+            }
+
             Keys.onPressed: (event) => {
                 if (event.key === Qt.Key_Up) {
-                    if (root.dropdown && root.dropdown.visible)
+                    if (root.listOpen)
                         root.dropdown.moveSelectionUp()
                     event.accepted = true
                 } else if (event.key === Qt.Key_Down) {
-                    if (root.dropdown && root.dropdown.visible)
+                    if (root.listOpen)
                         root.dropdown.moveSelectionDown()
                     event.accepted = true
                 } else if (event.key === Qt.Key_Escape) {
-                    if (root.dropdown && root.dropdown.visible) {
+                    if (root.listOpen) {
                         root.dropdown.close()
                         event.accepted = true
                     }
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                            || event.key === Qt.Key_Tab || event.key === Qt.Key_Comma) {
                     const hadText = inputField.text !== ""
-                    const selection = (root.dropdown && root.dropdown.visible)
-                        ? root.dropdown.currentSelection() : null
+                    const selection = root.listOpen ? root.dropdown.currentSelection() : null
                     if (selection) {
-                        inputField.text = ""
-                        root.addToken(selection.email)
+                        root.acceptSuggestion(selection.email)
                     } else {
                         root.commitInputAsToken()
                     }

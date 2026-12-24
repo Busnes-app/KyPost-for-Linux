@@ -27,6 +27,15 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- In **To**, **Cc** and **Bcc**, Tab, Enter and comma add the address that was typed, and so does leaving the field. For a complete address, longer addresses that contain it are still suggested; an arrow key or a click takes one. The suggestion list closes when you leave its field, and a clicked suggestion replaces the typed text.
+- **Send** names an entry that isn't an email address and waits until you complete or remove it.
+
+### Upgrade impact
+- No data, account, key or configuration migration is required.
+
+## Source notes at d1c04763a57816df2e915e9be942237058501b6a
+
+### Changes
 - When GnuPG on this computer refuses to use your key ("Bad secret key"), the app now says so. Opening a message no longer calls it unreadable, and sending or saving an encrypted draft names the cause. libgcrypt 1.12.0, which Ubuntu 26.04 ships, does this to good keys now and then; installing system updates fixes it once your distribution ships 1.12.1 or a patched version. As before, nothing is sent or saved unencrypted when this happens. The manual's troubleshooting page explains it, including the case of a key with a passphrase, which looks like a wrong passphrase.
 
 ### Upgrade impact
