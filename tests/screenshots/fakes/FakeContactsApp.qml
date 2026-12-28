@@ -28,7 +28,16 @@ QtObject {
     function isSynced() { return true }
     function load() {}
     function sync() {}
-    function searchContacts(q) {
+    // {name, email} rows; when set, searched like the real controller does:
+    // name or address, prefix matches first.
+    property var people: null
+    function searchContacts(q, limit) {
+        if (people) {
+            const starts = (p) => p.name.toLowerCase().startsWith(q) || p.email.toLowerCase().startsWith(q)
+            const found = people.filter((p) => (p.name + "\n" + p.email).toLowerCase().indexOf(q) >= 0)
+            const sorted = found.filter(starts).concat(found.filter((p) => !starts(p)))
+            return limit > 0 ? sorted.slice(0, limit) : sorted
+        }
         return F.contacts.filter(function (c) { return c.fn.toLowerCase().indexOf(q.toLowerCase()) >= 0 })
                          .map(function (c) { return {name: c.fn, email: c.email} })
     }

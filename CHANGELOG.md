@@ -33,13 +33,29 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 - **Flatpak:** an enrolled GnuPG key stays after the app is closed. The Flatpak kept GnuPG's list of keys in memory only, so encrypted mail could not be read or signed after a restart. The list is now kept in `~/.var/app/com.kysecurity.mail/.gnupg`. The app closes this folder to other users of the computer, and adds no key and says why if it can't, or if the folder is reached through a link or another folder is mounted there. On a computer without a running GnuPG agent the key itself is stored there too, with the same protection as in `~/.gnupg` with the other packages: a key without a passphrase is not encrypted.
 - **Flatpak:** people who have `GNUPGHOME` set on the computer could not enroll a GnuPG key at all. Now they can. The app doesn't use the folder it names, and that folder stays as it is.
 - **Flatpak:** **Keep nothing on this device** also erases the keys in the app's own GnuPG folder, when you turn it on and each time the app starts or closes in this mode. Unpairing keeps mail keys unless you tick the box named above.
-- When GnuPG on this computer refuses to use your key ("Bad secret key"), the app now says so. Opening a message no longer calls it unreadable, and sending or saving an encrypted draft names the cause. libgcrypt 1.12.0, which Ubuntu 26.04 ships, does this to good keys now and then; installing system updates fixes it once your distribution ships 1.12.1 or a patched version. As before, nothing is sent or saved unencrypted when this happens. The manual's troubleshooting page explains it, including the case of a key with a passphrase, which looks like a wrong passphrase.
 
 ### Upgrade impact
 - Keys that an earlier version added to GnuPG were not recorded, so they count as your own and are not offered for removal. Nothing is removed unless you tick the box.
 - Keys already in the secret store go to the account paired when this version first starts. If no account is paired then, they stay unused; enroll the device again after pairing.
 - Erase after wrong PINs: nothing to do until one happens. After one, pair and enroll the device again to read encrypted mail.
 - Flatpak: if a GnuPG key was enrolled before, enroll this device once more from webmail. Other packages: nothing to do. No data, account or configuration migration is required.
+
+## Source notes at 4cc08d6851da637c5761bfed0fc9db0d406c9f2b
+
+### Changes
+- In **To**, **Cc** and **Bcc**, Tab, Enter and comma add the address that was typed, and so does leaving the field. For a complete address, longer addresses that contain it are still suggested; an arrow key or a click takes one. The suggestion list closes when you leave its field, and a clicked suggestion replaces the typed text.
+- **Send** names an entry that isn't an email address and waits until you complete or remove it.
+
+### Upgrade impact
+- No data, account, key or configuration migration is required.
+
+## Source notes at d1c04763a57816df2e915e9be942237058501b6a
+
+### Changes
+- When GnuPG on this computer refuses to use your key ("Bad secret key"), the app now says so. Opening a message no longer calls it unreadable, and sending or saving an encrypted draft names the cause. libgcrypt 1.12.0, which Ubuntu 26.04 ships, does this to good keys now and then; installing system updates fixes it once your distribution ships 1.12.1 or a patched version. As before, nothing is sent or saved unencrypted when this happens. The manual's troubleshooting page explains it, including the case of a key with a passphrase, which looks like a wrong passphrase.
+
+### Upgrade impact
+- No data, account, key or configuration migration is required.
 
 ## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
 
