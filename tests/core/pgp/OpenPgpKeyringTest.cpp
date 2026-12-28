@@ -32,6 +32,19 @@ QByteArray runGpg(const QString& home, const QStringList& arguments, const QByte
         return {};
     return process.readAllStandardOutput();
 }
+// "gpg-agent --version" names the libgcrypt it runs with on its second line.
+QByteArray agentLibgcrypt()
+{
+    QProcess process;
+    process.start("gpg-agent", {"--version"});
+    if (!process.waitForFinished(10000))
+        return {};
+    for (const QByteArray& line : process.readAllStandardOutput().split('\n')) {
+        if (line.startsWith("libgcrypt "))
+            return line.mid(10).trimmed();
+    }
+    return {};
+}
 }
 
 class OpenPgpKeyringTest : public QObject {
@@ -86,6 +99,11 @@ void OpenPgpKeyringTest::freshImportSurvivesAgentRestartAndSelectsCurrentSigner(
                                     {expected.activeFingerprint}, home);
     QCOMPARE(sent.status, PgpEncryptStatus::Encrypted);
     const auto read = OpenPgpDecryptor().decrypt(sent.armoredCiphertext.toUtf8(), home);
+    // libgcrypt 1.12.0 refuses a good key now and then. Only that error on
+    // only that version is excused; anything else fails below.
+    if (read.status == PgpDecryptStatus::KeyRefused && agentLibgcrypt() == "1.12.0")
+        QSKIP("libgcrypt 1.12.0 refused a good key: https://dev.gnupg.org/T8094, fixed in 1.12.1");
+    QCOMPARE(read.status, PgpDecryptStatus::Decrypted);
     QCOMPARE(read.plaintext, QByteArray("current signer"));
     QVERIFY(read.signature.mathematicallyValid);
     QCOMPARE(read.signature.primaryFingerprint, expected.activeFingerprint);

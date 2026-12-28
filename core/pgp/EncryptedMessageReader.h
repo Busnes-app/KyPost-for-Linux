@@ -55,6 +55,10 @@ enum class PgpReadStatus
     // which is the opposite of what NoSecretKey means.
     CancelledOrWrongPassphrase,
 
+    // GnuPG has the key and refused to use it. Nothing is wrong with the
+    // message, so it must not be reported as Malformed.
+    KeyRefused,
+
     // The bytes are not an OpenPGP message, or are a corrupt one.
     Malformed,
 

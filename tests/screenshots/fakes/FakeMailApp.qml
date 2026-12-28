@@ -148,7 +148,8 @@ QtObject {
     function renameFolder() {}
     function deleteFolder() {}
     property int sends: 0
-    function sendMail() { return ++sends }
+    property var lastSend: []
+    function sendMail() { lastSend = Array.from(arguments); return ++sends }
     function sendClientEncrypted() { return true }
     property int draftSaves: 0
     property var lastDraftSave: []

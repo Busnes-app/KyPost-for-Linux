@@ -6,7 +6,7 @@ import "../utils/format.js" as Format
 // the currently-active TokenField, driven by ContactsApp.searchContacts().
 // One shared instance lives in Compose.qml, repositioned under whichever
 // TokenField last raised queryChanged -- see TokenField.qml's `dropdown`
-// duck-typed contract (visible, moveSelectionUp()/moveSelectionDown()/
+// duck-typed contract (visible, owner, moveSelectionUp()/moveSelectionDown()/
 // currentSelection()/close()) for how keyboard nav reaches this component.
 //
 // Judgment call: plain Item/Rectangle, not QtQuick.Controls' Popup -- every
@@ -24,9 +24,13 @@ Item {
     property string query: ""
     property bool isOpen: false
     property int currentIndex: -1
+    // The TokenField this list was opened for.
+    property var owner: null
+    // Set by search() alone, so the list stays as it is until the text changes.
+    property var results: []
 
     readonly property string trimmedQuery: query.trim()
-    readonly property var results: trimmedQuery.length > 0 ? ContactsApp.searchContacts(trimmedQuery, 5) : []
+    readonly property var emailPattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ // TokenField's
 
     visible: root.isOpen && root.trimmedQuery.length > 0
     implicitWidth: 280
@@ -34,10 +38,23 @@ Item {
 
     signal itemChosen(string email)
 
-    onResultsChanged: currentIndex = results.length > 0 ? 0 : -1
     onVisibleChanged: if (!visible) currentIndex = -1
 
-    function open() { root.isOpen = true }
+    // A complete address means itself: its own contact is the only suggestion.
+    // Without one, longer addresses that contain it are listed, but none is
+    // highlighted until an arrow key or a click picks it. Unfinished text
+    // highlights the first match.
+    function search(query, field) {
+        root.owner = field
+        root.query = query
+        const typed = root.trimmedQuery.toLowerCase()
+        const complete = root.emailPattern.test(typed)
+        const found = typed === "" ? [] : ContactsApp.searchContacts(typed, complete ? 0 : 5)
+        const own = found.filter((c) => c.email.trim().toLowerCase() === typed)
+        root.results = own.length > 0 ? own : found.slice(0, 5)
+        root.isOpen = typed !== ""
+        root.currentIndex = root.results.length > 0 && (own.length > 0 || !complete) ? 0 : -1
+    }
     function close() { root.isOpen = false }
 
     function moveSelectionUp() {
@@ -93,6 +110,7 @@ Item {
             Repeater {
                 model: root.results
                 delegate: Rectangle {
+                    objectName: "suggestion" + index
                     width: column.width
                     height: rowContent.implicitHeight + 12
                     radius: Theme.shapeButton
@@ -129,6 +147,9 @@ Item {
                     }
 
                     TapHandler {
+                        // Takes the press. The list lies over the fields below,
+                        // and one of them would get the focus.
+                        gesturePolicy: TapHandler.ReleaseWithinBounds
                         onTapped: root.itemChosen(modelData.email)
                     }
                 }

@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QProcessEnvironment>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -23,6 +24,7 @@ private slots:
     void emptyInputIsMalformed();
     void aPlaintextOverTheCeilingIsRefusedWholesale();
     void aTamperedCiphertextYieldsNothingAtAll();
+    void aKeyGnupgRefusesIsNotAMalformedMessage();
 
 private:
     GnupgFixture m_fixture;
@@ -157,6 +159,21 @@ void OpenPgpDecryptorTest::aTamperedCiphertextYieldsNothingAtAll()
              "a manipulated message was handed up as genuine");
     QVERIFY2(result.plaintext.isEmpty(),
              "a manipulated message leaked plaintext even though it was refused");
+}
+
+// The key is at fault, so the message must not be called unreadable.
+void OpenPgpDecryptorTest::aKeyGnupgRefusesIsNotAMalformedMessage()
+{
+    GnupgFixture home;
+    QVERIFY(home.build());
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home.path()); });
+    const QByteArray ciphertext = home.encryptToTestKey("still readable elsewhere\n");
+    QVERIFY(!ciphertext.isEmpty());
+    QVERIFY(GnupgFixture::refuseSecretKeys(home.path()));
+
+    const PgpDecryptResult result = OpenPgpDecryptor().decrypt(ciphertext, home.path());
+    QCOMPARE(result.status, PgpDecryptStatus::KeyRefused);
+    QVERIFY(result.plaintext.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(OpenPgpDecryptorTest)

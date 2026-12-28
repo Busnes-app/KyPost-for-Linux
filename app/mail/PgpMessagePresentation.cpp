@@ -93,6 +93,9 @@ QString pgpReadFailureMessage(PgpReadStatus status)
                      "where you keep that key.");
     case PgpReadStatus::CancelledOrWrongPassphrase:
         return i18n("Unlocking your key was cancelled, or the passphrase was wrong.");
+    case PgpReadStatus::KeyRefused:
+        return i18n("GnuPG on this computer refused to use your key. This is not a fault in the "
+                     "message. Install your system's updates, or read it in webmail.");
     case PgpReadStatus::Malformed:
         return i18n("This message is not readable OpenPGP data.");
     case PgpReadStatus::EngineUnavailable:

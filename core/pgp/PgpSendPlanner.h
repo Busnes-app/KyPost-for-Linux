@@ -51,6 +51,9 @@ enum class PgpSendPlanStatus
     // the recipient cannot see.
     SigningUnavailable,
 
+    // The key is there and GnuPG refused to use it.
+    KeyRefused,
+
     EncryptionFailed,
     EngineUnavailable,
 };

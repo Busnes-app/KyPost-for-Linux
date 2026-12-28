@@ -383,7 +383,7 @@ public:
         // the switch in finishClientEncryptedSend().
         enum class Failure {
             None, NotConfigured, RecipientWithoutKey, NoSigningKey, Cancelled,
-            KeyImportRefused, EncryptionFailed, SendFailed, EngineUnavailable,
+            KeyRefused, KeyImportRefused, EncryptionFailed, SendFailed, EngineUnavailable,
             ServerEncryptsInstead, TooLarge, ScheduleUnavailable, KeyMaterialChanged,
             ReplyThreadingRefused
         } failure = Failure::None;

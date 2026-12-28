@@ -41,6 +41,8 @@ PgpReadStatus statusFromDecrypt(PgpDecryptStatus status)
         return PgpReadStatus::NoSecretKey;
     case PgpDecryptStatus::CancelledOrWrongPassphrase:
         return PgpReadStatus::CancelledOrWrongPassphrase;
+    case PgpDecryptStatus::KeyRefused:
+        return PgpReadStatus::KeyRefused;
     case PgpDecryptStatus::Malformed:
         return PgpReadStatus::Malformed;
     case PgpDecryptStatus::TooLarge:

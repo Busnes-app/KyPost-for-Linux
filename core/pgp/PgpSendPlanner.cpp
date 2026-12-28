@@ -24,6 +24,8 @@ PgpSendPlanStatus statusFromEncrypt(PgpEncryptStatus status)
         return PgpSendPlanStatus::Built;
     case PgpEncryptStatus::NoSigningKey:
         return PgpSendPlanStatus::SigningUnavailable;
+    case PgpEncryptStatus::KeyRefused:
+        return PgpSendPlanStatus::KeyRefused;
     case PgpEncryptStatus::RecipientKeyUnusable:
         return PgpSendPlanStatus::RecipientWithoutKey;
     case PgpEncryptStatus::EngineUnavailable:

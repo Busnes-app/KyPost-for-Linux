@@ -27,7 +27,6 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
-- **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
 - One source now builds two brands with `-DKY_BRAND=krotri` (the default) or `-DKY_BRAND=ky`. The Krotri build is **Krotri Mail**, with the Krotri icon and the new Heather theme; the Ky build is **KyPost**, with the Ky icon and the Busnes theme.
 - The shared themes are now Matter, Keystone, Forest, Damson and Nord. Ocean and Ky are gone, and the Krotri build no longer offers Busnes.
 - An unpaired Krotri Mail offers **Continue with Krotri Account**, which opens `mail.krotri.app` in your browser, where you make the pairing link. Below it, **Use a self-hosted server** takes the https address of your own server and opens its page instead; it refuses krotri.app addresses. The folder drawer now names the server you are on. Pasting a link and opening a `kypost://` link still work, with the same checks.
@@ -37,9 +36,33 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 - The Flatpak can now start itself for a push message that arrives while it is closed; its D-Bus service named a path that does not exist inside the Flatpak.
 
 ### Upgrade impact
-- To save such a draft, set up a key in webmail or turn off **Encrypt**. Accounts with a key of their own, and drafts without **Encrypt**, save as before. No data, account, key or configuration migration is required.
 - A saved Busnes Light or Dark opens as that half of Heather in Krotri Mail. Ocean and Ky open in Heather and follow the system's light or dark mode. The saved choice is not rewritten until you pick a theme. Pick another theme in Settings > Appearance. Other saved themes stay.
 - The app ID `com.kysecurity.mail`, the `kypost` command, D-Bus name, settings, stored mail and keyring entries are the same in both brands, so pairing and mail carry over.
+
+## Source notes at 4cc08d6851da637c5761bfed0fc9db0d406c9f2b
+
+### Changes
+- In **To**, **Cc** and **Bcc**, Tab, Enter and comma add the address that was typed, and so does leaving the field. For a complete address, longer addresses that contain it are still suggested; an arrow key or a click takes one. The suggestion list closes when you leave its field, and a clicked suggestion replaces the typed text.
+- **Send** names an entry that isn't an email address and waits until you complete or remove it.
+
+### Upgrade impact
+- No data, account, key or configuration migration is required.
+
+## Source notes at d1c04763a57816df2e915e9be942237058501b6a
+
+### Changes
+- When GnuPG on this computer refuses to use your key ("Bad secret key"), the app now says so. Opening a message no longer calls it unreadable, and sending or saving an encrypted draft names the cause. libgcrypt 1.12.0, which Ubuntu 26.04 ships, does this to good keys now and then; installing system updates fixes it once your distribution ships 1.12.1 or a patched version. As before, nothing is sent or saved unencrypted when this happens. The manual's troubleshooting page explains it, including the case of a key with a passphrase, which looks like a wrong passphrase.
+
+### Upgrade impact
+- No data, account, key or configuration migration is required.
+
+## Source notes at c323f7b1b647a55753d6f97b5e43236946f9045d
+
+### Changes
+- **Save draft** with **Encrypt** on no longer stores a readable draft when the account has no OpenPGP key of its own to encrypt it to. Nothing is uploaded, the message stays in the composer, and Compose says why and offers **Set up a key** (opens webmail) and **Turn off Encrypt**. **Encrypt** also stays as it is while a save or send is running, so a draft can't be stored readable while the box shows it on.
+
+### Upgrade impact
+- To save such a draft, set up a key in webmail or turn off **Encrypt**. Accounts with a key of their own, and drafts without **Encrypt**, save as before. No data, account, key or configuration migration is required.
 
 ## Source notes at 3628f7b451057dba95e708ffc64578171a0c32b1
 

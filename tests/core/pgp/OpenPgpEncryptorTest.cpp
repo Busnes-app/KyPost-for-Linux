@@ -43,6 +43,7 @@ private slots:
     void dsaAndElgamalKeysMeetTheSameFloor_data();
     void dsaAndElgamalKeysMeetTheSameFloor();
     void aSignatureDigestBelowSha224IsNotSent();
+    void aSigningKeyGnupgRefusesYieldsNoMessage();
 
 private:
     QString importInto(const QString& home, const GnupgFixture& from, const QString& uid) const;
@@ -198,6 +199,19 @@ void OpenPgpEncryptorTest::aSignatureDigestBelowSha224IsNotSent()
     conf.write("digest-algo SHA224\n");
     conf.close();
     QCOMPARE(signAndEncrypt("new private mail\n", self, { self }, home.path()).status, PgpEncryptStatus::Encrypted);
+}
+
+void OpenPgpEncryptorTest::aSigningKeyGnupgRefusesYieldsNoMessage()
+{
+    GnupgFixture home;
+    QVERIFY(home.build(QStringLiteral("Refused <refused@example.com>")));
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home.path()); });
+    const QString self = home.fingerprintOf(QStringLiteral("refused@example.com"));
+    QVERIFY(GnupgFixture::refuseSecretKeys(home.path()));
+
+    const auto result = signAndEncrypt("new private mail\n", self, { self }, home.path());
+    QCOMPARE(result.status, PgpEncryptStatus::KeyRefused);
+    QVERIFY(result.armoredCiphertext.isEmpty());
 }
 
 QString OpenPgpEncryptorTest::importInto(const QString& home, const GnupgFixture& from,
