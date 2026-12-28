@@ -89,6 +89,8 @@ TestCase {
         const to = findChild(shell.contentItem, "toField")
         const input = findChild(to, "recipientInput")
         input.forceActiveFocus()
+        // Clicked by position: wait for the bar to lay the button out at its right end.
+        tryVerify(() => send.mapToItem(null, send.width, 0).x > shell.width - 40)
 
         let before = MailApp.sends
         input.text = "ann"
