@@ -31,6 +31,7 @@ TestCase {
         shell = null
         General.isDesktopMode = true
         MailApp.lastError = ""
+        ContactsApp.people = null
     }
 
     // 360x420 is a 360x720 phone with its keyboard open.
@@ -73,6 +74,41 @@ TestCase {
         compare(MailApp.sends, before + 1)
         MailApp.sendCompleted(MailApp.sends, false)
         tryCompare(send, "enabled", true)
+    }
+
+    // The top bar's Send follows the recipient rules too: unfinished text is
+    // named and stays, a complete address goes out as typed although the open
+    // list suggests a longer one.
+    function test_phone_send_adds_the_typed_recipient() {
+        open(true, 360, 420)
+        ContactsApp.people = [{name: "Joann", email: "joann@x.test"}]
+        shell.detailMode = "empty"
+        tryVerify(() => !findChild(shell.contentItem, "composePage")) // the first one is deleted later
+        shell.openCompose("", "Hello", "Hi")
+        const send = findChild(shell.contentItem, "composeSend")
+        const to = findChild(shell.contentItem, "toField")
+        const input = findChild(to, "recipientInput")
+        input.forceActiveFocus()
+
+        let before = MailApp.sends
+        input.text = "ann"
+        mouseClick(send)
+        const error = findChild(shell.contentItem, "composeTopError")
+        tryCompare(error, "visible", true)
+        verify(error.text.indexOf("\"ann\"") >= 0, error.text)
+        compare(MailApp.sends, before)
+
+        to.removeTokenAt(0)
+        input.text = "ann@x.test"
+        verify(findChild(shell.contentItem, "autocompleteDropdown").visible)
+        tryVerify(() => { // refused until the editor has the text
+            if (MailApp.sends === before)
+                mouseClick(send)
+            return MailApp.sends > before
+        })
+        compare(to.joinedText, "ann@x.test")
+        verify(MailApp.lastSend.indexOf("ann@x.test") >= 0, MailApp.lastSend)
+        MailApp.sendCompleted(MailApp.sends, false)
     }
 
     function test_desktop_keeps_send_under_the_message() {
