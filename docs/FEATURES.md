@@ -40,7 +40,7 @@ Commands and unlinked file paths below are relative to the repository root.
   plaintext to work around the refusal. Incoming signature verification and
   TLS have separate policies; this RSA guard makes no project-wide claim about them.
 - **Compose autocomplete** — type a name or an address in Compose, then select a synced
-  contact.
+  contact. A complete address is added as typed.
 - **Push notifications over [UnifiedPush](https://unifiedpush.org/)** — two tiers with
   fallback: the system distributor, then 90-second polling. Mail still arrives when no
   UnifiedPush distributor is installed. Only the push server of your own distributor sees a
