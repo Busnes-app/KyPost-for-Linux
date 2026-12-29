@@ -21,7 +21,9 @@ QString installedFolder;
 QString installedGnupgHome;
 
 // The id in packaging/flatpak, exactly: what is below this path gets erased.
-constexpr QLatin1String kBelowHome("/.var/app/com.kysecurity.mail/.gnupg");
+#define KYPOST_APP_ID "com.kysecurity.mail"
+constexpr char kAppId[] = KYPOST_APP_ID;
+constexpr QLatin1String kBelowHome("/.var/app/" KYPOST_APP_ID "/.gnupg");
 
 enum class Folder { Open, Missing, NotTheApps, Failed };
 
@@ -39,9 +41,49 @@ QByteArray mountOf(int fd)
     return {};
 }
 
-// Opened step by step below the home folder and never through a link, so that the
-// descriptor is the app's folder whatever is renamed meanwhile. The home folder itself
-// may be behind a link, as /home is on some systems.
+struct Mount
+{
+    QByteArray id;
+    QByteArray root; // which folder of its file system it shows
+    QByteArray where;
+    QByteArray type;
+};
+
+// False when the kernel doesn't tell.
+bool readMounts(std::vector<Mount>* mounts)
+{
+    QFile info(QStringLiteral("/proc/self/mountinfo"));
+    if (!info.open(QIODevice::ReadOnly))
+        return false;
+    const auto path = [](QByteArray text) {
+        return text.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\");
+    };
+    for (const QByteArray& line : info.readAll().split('\n')) {
+        const QList<QByteArray> fields = line.split(' ');
+        const auto dash = fields.indexOf("-", 6); // the fields before it vary in number
+        if (dash >= 0)
+            mounts->push_back({ fields.at(0), path(fields.at(3)), path(fields.at(4)), fields.value(dash + 1) });
+    }
+    return !mounts->empty();
+}
+
+// The one mount with this id; an empty one when there is none.
+Mount mountWithId(const QByteArray& id)
+{
+    std::vector<Mount> mounts;
+    if (!id.isEmpty() && readMounts(&mounts))
+        for (const Mount& mount : mounts)
+            if (mount.id == id)
+                return mount;
+    return {};
+}
+
+// Opened step by step below the home folder, never through a link and never into a mount
+// that Flatpak didn't make, so that the descriptor is the app's folder whatever is renamed
+// meanwhile. The home folder itself may be behind a link, as /home is on some systems.
+//
+// Flatpak's own mounts (1.16): the folder of this app, whose mount shows a folder of that
+// name, and with --filesystem=home a tmpfs on ~/.var/app that hides the other apps.
 Folder openFolder(const QString& folder, int* opened)
 {
     if (!folder.endsWith(kBelowHome))
@@ -53,6 +95,7 @@ Folder openFolder(const QString& folder, int* opened)
         return Folder::NotTheApps;
 
     int fd = open(QFile::encodeName(home).constData(), O_PATH | O_DIRECTORY | O_CLOEXEC);
+    bool hidden = false; // the step before was the tmpfs: only a mount in it is the app's
     const QStringList steps = QString(kBelowHome).split(QLatin1Char('/'), Qt::SkipEmptyParts);
     for (const QString& step : steps) {
         if (fd < 0)
@@ -60,13 +103,21 @@ Folder openFolder(const QString& folder, int* opened)
         const int access = step == steps.last() ? O_RDONLY : O_PATH;
         const int next = openat(fd, QFile::encodeName(step).constData(), access | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         const int reason = errno;
-        // Another folder mounted in the place of ours. Inside the sandbox the app's folder is a
-        // mount itself, so only this last step can tell; `.gnupg` lies on the same one there.
-        const bool elsewhere = next >= 0 && step == steps.last() && (mountOf(next).isEmpty() || mountOf(next) != mountOf(fd));
+        const QByteArray before = mountOf(fd), after = next >= 0 ? mountOf(next) : QByteArray();
         close(fd);
         fd = next;
-        if (elsewhere) {
-            close(fd);
+        bool allowed = !hidden;
+        hidden = false;
+        if (next >= 0 && (before.isEmpty() || after.isEmpty())) {
+            allowed = false;
+        } else if (next >= 0 && after != before) {
+            const Mount mount = mountWithId(after);
+            hidden = step == QLatin1String("app") && mount.type == "tmpfs";
+            allowed = hidden || (step == QLatin1String(kAppId) && mount.root.endsWith(QByteArray("/") + kAppId));
+        }
+        if (!allowed) {
+            if (fd >= 0)
+                close(fd);
             return Folder::NotTheApps;
         }
         errno = reason;
@@ -80,20 +131,42 @@ Folder openFolder(const QString& folder, int* opened)
     return errno == ENOTDIR || errno == ELOOP ? Folder::NotTheApps : Folder::Failed;
 }
 
-// Whether anything is mounted below `folder`. What is behind it is not the app's.
+bool sameFolder(const QString& one, const QString& other)
+{
+    struct stat a{}, b{};
+    return stat(QFile::encodeName(one).constData(), &a) == 0 && stat(QFile::encodeName(other).constData(), &b) == 0
+        && a.st_dev == b.st_dev && a.st_ino == b.st_ino;
+}
+
+// Whether anything is mounted below `folder`. What is behind it is not the app's. Inside
+// the sandbox gpg reaches the folder as ~/.gnupg, and a mount below that shows only there.
 bool holdsAMount(const QString& folder)
 {
-    const QByteArray inside = QFile::encodeName(QFileInfo(folder).canonicalFilePath()) + '/';
-    QFile mounts(QStringLiteral("/proc/self/mountinfo"));
-    if (!mounts.open(QIODevice::ReadOnly))
+    std::vector<Mount> mounts;
+    if (!readMounts(&mounts))
         return true;
-    for (const QByteArray& line : mounts.readAll().split('\n')) {
-        QByteArray where = line.split(' ').value(4);
-        where.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\");
-        if (where.startsWith(inside))
-            return true;
+    QStringList names{ folder };
+    if (sameFolder(folder, installedGnupgHome))
+        names << installedGnupgHome;
+    for (const QString& name : names) {
+        const QByteArray inside = QFile::encodeName(QFileInfo(name).canonicalFilePath()) + '/';
+        for (const Mount& mount : mounts)
+            if (mount.where.startsWith(inside))
+                return true;
     }
     return false;
+}
+
+// Whether gpg's folder is the one Flatpak keeps for the app. If that is not the folder an
+// erase finds, no key may go there.
+bool gnupgHomeIsPersisted()
+{
+    const int fd = open(QFile::encodeName(installedGnupgHome).constData(), O_PATH | O_DIRECTORY | O_CLOEXEC);
+    if (fd < 0)
+        return false;
+    const QByteArray root = mountWithId(mountOf(fd)).root;
+    close(fd);
+    return root.endsWith(kBelowHome.data());
 }
 
 // Everything below `fd` on `mount` but the directories; closes `fd`.
@@ -178,8 +251,11 @@ bool gnupgMayTakeKeys()
     if (lstat(QFile::encodeName(installedFolder).constData(), &own) == 0 && S_ISDIR(own.st_mode)
         && stat(QFile::encodeName(installedGnupgHome).constData(), &used) == 0
         && (own.st_dev != used.st_dev || own.st_ino != used.st_ino))
-        return true; // the user's own keyring, as in the other packages
-    return folder == Folder::Open && closeToOthers(fd);
+        return !gnupgHomeIsPersisted(); // the user's own keyring, as in the other packages
+    // A key behind a mount in the folder would outlive every erase.
+    if (folder != Folder::Open || holdsAMount(installedFolder))
+        return false;
+    return closeToOthers(fd);
 }
 
 bool appKeyFolderIsTheApps(const QString& folder)
@@ -198,7 +274,11 @@ bool clearAppKeyFolder(const QString& folder)
     const MailKeyGate gate;
     int fd = -1;
     switch (openFolder(folder, &fd)) {
-    case Folder::Open: return deleteFiles(fd, mountOf(fd));
+    case Folder::Open: {
+        // Asked first: what a mount hides can't be seen from inside the folder.
+        const bool all = !holdsAMount(folder);
+        return deleteFiles(fd, mountOf(fd)) && all;
+    }
     case Folder::Missing: return true;
     case Folder::NotTheApps: // it may lead to a keyring that is not the app's
     case Folder::Failed: break;

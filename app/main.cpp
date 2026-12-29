@@ -214,8 +214,8 @@ int main(int argc, char* argv[])
     // and checked again before every import.
     useAppKeyFolder(appKeyFolder());
     if (!gnupgMayTakeKeys())
-        qCritical("main: the app's GnuPG folder is behind a link, or open to other users and could not be closed; "
-                  "no key will be imported");
+        qCritical("main: the app's GnuPG folder is behind a link or a mount, holds one, or is open to other users "
+                  "and could not be closed; no key will be imported");
 
     // Task 48: KI18n translation domain. Per KLocalizedString::
     // setApplicationDomain()'s own doc comment ("This function should be

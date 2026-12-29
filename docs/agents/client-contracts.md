@@ -416,11 +416,15 @@ the computer gets one, until a wipe or the user removes them.
   relative to the descriptor. A link anywhere below the home folder, or a `~/.gnupg` that
   leads to the folder, is refused: no key goes in, an erase fails and names the link
   (`appKeyFolderIsTheApps()`). Never tell a user to delete by hand what is behind it.
-- **Nor through a mount.** A bind mount is no link, so the last step and every folder opened
-  while deleting must be on the same mount as the one it is in (`mnt_id` from
-  `/proc/self/fdinfo`, not `st_dev`, which a bind mount on one file system shares; no ID
-  means no). Inside the sandbox `.gnupg` is on the same mount as the app's folder, with
-  every `--filesystem` override too.
+- **Nor through a mount.** A bind mount is no link, so every step from the home folder and
+  every folder opened while deleting must be on the same mount as the one it is in (`mnt_id`
+  from `/proc/self/fdinfo`, not `st_dev`, which a bind mount on one file system shares; no
+  ID means no). Two mounts are allowed, because Flatpak makes them: the app's folder, if
+  that mount shows a folder named after the app ID, and with `--filesystem=home` a tmpfs on
+  `~/.var/app`, in which the app's folder must then be a mount.
+- **No import where an erase can't follow.** Something mounted in the folder, also below
+  `~/.gnupg` when that is the same folder, refuses every import. An erase then deletes what
+  is the app's, touches nothing behind the mount and reports failure.
 - **No key goes into a folder somebody else could read.** `gnupgMayTakeKeys()` wants a
   real directory of this user with mode 0700 and closes it if it can. `main()` asks at
   the start, `PgpEnrollmentController::start()` before any request, and `importInto()`

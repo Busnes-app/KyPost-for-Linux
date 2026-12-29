@@ -9,6 +9,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
 #include <chrono>
 #include <fcntl.h>
 #include <functional>
@@ -31,12 +32,17 @@ bool write(const QString& path)
 
 constexpr int kNoNamespace = 77;
 
-// What `look` returns in a child process that sees `from` mounted on `to`.
-int withMount(const QString& from, const QString& to, const std::function<int()>& look)
+struct Mount
+{
+    QString from; // empty: a new tmpfs
+    QString to;   // made when missing
+};
+
+// What `look` returns in a child process that sees `mounts`, made in this order.
+int withMounts(const QList<Mount>& mounts, const std::function<int()>& look)
 {
     const QByteArray ids[] = { QByteArray::number(geteuid()) + ' ' + QByteArray::number(geteuid()) + " 1",
                                QByteArray::number(getegid()) + ' ' + QByteArray::number(getegid()) + " 1" };
-    const QByteArray source = QFile::encodeName(from), target = QFile::encodeName(to);
     const pid_t child = fork();
     if (child == 0) {
         const auto put = [](const char* file, const QByteArray& text) {
@@ -46,10 +52,16 @@ int withMount(const QString& from, const QString& to, const std::function<int()>
                 close(fd);
             return ok;
         };
+        const auto make = [](const Mount& wanted) {
+            const QByteArray source = QFile::encodeName(wanted.from), target = QFile::encodeName(wanted.to);
+            return QDir().mkpath(wanted.to)
+                && (wanted.from.isEmpty() ? mount("tmpfs", target.constData(), "tmpfs", 0, nullptr)
+                                          : mount(source.constData(), target.constData(), nullptr, MS_BIND, nullptr)) == 0;
+        };
         const bool ready = unshare(CLONE_NEWUSER | CLONE_NEWNS) == 0 && put("/proc/self/setgroups", "deny")
             && put("/proc/self/uid_map", ids[0]) && put("/proc/self/gid_map", ids[1])
             && mount(nullptr, "/", nullptr, MS_REC | MS_PRIVATE, nullptr) == 0
-            && mount(source.constData(), target.constData(), nullptr, MS_BIND, nullptr) == 0;
+            && std::all_of(mounts.begin(), mounts.end(), make);
         _exit(ready ? look() : kNoNamespace);
     }
     int status = 0;
@@ -79,6 +91,14 @@ private slots:
     void nothingBehindALinkIsTouched();
     void nothingBehindAMountIsTouched_data();
     void nothingBehindAMountIsTouched();
+    void aMountOnTheWayIsRefused_data();
+    void aMountOnTheWayIsRefused();
+    void theFlatpaksOwnMountsAreFine_data();
+    void theFlatpaksOwnMountsAreFine();
+    void onlyATmpfsMayHideTheOtherApps();
+    void noKeyGoesWhereTheEraseCannotReach_data();
+    void noKeyGoesWhereTheEraseCannotReach();
+    void anotherFolderInThePlaceOfOursIsNoReasonToTakeKeys();
     void aLinkToTheHomeFolderItselfIsFine();
     void theEraseWaitsForAnImport();
     void keysOnlyGoIntoAFolderNobodyElseCanRead();
@@ -182,7 +202,7 @@ void AppKeyFolderTest::nothingBehindAMountIsTouched_data()
     QTest::addColumn<bool>("theApps");
     QTest::addColumn<bool>("takesKeys");
     QTest::newRow("on the folder") << QString() << false << false;
-    QTest::newRow("in the folder") << QStringLiteral("/private-keys-v1.d") << false << true;
+    QTest::newRow("in the folder") << QStringLiteral("/private-keys-v1.d") << false << false;
     QTest::newRow("beside it") << QStringLiteral("/../cache") << true << true; // the namespace itself changes nothing
 }
 
@@ -201,7 +221,7 @@ void AppKeyFolderTest::nothingBehindAMountIsTouched()
     const QString key = theirs + QStringLiteral("/A.key");
     QVERIFY(write(key) && write(folder + QStringLiteral("/own.key")));
 
-    const int seen = withMount(theirs, folder + place, [&] {
+    const int seen = withMounts({{ theirs, folder + place }}, [&] {
         useAppKeyFolder(folder, folder);
         const int before = (appKeyFolderIsTheApps(folder) ? 1 : 0) | (gnupgMayTakeKeys() ? 2 : 0);
         return before | (clearAppKeyFolder(folder) ? 4 : 0);
@@ -211,6 +231,148 @@ void AppKeyFolderTest::nothingBehindAMountIsTouched()
     QVERIFY(QFileInfo::exists(key));
     QCOMPARE(seen, (theApps ? 1 | 4 : 0) | (takesKeys ? 2 : 0));
     QCOMPARE(QFileInfo::exists(folder + QStringLiteral("/own.key")), place.isEmpty()); // hidden by the mount
+}
+
+void AppKeyFolderTest::aMountOnTheWayIsRefused_data()
+{
+    QTest::addColumn<QString>("step"); // below the home folder; what is mounted there
+    QTest::addColumn<QString>("rest"); // from there to the key folder
+    QTest::addColumn<bool>("tmpfs");
+    QTest::newRow("~/.var") << QStringLiteral("/.var") << QStringLiteral("/app/com.kysecurity.mail/.gnupg") << false;
+    QTest::newRow("the folder of all apps") << QStringLiteral("/.var/app") << QStringLiteral("/com.kysecurity.mail/.gnupg") << false;
+    QTest::newRow("the app's folder") << QStringLiteral("/.var/app/com.kysecurity.mail") << QStringLiteral("/.gnupg") << false;
+    // Flatpak's own one is empty but for the mount of the app's folder.
+    QTest::newRow("a tmpfs for all apps") << QStringLiteral("/.var/app") << QStringLiteral("/com.kysecurity.mail/.gnupg") << true;
+}
+
+// The last step alone can't tell: behind a mount further up everything is on that mount.
+void AppKeyFolderTest::aMountOnTheWayIsRefused()
+{
+    QFETCH(QString, step);
+    QFETCH(QString, rest);
+    QFETCH(bool, tmpfs);
+    QTemporaryDir home;
+    const QString folder = makeAppKeyFolder(home.path());
+    const QString theirs = home.filePath(QStringLiteral("disk"));
+    const QString key = theirs + rest + QStringLiteral("/A.key");
+    QVERIFY(QDir().mkpath(theirs + rest) && write(key) && write(folder + QStringLiteral("/own.key")));
+    QFile::setPermissions(theirs + rest, kOwner);
+
+    const int seen = withMounts({{ tmpfs ? QString() : theirs, home.path() + step }}, [&] {
+        const QString there = folder + QStringLiteral("/A.key");
+        if (tmpfs && !(makeAppKeyFolder(home.path()) == folder && write(there)))
+            return 64;
+        useAppKeyFolder(folder, folder);
+        const int before = (appKeyFolderIsTheApps(folder) ? 1 : 0) | (gnupgMayTakeKeys() ? 2 : 0);
+        return before | (clearAppKeyFolder(folder) ? 4 : 0) | (QFileInfo::exists(there) ? 8 : 0);
+    });
+    if (seen == kNoNamespace)
+        QSKIP("user namespaces are not allowed here, so nothing can be mounted");
+    QCOMPARE(seen, 8);
+    QVERIFY(QFileInfo::exists(key));
+    QVERIFY(QFileInfo::exists(folder + QStringLiteral("/own.key")));
+}
+
+void AppKeyFolderTest::theFlatpaksOwnMountsAreFine_data()
+{
+    QTest::addColumn<bool>("homeIsOpen");
+    QTest::newRow("as shipped") << false;
+    QTest::newRow("--filesystem=home") << true; // a tmpfs hides the folders of other apps
+}
+
+// As seen in a sandbox of Flatpak 1.16: the app's folder is a mount of its own.
+void AppKeyFolderTest::theFlatpaksOwnMountsAreFine()
+{
+    QFETCH(bool, homeIsOpen);
+    QTemporaryDir host, box;
+    const QString real = makeAppKeyFolder(host.path());
+    const QString key = real + QStringLiteral("/A.key");
+    QVERIFY(QDir().mkpath(real + QStringLiteral("/private-keys-v1.d")) && write(key));
+    QFile::setPermissions(real, kOwner);
+    const QString folder = appKeyFolderIn(box.path()), gnupg = box.filePath(QStringLiteral(".gnupg"));
+    QList<Mount> mounts{{ QFileInfo(real).path(), QFileInfo(folder).path() }};
+    if (homeIsOpen)
+        mounts.prepend({ QString(), box.filePath(QStringLiteral(".var/app")) });
+    else
+        mounts.append({ real, gnupg }); // --persist
+
+    const int seen = withMounts(mounts, [&] {
+        useAppKeyFolder(folder, gnupg);
+        const int before = (appKeyFolderIsTheApps(folder) ? 1 : 0) | (gnupgMayTakeKeys() ? 2 : 0);
+        return before | (clearAppKeyFolder(folder) ? 4 : 0);
+    });
+    if (seen == kNoNamespace)
+        QSKIP("user namespaces are not allowed here, so nothing can be mounted");
+    QCOMPARE(seen, 1 | 2 | 4);
+    QVERIFY(!QFileInfo::exists(key));
+}
+
+// The app's folder is a mount of its own here too, but not in the place Flatpak makes.
+void AppKeyFolderTest::onlyATmpfsMayHideTheOtherApps()
+{
+    QTemporaryDir host, box;
+    const QString real = makeAppKeyFolder(host.path()), key = real + QStringLiteral("/A.key");
+    QVERIFY(write(key) && QDir().mkpath(box.filePath(QStringLiteral("disk"))));
+    const QString folder = appKeyFolderIn(box.path());
+
+    const int seen = withMounts({{ box.filePath(QStringLiteral("disk")), box.filePath(QStringLiteral(".var/app")) },
+                                 { QFileInfo(real).path(), QFileInfo(folder).path() }}, [&] {
+        useAppKeyFolder(folder, folder);
+        const int before = (appKeyFolderIsTheApps(folder) ? 1 : 0) | (gnupgMayTakeKeys() ? 2 : 0);
+        return before | (clearAppKeyFolder(folder) ? 4 : 0);
+    });
+    if (seen == kNoNamespace)
+        QSKIP("user namespaces are not allowed here, so nothing can be mounted");
+    QCOMPARE(seen, 0);
+    QVERIFY(QFileInfo::exists(key));
+}
+
+void AppKeyFolderTest::noKeyGoesWhereTheEraseCannotReach_data()
+{
+    QTest::addColumn<bool>("onlyGnupgSeesIt");
+    QTest::newRow("in the folder") << false;
+    QTest::newRow("in the place gpg uses") << true; // --persist shows one folder in two places
+}
+
+// An import, then the erase: a key is never left behind by an erase that says it is done.
+void AppKeyFolderTest::noKeyGoesWhereTheEraseCannotReach()
+{
+    QFETCH(bool, onlyGnupgSeesIt);
+    QTemporaryDir home;
+    const QString folder = makeAppKeyFolder(home.path()), gnupg = home.filePath(QStringLiteral(".gnupg"));
+    const QString theirs = home.filePath(QStringLiteral("disk")), secrets = QStringLiteral("/private-keys-v1.d");
+    QVERIFY(QDir().mkpath(folder + secrets) && QDir().mkpath(theirs));
+    QFile::setPermissions(folder, kOwner);
+
+    const int seen = withMounts({{ folder, gnupg }, { theirs, (onlyGnupgSeesIt ? gnupg : folder) + secrets }}, [&] {
+        useAppKeyFolder(folder, gnupg);
+        const bool takes = gnupgMayTakeKeys();
+        // What gpg would write, had it been asked, or did before the mount was noticed.
+        if (!write((onlyGnupgSeesIt ? gnupg : folder) + secrets + QStringLiteral("/A.key")))
+            return 64;
+        return (takes ? 2 : 0) | (clearAppKeyFolder(folder) ? 4 : 0) | (appKeyFolderIsTheApps(folder) ? 1 : 0);
+    });
+    if (seen == kNoNamespace)
+        QSKIP("user namespaces are not allowed here, so nothing can be mounted");
+    QCOMPARE(seen, 0);
+    QVERIFY(QFileInfo::exists(theirs + QStringLiteral("/A.key")));
+}
+
+// ~/.gnupg is not the folder found, but that doesn't make it the user's own keyring.
+void AppKeyFolderTest::anotherFolderInThePlaceOfOursIsNoReasonToTakeKeys()
+{
+    QTemporaryDir home;
+    const QString folder = makeAppKeyFolder(home.path()), gnupg = home.filePath(QStringLiteral(".gnupg"));
+    const QString theirs = makeAppKeyFolder(home.filePath(QStringLiteral("disk")));
+
+    const int seen = withMounts({{ folder, gnupg }, { home.filePath(QStringLiteral("disk/.var")), home.filePath(QStringLiteral(".var")) }}, [&] {
+        useAppKeyFolder(folder, gnupg);
+        return (gnupgMayTakeKeys() ? 2 : 0) | (clearAppKeyFolder(folder) ? 4 : 0);
+    });
+    if (seen == kNoNamespace)
+        QSKIP("user namespaces are not allowed here, so nothing can be mounted");
+    QCOMPARE(seen, 0);
+    QVERIFY(QFileInfo::exists(theirs));
 }
 
 void AppKeyFolderTest::aLinkToTheHomeFolderItselfIsFine()
