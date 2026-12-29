@@ -694,11 +694,28 @@ every message as undecryptable — check that first, it is the cheapest of these
       properties (`core/theme/AppTheme.cpp`, sourced from ky-ui, a binding
       contract). Pair names are intentionally not translated.
 - [ ] **A fresh install (or cleared `QSettings`/theme storage) launches
-      into Busnes, Mode System.** With the desktop in dark mode it paints
-      Busnes Dark; switch System Settings → Colours to a light scheme and it
-      repaints Busnes Light without a restart. A saved older theme carries
-      over: "Busnes Dark" opens as Busnes with Mode Dark, "Patina Ky" as Ky
-      with Mode Dark, and a removed palette such as "Sky" as Busnes, System.
+      into the brand's pair, Mode System** (Heather in a Krotri build, Busnes
+      in a Ky build). With the desktop in dark mode it paints the dark half;
+      switch System Settings → Colours to a light scheme and it repaints the
+      light half without a restart. A saved older theme carries over: "Nord
+      Dark" opens as Nord with Mode Dark, "Busnes Dark" in a Krotri build as
+      Heather with Mode Dark, and a retired palette (Ocean, Ky, Sky) as the
+      brand's pair, System.
+- [ ] **Krotri sign-in.** An unpaired Krotri build shows "Continue
+      with Krotri Account", which opens
+      `https://mail.krotri.app/settings/account` in the browser, and below it
+      "Use a self-hosted server". There an https address opens that server's
+      `/settings/account`; `http://`, an address with a user name, and any
+      spelling of a krotri.app name are refused, the last with a pointer to
+      Krotri Account. Pair, sync and remove the pairing with your own server;
+      the folder drawer and Settings > Connection name it. EULA and Privacy Policy open
+      https://krotri.com/eula.html and https://krotri.com/privacy.html, above
+      "Krotri, built on Ky Technologies.". A Ky build shows neither.
+- [ ] **On a phone (Plasma Mobile and Phosh)**, portrait and landscape: the
+      app starts in the mobile layout, nothing is cut off or scrolls sideways,
+      the on-screen keyboard never covers the focused field, and a long press
+      on a mail row opens its menu. Send in Compose is in the top bar and stays
+      visible with the keyboard open.
 - [ ] **The layout follows the window width.** Drag a desktop window from
       wide to narrow: list and detail side by side at 840px and up, the
       left rail from 600px, the bottom bar below 600px, with no restart and
@@ -709,19 +726,12 @@ every message as undecryptable — check that first, it is the cheapest of these
 - [ ] **Text follows the system font size.** At the stock 10 pt font, text
       looks as before; raise System Settings → Fonts → General to 12 pt and
       the app's text grows by 1.2× without a restart.
-- [ ] **App name and icon read "KyPost" everywhere it's user-visible**:
-      window title (`AppShell.qml`), the About-style
-      sidebar text, and the launcher/Dock/taskbar icon and app-switcher
-      entry (sourced from `packaging/flatpak/icons/hicolor/*/apps/
-      com.kysecurity.mail.png` + `.svg`, regenerated from the new `ky.png` mark
-      — confirm it's the new mark, not the old llama wordmark). Package ID
-      (`com.kysecurity.mail`) and `QSettings`/keychain storage keys
-      are **intentionally unchanged** by this rename — don't expect or flag
-      those as needing to say "kypost"/"KyPost" anywhere. The deep-link
-      scheme **was** renamed separately (`llamalabels://` → `kypost://`,
-      see the pairing repo-wide rebrand plan) — confirm it says
-      `x-scheme-handler/kypost` in the flatpak `.desktop` file, not the
-      old scheme.
+- [ ] **App name and icon are the brand's everywhere they are visible**:
+      window title, sidebar, launcher, taskbar and app switcher ("Krotri Mail"
+      with `packaging/flatpak/icons-krotri/`, or "KyPost" with
+      `packaging/flatpak/icons/`). The app ID (`com.kysecurity.mail`), the
+      settings and keyring entries and the `x-scheme-handler/kypost` link type
+      are the same in both builds.
 
 ## Packaging (new this phase)
 

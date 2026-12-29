@@ -56,15 +56,17 @@ struct OutgoingMessage
 //
 // New mail carries the brand config's strings.encryptedMailSubject
 // (packaging/brand/brand.cmake), the same string as the server's
-// pgpmail.OuterPlaceholderSubject. Mail written before the rename, and
-// relays not yet updated, carry the legacy one, so recognising the
-// placeholder goes through isOuterPlaceholderSubject(), which accepts both.
+// pgpmail.OuterPlaceholderSubject. Mail crosses brands (a Krotri account writes
+// to a self-hosted one), and older mail carries Ky's, so recognising the
+// placeholder goes through isOuterPlaceholderSubject(), which accepts both in
+// every build.
 inline const QString kOuterPlaceholderSubject = QStringLiteral(KY_BRAND_ENCRYPTED_SUBJECT);
-inline const QString kLegacyOuterPlaceholderSubject = QStringLiteral("[Encrypted] Email Sent by KyPost");
+inline const QString kKyOuterPlaceholderSubject = QStringLiteral("[Encrypted] Email Sent by KyPost");
+inline const QString kKrotriOuterPlaceholderSubject = QStringLiteral("[Encrypted] Email sent by Krotri Mail");
 
 inline bool isOuterPlaceholderSubject(const QString& subject)
 {
-    return subject == kOuterPlaceholderSubject || subject == kLegacyOuterPlaceholderSubject;
+    return subject == kKyOuterPlaceholderSubject || subject == kKrotriOuterPlaceholderSubject;
 }
 
 // A header value that cannot inject another header.

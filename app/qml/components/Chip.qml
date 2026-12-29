@@ -42,5 +42,6 @@ Rectangle {
     FocusRing { cornerRadius: root.radius }
 
     HoverHandler { id: hover }
-    TapHandler { onTapped: root.clicked() }
+    // 44px to the finger, whatever is drawn.
+    TapHandler { margin: Math.max(0, (44 - root.height) / 2); onTapped: root.clicked() }
 }

@@ -60,7 +60,8 @@ Item {
         // it's stretched to 100% height.
         return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\""
             + Format.emailContentSecurityPolicy(false) + "\"><style>"
-            + "html, body { height: 100%; margin: 0; background: " + Theme.bg + "; }"
+            + "html, body { height: 100%; margin: 0; background: " + Theme.bg + ";"
+            + " scrollbar-color: " + Theme.line + " " + Theme.bg + "; }"
             + "body { font-family: '" + Theme.fontUi.replace(/[^A-Za-z0-9 -]/g, "") + "', system-ui, sans-serif;"
             + " font-size: " + Math.round(16 * Theme.fontScale) + "px; line-height: 1.5; padding: 10px; "
             + "box-sizing: border-box; color: " + Theme.inkStrong + "; }"

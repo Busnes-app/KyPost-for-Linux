@@ -4,37 +4,38 @@
 #include <QString>
 #include <QStringList>
 
-// The Ky suite theme catalog, ky-ui 0.11.0 src/themes.js and src/tokens.css:
-// twelve halves in six light/dark pairs. IDs, names and aliases are what
+// The suite theme catalog, ky-ui a24f350 src/themes.js and src/tokens.css:
+// twelve halves in six light/dark pairs per brand build -- Heather (Krotri) or
+// Busnes (Ky), then the five shared pairs. IDs, names and aliases are what
 // settings hold; never rename one.
 namespace AppTheme
 {
     struct Half
     {
-        QString id;          // ky-ui catalog ID, e.g. "white-cliffs"
-        QString name;        // "Ocean Light"
+        QString id;          // ky-ui catalog ID, e.g. "light-matter"
+        QString name;        // "Matter Light"
         bool dark;
-        QString pairId;      // "ocean-pair"
-        QStringList aliases; // earlier names, e.g. "White Cliffs"
+        QString pairId;      // "matter-pair"
+        QStringList aliases; // earlier names, e.g. "Light Matter"
         ThemePalette palette;
     };
 
     struct Pair
     {
         QString id;   // ends in "-pair", which no half ID does
-        QString name; // "Ocean"
+        QString name; // "Matter"
         QString lightId;
         QString darkId;
     };
 
-    // ky-ui THEME_PAIRS order: Busnes, Matter, Ocean, Forest, Ky, Nord.
+    // ky-ui pairsForBrand() order: Heather or Busnes, Matter, Keystone, Forest, Damson, Nord.
     const QList<Pair>& pairs();
     // ky-ui THEME_CATALOG order, light then dark per pair.
     const QList<Half>& halves();
     const Half* findHalf(const QString& idNameOrAlias);
     const Pair* findPair(const QString& pairId);
 
-    QString defaultPairId(); // "busnes-pair"
+    QString defaultPairId(); // "heather-pair" (Krotri) or "busnes-pair" (Ky)
 
     // System follows the desktop's colour scheme; Light and Dark force a half.
     enum class Mode { System, Light, Dark };
@@ -49,9 +50,10 @@ namespace AppTheme
 
     // A saved value as a selection, ky-ui's rules (briefs/pairs-spec.md):
     // a pair ID follows the system; a half's ID, name or alias forces that
-    // half, so "Busnes Light" or the old "Ocean" keeps its look; anything
-    // else ("Follow system", a removed palette such as "Sky", garbage) is
-    // Busnes following the system.
+    // half, so "Nord Dark" or the old "Dark Matter" keeps its look, and in the
+    // Krotri build "Busnes Dark" is Heather Dark; anything else ("Follow
+    // system", a retired palette such as "Ocean" or "Ky Dark", the other
+    // brand's pair, garbage) is the default pair following the system.
     Selection selectionFor(const QString& saved);
 
     // What to save for a selection: the pair ID under System, else the

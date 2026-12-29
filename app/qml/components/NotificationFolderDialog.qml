@@ -73,8 +73,8 @@ Item {
     Rectangle {
         id: panel
         anchors.centerIn: parent
-        width: 360
-        implicitHeight: content.implicitHeight + 32
+        width: Math.min(360, root.width - 32)
+        height: Math.min(content.implicitHeight + 32, root.height - 32)
         radius: Theme.shapeSheet
         color: Theme.panel
         border.width: 1
@@ -91,9 +91,8 @@ Item {
             onWheel: function (wheel) { wheel.accepted = true }
         }
 
-        ColumnLayout {
+        DialogColumn {
             id: content
-            anchors.fill: parent
             anchors.margins: 16
             spacing: 10
 

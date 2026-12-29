@@ -58,7 +58,7 @@ finish-args:
 
   # KDBusService(KDBusService::Unique) in app/main.cpp claims this
   # well-known bus name for duplicate-launch detection and D-Bus
-  # activation (packaging/dbus/com.kysecurity.mail.service, wired by
+  # activation (packaging/dbus/com.kysecurity.mail.service.in, wired by
   # Task 45). KUnifiedPush::Connector (app/push/UnifiedPushConnector.cpp)
   # registers under this same serviceName on the session bus without
   # claiming it itself -- its constructor's own comment documents
@@ -371,6 +371,9 @@ modules:
     run-tests: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
+      # krotri (hosted) or ky (self-hosted); build.sh rewrites this line for
+      # KY_BRAND=ky. The app ID and everything stored stay the same.
+      - -DKY_BRAND=krotri
       # Points at the sqlcipher module above, already installed into /app by
       # the time this module configures. Losing this line no longer produces
       # a quietly-unencrypted package: CMakeLists.txt stops a Release build

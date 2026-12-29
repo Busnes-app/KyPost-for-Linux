@@ -27,6 +27,13 @@ public:
     // replacement process can select the other root component.
     explicit GeneralController(SettingsStore& settingsStore, bool isDesktopMode, QObject* parent = nullptr);
 
+    // The mode for this launch: the saved preference, else what the session
+    // says. Plasma Mobile exports QT_QUICK_CONTROLS_MOBILE=true (Kirigami
+    // reads "1" or "true"); Phosh exports nothing of the kind and is known by
+    // XDG_CURRENT_DESKTOP ("Phosh:GNOME").
+    static bool startsInMobileMode(const QString& preferredMode, const QString& controlsMobile,
+                                   const QString& currentDesktop);
+
     QString preferredMode() const;
     Q_INVOKABLE void setPreferredMode(const QString& mode); // "auto" | "desktop" | "mobile"
 

@@ -7,3 +7,4 @@ Exec=kypost %u
 Icon=com.kysecurity.mail
 Categories=Network;Email;
 MimeType=x-scheme-handler/kypost;
+X-Purism-FormFactor=Workstation;Mobile;

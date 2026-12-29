@@ -1,5 +1,7 @@
 #include "pairing/PairingController.h"
 
+#include "pairing/ServerAddress.h"
+
 #include "domain/DeviceApproval.h"
 #include "domain/DeviceRegistrationService.h"
 #include "domain/DevicePairing.h"
@@ -470,6 +472,32 @@ bool PairingController::pairFromDeepLink(const QUrl& url)
 bool PairingController::pairFromPastedLink(const QString& text)
 {
     return pairFromDeepLink(QUrl(text));
+}
+
+QVariantMap PairingController::selfHostedServer(const QString& typed) const
+{
+    const ServerAddress::Result server = ServerAddress::parse(typed);
+    QString error;
+    switch (server.problem) {
+    case ServerAddress::Problem::None:
+        break;
+    case ServerAddress::Problem::Invalid:
+        error = i18n("Enter your server's address, such as mail.example.com.");
+        break;
+    case ServerAddress::Problem::NotHttps:
+        error = i18n("The address must start with https://.");
+        break;
+    case ServerAddress::Problem::UserInfo:
+        error = i18n("Enter only the server's address, without a user name or password.");
+        break;
+    case ServerAddress::Problem::Hosted:
+        error = i18n("This address signs in with %1. Use %1 instead.", QStringLiteral(KY_BRAND_ACCOUNT_NAME));
+        break;
+    }
+    return {{QStringLiteral("origin"), server.origin},
+            {QStringLiteral("page"),
+             server.origin.isEmpty() ? QString() : server.origin + QStringLiteral("/settings/account")},
+            {QStringLiteral("error"), error}};
 }
 
 bool PairingController::confirmPendingPair()

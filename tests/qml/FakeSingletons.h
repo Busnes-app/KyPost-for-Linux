@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pairing/ServerAddress.h"
+
 #include <QColor>
 #include <QDateTime>
 #include <QStringList>
@@ -96,6 +98,14 @@ public:
     Q_INVOKABLE void cancelPendingPair() { }
     Q_INVOKABLE void confirmPendingPair() { }
     Q_INVOKABLE void pairFromPastedLink(const QString&) { }
+    // The real address rules; `page` stays empty so a test opens no browser.
+    Q_INVOKABLE QVariantMap selfHostedServer(const QString& typed)
+    {
+        const ServerAddress::Result server = ServerAddress::parse(typed);
+        return {{QStringLiteral("origin"), server.origin},
+                {QStringLiteral("page"), QString()},
+                {QStringLiteral("error"), server.origin.isEmpty() ? QStringLiteral("refused") : QString()}};
+    }
     Q_INVOKABLE void reset() { }
 
     // Present so a root that binds it still loads under test. The dialog's
@@ -188,12 +198,12 @@ public:
 
 private:
     QColor m_colour = QColor(QStringLiteral("#202020"));
-    QColor m_avatarStart = QColor(QStringLiteral("#bf3f18"));
-    QColor m_avatarEnd = QColor(QStringLiteral("#e65124"));
+    QColor m_avatarStart = QColor(QStringLiteral("#5b4482"));
+    QColor m_avatarEnd = QColor(QStringLiteral("#7d62a8"));
     QColor m_avatarBorder = QColor(QStringLiteral("#123456"));
-    QString m_pairId = QStringLiteral("busnes-pair");
+    QString m_pairId = QStringLiteral("heather-pair");
     QString m_mode = QStringLiteral("system");
-    QString m_halfName = QStringLiteral("Busnes Light");
+    QString m_halfName = QStringLiteral("Heather Light");
     QVariantList m_pairs;
     QString m_font = QStringLiteral("sans-serif");
     int m_shape = 4;

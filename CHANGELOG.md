@@ -27,6 +27,21 @@ explains the signed remote and the standalone-bundle update-origin limitation.
 ## Current source
 
 ### Changes
+- One source now builds two brands with `-DKY_BRAND=krotri` (the default) or `-DKY_BRAND=ky`. The Krotri build is **Krotri Mail**, with the Krotri icon and the new Heather theme; the Ky build is **KyPost**, with the Ky icon and the Busnes theme.
+- The shared themes are now Matter, Keystone, Forest, Damson and Nord. Ocean and Ky are gone, and the Krotri build no longer offers Busnes.
+- An unpaired Krotri Mail offers **Continue with Krotri Account**, which opens `mail.krotri.app` in your browser, where you make the pairing link. Below it, **Use a self-hosted server** takes the https address of your own server and opens its page instead; it refuses krotri.app addresses. The folder drawer now names the server you are on. Pasting a link and opening a `kypost://` link still work, with the same checks.
+- "EULA · Privacy Policy" links and "Krotri, built on Ky Technologies." now end the pairing and Settings pages of the Krotri build.
+- Phones: the app starts in its phone layout on Phosh as well as Plasma Mobile. Pages, prompts and dialogs fit 360 pixels and scroll on short screens, the side bar shows all five places with the phone on its side, the on-screen keyboard no longer covers the field you are typing in, buttons are at least 44 pixels tall, a long press on a message opens its menu, and **Send** is in the top bar of Compose. App stores and Phosh now list the app as phone-ready.
+- Narrow desktop windows: the message toolbar wraps instead of pushing the message off the right edge. Message scrollbars follow the theme, and a long recipient address wraps inside its field.
+- The Flatpak can now start itself for a push message that arrives while it is closed; its D-Bus service named a path that does not exist inside the Flatpak.
+
+### Upgrade impact
+- A saved Busnes Light or Dark opens as that half of Heather in Krotri Mail. Ocean and Ky open in Heather and follow the system's light or dark mode. The saved choice is not rewritten until you pick a theme. Pick another theme in Settings > Appearance. Other saved themes stay.
+- The app ID `com.kysecurity.mail`, the `kypost` command, D-Bus name, settings, stored mail and keyring entries are the same in both brands, so pairing and mail carry over.
+
+## Source notes at 4cc08d6851da637c5761bfed0fc9db0d406c9f2b
+
+### Changes
 - In **To**, **Cc** and **Bcc**, Tab, Enter and comma add the address that was typed, and so does leaving the field. For a complete address, longer addresses that contain it are still suggested; an arrow key or a click takes one. The suggestion list closes when you leave its field, and a clicked suggestion replaces the typed text.
 - **Send** names an entry that isn't an email address and waits until you complete or remove it.
 

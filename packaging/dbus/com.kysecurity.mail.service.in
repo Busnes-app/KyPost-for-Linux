@@ -1,0 +1,6 @@
+# app/CMakeLists.txt fills in the install path. It must be the real one: in the
+# Flatpak that is /app/bin, and a wrong path means a push message cannot start
+# the app while it is closed.
+[D-BUS Service]
+Name=com.kysecurity.mail
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/kypost

@@ -9,6 +9,7 @@
 
 #include <functional>
 #include <QString>
+#include <QVariantMap>
 #include <QUrl>
 
 #include <memory>
@@ -229,6 +230,11 @@ public slots:
     // typed/pasted into a TextField -- wrapped in QUrl(text), same
     // validation path (including the confirm gate above).
     bool pairFromPastedLink(const QString& text);
+    // A typed self-hosted server address (ServerAddress.h): {origin, page,
+    // error}. `page` is that server's own pairing page, to open in the browser;
+    // error is display text and leaves the other two empty. No network call:
+    // the link that page hands back goes through pairFromDeepLink() as always.
+    Q_INVOKABLE QVariantMap selfHostedServer(const QString& typed) const;
     // Performs the network call for whatever pairFromDeepLink/
     // pairFromPastedLink most recently parsed into pairingState=="confirm".
     // Returns false with no network call if there is no pending request

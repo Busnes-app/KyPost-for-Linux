@@ -39,6 +39,12 @@ Item {
     // button there (see below), same reasoning as EmailDetail.isPoppedOut.
     property bool isPoppedOut: false
 
+    // On a phone Send sits in the shell's top bar (AppShell's composeSend), so
+    // an open keyboard never hides it; what a send refuses shows at the top too.
+    readonly property bool sendInTopBar: !General.isDesktopMode && !root.isPoppedOut
+    readonly property bool canSend: !root.sendInFlight && !root.draftInFlight
+    readonly property string errorText: root.validationError !== "" ? root.validationError : MailApp.lastError
+
     // Emitted once MailApp.sendMail() reports success -- AppShell are expected to pop/close this screen in response; this
     // component doesn't assume push-navigation vs a pane, per constraint 4.
     signal sendSucceeded()
@@ -433,11 +439,29 @@ Item {
         color: Theme.line
     }
 
+    component ErrorLine: Text {
+        textFormat: Text.PlainText
+        text: root.errorText
+        color: Theme.danger
+        font.family: Theme.fontUi
+        font.pixelSize: Theme.fontSender
+        wrapMode: Text.WordWrap
+    }
+    ErrorLine {
+        id: topError
+        objectName: "composeTopError"
+        visible: root.sendInTopBar && root.errorText !== ""
+        x: 16
+        y: 8
+        width: root.width - 32
+    }
+
     // Scrolls only when the window is shorter than the form (a phone);
     // otherwise the editor takes the spare height.
     Flickable {
         id: composeFlick
         anchors.fill: parent
+        anchors.topMargin: topError.visible ? topError.height + 8 : 0
         contentWidth: width
         contentHeight: composeColumn.height + 32
         clip: true
@@ -598,6 +622,7 @@ Item {
             }
 
             Flow {
+                id: attachmentFlow
                 Layout.fillWidth: true
                 spacing: 8
                 visible: root.attachmentPaths.length > 0
@@ -609,6 +634,7 @@ Item {
                         color: Theme.panel
                         border.width: 1
                         border.color: Theme.line
+                        width: Math.min(implicitWidth, attachmentFlow.width)
                         implicitWidth: chipRow.implicitWidth + 20
                         implicitHeight: chipRow.implicitHeight + 12
 
@@ -618,6 +644,8 @@ Item {
                             spacing: 6
 
                             Text {
+                                width: Math.min(implicitWidth, attachmentFlow.width - 20 - chipRow.spacing - removeMark.width)
+                                elide: Text.ElideMiddle
                                 textFormat: Text.PlainText
                                 text: root.fileNameOf(modelData)
                                 color: Theme.inkStrong
@@ -625,12 +653,14 @@ Item {
                                 font.pixelSize: Theme.fontDate
                             }
                             Text {
+                                id: removeMark
                                 text: "✕"
                                 color: Theme.ink
                                 font.family: Theme.fontUi
                                 font.pixelSize: Theme.fontDate
 
                                 TapHandler {
+                                    margin: 16
                                     onTapped: {
                                         const updated = root.attachmentPaths.slice()
                                         updated.splice(index, 1)
@@ -844,15 +874,9 @@ Item {
             }
         }
 
-        Text {
+        ErrorLine {
             Layout.fillWidth: true
-            visible: root.validationError !== "" || MailApp.lastError !== ""
-            textFormat: Text.PlainText
-            text: root.validationError !== "" ? root.validationError : MailApp.lastError
-            color: Theme.danger
-            font.family: Theme.fontUi
-            font.pixelSize: Theme.fontSender
-            wrapMode: Text.WordWrap
+            visible: !root.sendInTopBar && root.errorText !== ""
         }
 
         RowLayout {
@@ -887,8 +911,9 @@ Item {
             }
             PrimaryButton {
                 objectName: "sendButton"
+                visible: !root.sendInTopBar
                 text: i18n("Send")
-                enabled: !root.sendInFlight && !root.draftInFlight
+                enabled: root.canSend
                 onClicked: root.trySend()
             }
         }

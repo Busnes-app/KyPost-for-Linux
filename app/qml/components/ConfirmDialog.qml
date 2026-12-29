@@ -82,7 +82,7 @@ Item {
         id: panel
         anchors.centerIn: parent
         width: Math.min(380, root.width - 32)
-        implicitHeight: content.implicitHeight + 40
+        height: Math.min(content.implicitHeight + 40, root.height - 32)
         radius: Theme.shapeSheet
         color: Theme.panel
         border.width: 1
@@ -99,9 +99,8 @@ Item {
             onWheel: function (wheel) { wheel.accepted = true }
         }
 
-        ColumnLayout {
+        DialogColumn {
             id: content
-            anchors.fill: parent
             anchors.margins: 20
             spacing: 12
 
@@ -135,23 +134,34 @@ Item {
                 checked: root.checked
                 onToggled: root.checked = checked
             }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                Item { Layout.fillWidth: true }
+            // One row where the buttons fit, else one under the other.
+            GridLayout {
+                readonly property bool fits: rejectButton.implicitWidth + acceptButton.implicitWidth + columnSpacing
+                    + (alternateButton.visible ? alternateButton.implicitWidth + columnSpacing : 0) <= content.width
+                Layout.fillWidth: !fits
+                Layout.alignment: Qt.AlignRight
+                columns: fits ? 3 : 1
+                columnSpacing: 8
+                rowSpacing: 8
                 GhostButton {
+                    id: rejectButton
                     objectName: "confirmDialogReject"
+                    Layout.fillWidth: !parent.fits
                     text: root.rejectText
                     onClicked: root.reject()
                 }
                 GhostButton {
+                    id: alternateButton
                     objectName: "confirmDialogAlternate"
+                    Layout.fillWidth: !parent.fits
                     visible: root.alternateText !== ""
                     text: root.alternateText
                     onClicked: root.alternate()
                 }
                 PrimaryButton {
+                    id: acceptButton
                     objectName: "confirmDialogAccept"
+                    Layout.fillWidth: !parent.fits
                     text: root.acceptText
                     onClicked: root.accept()
                 }

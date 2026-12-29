@@ -304,11 +304,8 @@ endif()
 # Surfaces the root project(VERSION) to C++. PUBLIC so test binaries that
 # link kypostcore see the same value the library was built with.
 target_compile_definitions(kypostcore PUBLIC KYPOST_VERSION="${PROJECT_VERSION}")
-# The display names from packaging/brand/brand.cmake, the same way.
-target_compile_definitions(kypostcore PUBLIC
-  KY_BRAND_NAME="${KY_BRAND_NAME}"
-  KY_BRAND_CALENDAR_NAME="${KY_BRAND_CALENDAR_NAME}"
-  KY_BRAND_ENCRYPTED_SUBJECT="${KY_BRAND_ENCRYPTED_SUBJECT}")
+# The brand's names, links and default theme (KY_BRAND_*), the same way.
+target_link_libraries(kypostcore PUBLIC kybrand)
 
 # Q6: compile source into a c-archive; no prebuilt crypto binaries in Git.
 find_program(KYPOST_GO go REQUIRED)

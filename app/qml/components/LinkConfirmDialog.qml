@@ -66,7 +66,7 @@ Item {
         id: panel
         anchors.centerIn: parent
         width: Math.min(parent ? parent.width - 32 : 460, 460)
-        implicitHeight: content.implicitHeight + 32
+        height: Math.min(content.implicitHeight + 32, root.height - 32)
         radius: Theme.shapeSheet
         color: Theme.panel
         border.width: 1
@@ -84,9 +84,8 @@ Item {
             onWheel: function (wheel) { wheel.accepted = true }
         }
 
-        ColumnLayout {
+        DialogColumn {
             id: content
-            anchors.fill: parent
             anchors.margins: 16
             spacing: 10
 

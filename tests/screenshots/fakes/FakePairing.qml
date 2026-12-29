@@ -27,6 +27,12 @@ QtObject {
     function cancelApproval() { pairingState = "idle" }
     function pairFromDeepLink() {}
     function pairFromPastedLink() {}
+    // Two answers are enough for a picture; ServerAddress.h has the rules.
+    function selfHostedServer(typed) {
+        if (typed.indexOf("krotri.app") !== -1)
+            return {origin: "", page: "", error: "This address signs in with Krotri Account. Use Krotri Account instead."}
+        return {origin: "https://" + typed, page: "", error: ""}
+    }
     function reset() {}
     function removePairing() {}
     function reconnectToServer() {}

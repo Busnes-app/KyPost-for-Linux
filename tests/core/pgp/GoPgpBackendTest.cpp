@@ -21,6 +21,7 @@ class BinaryStore : public SecureStore
     QMap<QString, QByteArray> binary;
     bool refuse = false;
     bool corruptWrites = false;
+    mutable bool damageNextRead = false;
     std::function<void(const QString&)> onBeforeSet;
     bool set(const QString& key, const QString& value) override
     {
@@ -58,6 +59,13 @@ class BinaryStore : public SecureStore
             return {};
         if (!binary.contains(key))
             return {ReadStatus::Absent, {}};
+        if (damageNextRead)
+        {
+            damageNextRead = false;
+            QByteArray damaged(binary[key].constData(), binary[key].size());
+            damaged[0] = char(damaged.at(0) ^ 1);
+            return {ReadStatus::Found, SecureBytes(std::move(damaged))};
+        }
         return {ReadStatus::Found, SecureBytes(QByteArray(binary[key].constData(), binary[key].size()))};
     }
 };
@@ -208,6 +216,15 @@ void GoPgpBackendTest::importsV2OnlyAfterCheckingTheWholeSnapshot()
     QCOMPARE(importDeviceDelivery(6, SecureBytes(QJsonDocument(ring).toJson()), expected, "broken-home"),
              PgpKeyringImportStatus::ImportFailed);
     QVERIFY(broken.text.isEmpty()); // Unverified writes never reach the durable index.
+    // Only the read-back straight after the write is damaged, so the later index
+    // re-check sees good bytes and cannot refuse in its place.
+    BinaryStore flaky;
+    flaky.damageNextRead = true;
+    setGoPgpSecretStore(&flaky);
+    QCOMPARE(importDeviceDelivery(6, SecureBytes(QJsonDocument(ring).toJson()), expected, "flaky-home"),
+             PgpKeyringImportStatus::ImportFailed);
+    QVERIFY(!flaky.damageNextRead);
+    QVERIFY(flaky.text.isEmpty());
     setGoPgpSecretStore(&store);
     const auto bytes = store.binary;
     QCOMPARE(importDeviceDelivery(6, SecureBytes(QJsonDocument(ring).toJson()), expected, home,

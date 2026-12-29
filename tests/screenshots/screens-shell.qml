@@ -5,6 +5,9 @@ import com.kysecurity.mail 1.0
 // paired with it in scripts/screenshots-compare.py.
 QtObject {
     function reset(root) {
+        root.closeDetail() // drops a composer unasked, so its discard prompt never covers the next screen
+        const prompt = findItem(root, function (it) { return it.objectName === "leaveComposeDialog" })
+        if (prompt) prompt.reject()
         AppLock.locked = false; Mfa.open = false; MailApp.empty = false; MailApp.isBusy = false
         MailApp.lastError = ""; MailApp.clearSearch(); root.searchOpen = false
         ContactsApp.empty = false; ContactsApp.reload()
@@ -30,6 +33,22 @@ QtObject {
     }
     function findReader(item, id) {
         return findItem(item, function (it) { return it.replyQuote !== undefined && it.messageId === id })
+    }
+    // The Krotri build's second choice, with an address opened. Popups hang off
+    // the window's root item, above the shell's own content.
+    function typeServer(root, address) {
+        Pairing.isPaired = false
+        root.openPairing()
+        if (brandPairingPage === "")
+            return
+        let top = root.contentItem
+        while (top.parent)
+            top = top.parent
+        const named = function (name) { return findItem(top, function (it) { return it.objectName === name }) }
+        if (!named("serverField").visible)
+            named("toggleSelfHosted").clicked()
+        named("serverField").text = address
+        named("openServer").clicked()
     }
     property var screens: [
         {name: "inbox-all", setup: function (root) {}},
@@ -135,6 +154,15 @@ QtObject {
         {name: "pairing-not-approved", setup: function (root) {
             Pairing.isPaired = false; root.openPairing()
             Pairing.pairingError = "Not approved: denied or timed out. Scan a new code." }},
+        // Last of the pairing screens: the page stays on its self-hosted form.
+        {name: "pairing-self-hosted", setup: function (root) { typeServer(root, "mail.example.com") }},
+        {name: "pairing-hosted-refused", setup: function (root) { typeServer(root, "mail.krotri.app") }},
+        {name: "discard-draft", setup: function (root) {
+            root.openCompose("Maya Chen <maya.chen@example.com>", "Re: Saturday hike", "Count me in!", ({}))
+            root.navigate("inbox") }},
+        {name: "pin-prompt", setup: function (root) {
+            root.openSettingsPane(6)
+            findItem(root, function (it) { return typeof it.promptPin === "function" }).promptPin("changePin", "Change PIN") }},
         {name: "unlock", setup: function (root) { AppLock.locked = true }},
         {name: "inbox-empty", setup: function (root) { MailApp.empty = true; MailApp.reload() }},
         {name: "inbox-loading", setup: function (root) { MailApp.isBusy = true }},

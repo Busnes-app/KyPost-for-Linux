@@ -428,7 +428,8 @@ Item {
     // system sans where Space Grotesk is not installed.
     function bodyStyle() {
         const family = Theme.fontUi.replace(/[^A-Za-z0-9 -]/g, "")
-        return "body { font-family: '" + family + "', system-ui, sans-serif;"
+        return "html { scrollbar-color: " + colorToHex(Theme.line) + " " + colorToHex(Theme.panel) + "; }"
+            + "body { font-family: '" + family + "', system-ui, sans-serif;"
             + " font-size: " + Math.round(16 * Theme.fontScale) + "px; line-height: 1.5;"
             + " color: " + colorToHex(Theme.inkStrong) + "; background-color: " + colorToHex(Theme.panel) + ";"
             + " margin: 0; padding: 4px 0; word-break: break-word; }"
@@ -488,7 +489,7 @@ Item {
             Layout.fillWidth: true
             Layout.leftMargin: -10
             Layout.rightMargin: -10
-            columns: contentColumn.width + 20 >= replyGroup.implicitWidth + manageGroup.implicitWidth + 16 ? 3 : 1
+            columns: contentColumn.width + 20 >= replyGroup.implicitWidth + manageGroup.oneLine + 16 ? 3 : 1
             columnSpacing: 0
             rowSpacing: 0
 
@@ -585,8 +586,18 @@ Item {
             Layout.fillWidth: true
         }
 
-        Row {
+        Flow {
             id: manageGroup
+            // Every button side by side. Not implicitWidth, which shrinks
+            // once the Flow wraps (a 360px window with the pop-out button).
+            readonly property real oneLine: {
+                let total = 0
+                for (let i = 0; i < children.length; ++i)
+                    if (children[i].visible) total += children[i].width + spacing
+                return total
+            }
+            Layout.fillWidth: actionBar.columns === 1
+            Layout.preferredWidth: oneLine
             spacing: 4
 
                 IconButton {

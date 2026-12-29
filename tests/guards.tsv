@@ -644,7 +644,9 @@ app/mail/MailController.cpp	    if (m_readSearchGeneration)	    if (false)	MailD
 # is the whole control that keeps a protected message out of a compose seed.
 app/qml/utils/format.js	    return !!email && typeof email.pgpState === "number" && email.pgpState !== 1	    return !!email && typeof email.pgpState === "number"	QmlTests:ReplyQuote::test_protectedOrUnknownMailIsNotRepliedTo
 # Spec A: durable binary key bytes must match before the index/enrollment can advance.
-core/pgp/GoPgpBackend.cpp	        persisted.value.bytes() != inspected.data.bytes())	        false)	GoPgpBackendTest:importsV2OnlyAfterCheckingTheWholeSnapshot
+# The whole line is removed: validBlob() already compares the content hash, so
+# dropping only the byte comparison changes nothing a test can see.
+core/pgp/GoPgpBackend.cpp	    if (!validBlob(persisted, blobId) || persisted.value.bytes() != inspected.data.bytes())	    if (false)	GoPgpBackendTest:importsV2OnlyAfterCheckingTheWholeSnapshot
 core/pgp/DeviceEnrollmentCrypto.cpp	    preimage.append(publicKey);	    preimage.append(publicKey.right(32));	DeviceEnrollmentCryptoTest:matchesXWingAndSasV2Vectors
 # Spec A P3: a state write that omits openpgp makes the server store ["v4"].
 core/net/PgpDeviceEnrollmentClient.cpp	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}, {QStringLiteral("openpgp"), openPgpCapabilities()}},	        QJsonObject{{QStringLiteral("encryptionEnrolled"), enrolled}},	PgpDeviceEnrollmentClientTest:aStateReportKeepsTheReaderCapabilities
@@ -657,3 +659,6 @@ app/mail/MailController.cpp	                if (encrypted.status != PgpEncryptSt
 app/mail/MailController.cpp	                    else if (outcome.encryption == PgpEncryptStatus::KeyRefused)	                    else if (false)	MailDecryptionTest:aKeyGnupgRefusesIsNamedAndNothingIsUploaded
 core/pgp/PgpSendPlanner.cpp	        return PgpSendPlanStatus::KeyRefused;	        return PgpSendPlanStatus::EncryptionFailed;	MailEncryptedSendTest:aKeyGnupgRefusesSendsNothing
 app/mail/MailController.cpp	    case PgpSendPlanStatus::KeyRefused:		MailEncryptedSendTest:aKeyGnupgRefusesSendsNothing
+# "Use a self-hosted server" never takes a hosted name, however it is spelled, nor plain http.
+app/pairing/ServerAddress.h	    if (isHosted(host))	    if (false)	BrandTest:selfHostedAddress
+app/pairing/ServerAddress.h	    if (url.scheme() != QLatin1String("https"))	    if (false)	BrandTest:selfHostedAddress

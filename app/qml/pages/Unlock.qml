@@ -58,143 +58,156 @@ Item {
 
     property string errorText: ""
 
-    ColumnLayout {
-        anchors.centerIn: parent
-        width: Math.min(320, root.width - 48)
-        spacing: 16
+    // Centred, and scrolls when an on-screen keyboard leaves less room than it
+    // needs (the shell keeps the PIN field in view).
+    Flickable {
+        id: flick
+        anchors.fill: parent
+        contentWidth: width
+        contentHeight: Math.max(height, column.implicitHeight + 32)
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        MaterialIcon {
-            Layout.alignment: Qt.AlignHCenter
-            size: 40
-            name: "lock"
-            tint: Theme.accent
-        }
+        ColumnLayout {
+            id: column
+            x: (flick.width - width) / 2
+            y: (flick.contentHeight - height) / 2
+            width: Math.min(320, root.width - 48)
+            spacing: 16
 
-        Text {
-            Layout.fillWidth: true
-            textFormat: Text.PlainText
-            text: i18n("%1 is locked", brandName)
-            color: Theme.inkStrong
-            font.family: Theme.fontUi
-            font.pixelSize: Math.round(20 * Theme.fontScale)
-            font.weight: Font.Medium
-            horizontalAlignment: Text.AlignHCenter
-        }
-
-        Text {
-            Layout.fillWidth: true
-            visible: !AppLock.storeUnavailable
-            text: i18n("Enter your PIN to continue.")
-            color: Theme.ink
-            font.family: Theme.fontUi
-            font.pixelSize: Theme.fontSender
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-        }
-
-        // The lock fails closed when the secret store cannot be read, which
-        // is the right answer and a baffling one on its own: the stored PIN
-        // hash lives in that same store, so verifyPin() cannot succeed
-        // either and the correct PIN is refused like every other. Without
-        // this the screen silently implies the user has forgotten it.
-        Text {
-            Layout.fillWidth: true
-            visible: AppLock.storeUnavailable
-            textFormat: Text.PlainText
-            text: i18n("%1 cannot reach your system keyring, so it cannot check your PIN. "
-                       + "Start a keyring service (GNOME Keyring or KWallet), unlock it, then "
-                       + "restart %1.", brandName)
-            color: Theme.danger
-            font.family: Theme.fontUi
-            font.pixelSize: Theme.fontSender
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-        }
-
-        ThemedTextField {
-            id: pinField
-            objectName: "pinField"
-            Layout.fillWidth: true
-            enabled: !root.lockedOut && !AppLock.storeUnavailable
-            placeholderText: i18n("PIN")
-
-            // echoMode/inputMethodHints live on the inner TextField --
-            // ThemedTextField is a Rectangle wrapper and exposes only
-            // text/placeholderText/inputField.
-            Component.onCompleted: {
-                inputField.echoMode = TextInput.Password
-                inputField.inputMethodHints = Qt.ImhDigitsOnly
-                // The placeholder vanishes while typing; the name does not.
-                inputField.Accessible.name = i18n("PIN")
-                // Android's unlock field: centred digits, at the height of
-                // every other field.
-                inputField.horizontalAlignment = TextInput.AlignHCenter
-                inputField.font.pixelSize = Theme.fontSubject
-                // Keys typed after the lock land here, never in whatever had
-                // focus underneath.
-                inputField.forceActiveFocus()
+            MaterialIcon {
+                Layout.alignment: Qt.AlignHCenter
+                size: 40
+                name: "lock"
+                tint: Theme.accent
             }
 
-            // The style hides a centred field's placeholder once it has
-            // focus, and this one always does; keep "PIN" until typing.
             Text {
-                anchors.centerIn: parent
-                visible: pinField.text.length === 0
-                text: i18n("PIN")
-                color: Theme.ink
-                opacity: 0.7
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                text: i18n("%1 is locked", brandName)
+                color: Theme.inkStrong
                 font.family: Theme.fontUi
-                font.pixelSize: Theme.fontBody
+                font.pixelSize: Math.round(20 * Theme.fontScale)
+                font.weight: Font.Medium
+                horizontalAlignment: Text.AlignHCenter
             }
-        }
 
-        Connections {
-            target: pinField.inputField
-            function onAccepted() { root.submit() }
-        }
+            Text {
+                Layout.fillWidth: true
+                visible: !AppLock.storeUnavailable
+                text: i18n("Enter your PIN to continue.")
+                color: Theme.ink
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
 
-        Text {
-            Layout.fillWidth: true
-            visible: root.errorText !== ""
-            textFormat: Text.PlainText
-            text: root.errorText
-            color: Theme.danger
-            font.family: Theme.fontUi
-            font.pixelSize: Theme.fontSender
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-        }
+            // The lock fails closed when the secret store cannot be read, which
+            // is the right answer and a baffling one on its own: the stored PIN
+            // hash lives in that same store, so verifyPin() cannot succeed
+            // either and the correct PIN is refused like every other. Without
+            // this the screen silently implies the user has forgotten it.
+            Text {
+                Layout.fillWidth: true
+                visible: AppLock.storeUnavailable
+                textFormat: Text.PlainText
+                text: i18n("%1 cannot reach your system keyring, so it cannot check your PIN. "
+                           + "Start a keyring service (GNOME Keyring or KWallet), unlock it, then "
+                           + "restart %1.", brandName)
+                color: Theme.danger
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
 
-        Text {
-            Layout.fillWidth: true
-            visible: root.lockedOut
-            textFormat: Text.PlainText
-            text: i18n("Too many attempts. Try again in %1 seconds.", root.secondsLeft)
-            color: Theme.ink
-            font.family: Theme.fontUi
-            font.pixelSize: Theme.fontSender
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-        }
+            ThemedTextField {
+                id: pinField
+                objectName: "pinField"
+                Layout.fillWidth: true
+                enabled: !root.lockedOut && !AppLock.storeUnavailable
+                placeholderText: i18n("PIN")
 
-        Text {
-            Layout.fillWidth: true
-            // Warn before the wipe rather than after. The threshold is the
-            // policy's, not a number duplicated here.
-            visible: !root.lockedOut && AppLock.failedAttempts >= 5
-            text: i18n("Warning: after 10 failed attempts, all local data is erased.")
-            color: Theme.danger
-            font.family: Theme.fontUi
-            font.pixelSize: Theme.fontSender
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.WordWrap
-        }
+                // echoMode/inputMethodHints live on the inner TextField --
+                // ThemedTextField is a Rectangle wrapper and exposes only
+                // text/placeholderText/inputField.
+                Component.onCompleted: {
+                    inputField.echoMode = TextInput.Password
+                    inputField.inputMethodHints = Qt.ImhDigitsOnly
+                    // The placeholder vanishes while typing; the name does not.
+                    inputField.Accessible.name = i18n("PIN")
+                    // Android's unlock field: centred digits, at the height of
+                    // every other field.
+                    inputField.horizontalAlignment = TextInput.AlignHCenter
+                    inputField.font.pixelSize = Theme.fontSubject
+                    // Keys typed after the lock land here, never in whatever had
+                    // focus underneath.
+                    inputField.forceActiveFocus()
+                }
 
-        PrimaryButton {
-            Layout.fillWidth: true
-            text: i18n("Unlock")
-            enabled: !root.lockedOut && pinField.text.length > 0
-            onClicked: root.submit()
+                // The style hides a centred field's placeholder once it has
+                // focus, and this one always does; keep "PIN" until typing.
+                Text {
+                    anchors.centerIn: parent
+                    visible: pinField.text.length === 0
+                    text: i18n("PIN")
+                    color: Theme.ink
+                    opacity: 0.7
+                    font.family: Theme.fontUi
+                    font.pixelSize: Theme.fontBody
+                }
+            }
+
+            Connections {
+                target: pinField.inputField
+                function onAccepted() { root.submit() }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.errorText !== ""
+                textFormat: Text.PlainText
+                text: root.errorText
+                color: Theme.danger
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.lockedOut
+                textFormat: Text.PlainText
+                text: i18n("Too many attempts. Try again in %1 seconds.", root.secondsLeft)
+                color: Theme.ink
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                Layout.fillWidth: true
+                // Warn before the wipe rather than after. The threshold is the
+                // policy's, not a number duplicated here.
+                visible: !root.lockedOut && AppLock.failedAttempts >= 5
+                text: i18n("Warning: after 10 failed attempts, all local data is erased.")
+                color: Theme.danger
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontSender
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            PrimaryButton {
+                Layout.fillWidth: true
+                text: i18n("Unlock")
+                enabled: !root.lockedOut && pinField.text.length > 0
+                onClicked: root.submit()
+            }
         }
     }
 
