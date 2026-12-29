@@ -32,11 +32,6 @@ bool importSucceeded(PgpKeyringImportStatus status)
 {
     return status == PgpKeyringImportStatus::Imported || status == PgpKeyringImportStatus::Unchanged;
 }
-
-QString keyRemovalFailed()
-{
-    return i18n("The mail key could not be removed from this computer. The pairing itself is gone.");
-}
 }
 
 PgpEnrollmentController::PgpEnrollmentController(PairingStore& pairingStore, SettingsStore& settingsStore,
@@ -49,8 +44,7 @@ PgpEnrollmentController::PgpEnrollmentController(PairingStore& pairingStore, Set
     m_codeTimer.setInterval(1000);
     connect(&m_codeTimer, &QTimer::timeout, this, &PgpEnrollmentController::refreshCode);
     pairingMayHaveChanged();
-    if (canRetryKeyRemoval())
-        m_keyRemovalStatus = keyRemovalFailed();
+    showPendingRemoval();
 }
 
 void PgpEnrollmentController::setState(State state, const QString& status)
@@ -192,6 +186,11 @@ void PgpEnrollmentController::poll()
                 finishWithFailure(i18n("The envelope was not sealed for this device or this OpenPGP identity."));
                 return;
             }
+            // An earlier account's removal must not take a key this one is about to use.
+            if (!keepKeysInUse(expected.keyFingerprints + QStringList{expected.activeFingerprint, expected.activeV4, expected.activeV6})) {
+                finishWithFailure(i18n("%1's settings could not be saved, so nothing was imported. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME)));
+                return;
+            }
             setState(Importing, i18n("Saving the OpenPGP keys securely…"));
             m_executor.run(
                 this,
@@ -297,21 +296,48 @@ void PgpEnrollmentController::pairingMayHaveChanged()
 {
     if (m_state != Idle && !m_pairingStore.stillCurrent(m_identity))
         cancel();
-    // Whatever is paired now may use the key a failed removal left behind.
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
     if (!pairing.has_value())
         return;
-    if (m_settingsStore.pgpKeyRemovalRequest()) {
-        m_settingsStore.forgetAddedPgpKeys();
+    // Not saved, it is dropped again at the next start, before anything could be removed.
+    (void)keepKeysInUse();
+    if (m_removeOnceReplaced && *m_removeOnceReplaced != std::pair(pairing->subscriberId, pairing->serverBaseUrl))
+        requestKeyRemoval(*std::exchange(m_removeOnceReplaced, std::nullopt));
+    else
+        showPendingRemoval(); // it is now the previous account's
+}
+
+bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
+{
+    const std::optional<DevicePairing> pairing = m_pairingStore.load();
+    if (!pairing.has_value())
+        return true;
+    bool changed = false;
+    QList<SettingsStore::PgpKeyRemovalRequest> kept;
+    for (SettingsStore::PgpKeyRemovalRequest request : m_settingsStore.pgpKeyRemovalRequests()) {
+        if (request.subscriberId == pairing->subscriberId && request.serverBaseUrl == pairing->serverBaseUrl) {
+            changed = true;
+            continue;
+        }
+        QList<AddedPgpKey> keys;
+        for (const AddedPgpKey& key : request.keys)
+            if (!fingerprints.contains(key.fingerprint, Qt::CaseInsensitive))
+                keys.append(key);
+        if (keys.size() != request.keys.size()) {
+            changed = true;
+            request.keys = keys;
+            if (keys.isEmpty()
+                && !goPgpAccountHasPrivateKey(goPgpAccount(request.subscriberId, request.serverBaseUrl)).value_or(true))
+                continue; // nothing of that account is left to remove
+        }
+        kept.append(request);
+    }
+    if (!changed)
+        return true;
+    const bool saved = m_settingsStore.setPgpKeyRemovalRequests(kept);
+    if (kept.isEmpty())
         setKeyRemovalStatus({});
-    }
-    if (m_removeOnceReplaced && *m_removeOnceReplaced != std::pair(pairing->subscriberId, pairing->serverBaseUrl)) {
-        const auto [subscriberId, server] = *std::exchange(m_removeOnceReplaced, std::nullopt);
-        const auto keys = m_settingsStore.addedPgpKeys(subscriberId, server);
-        // Dropped first: whatever the new account enrolls is recorded in its place.
-        m_settingsStore.forgetAddedPgpKeys();
-        removeKeys({subscriberId, server, keys}, /*replaced=*/true);
-    }
+    return saved;
 }
 
 void PgpEnrollmentController::setKeyRemovalStatus(const QString& status)
@@ -322,7 +348,7 @@ void PgpEnrollmentController::setKeyRemovalStatus(const QString& status)
 
 bool PgpEnrollmentController::canRetryKeyRemoval() const
 {
-    return !m_removingKey && m_settingsStore.pgpKeyRemovalRequest().has_value();
+    return !m_removingKey && !m_settingsStore.pgpKeyRemovalRequests().isEmpty();
 }
 
 bool PgpEnrollmentController::canRemoveAccountKey()
@@ -347,8 +373,7 @@ void PgpEnrollmentController::unpaired(bool removeKey)
         m_settingsStore.forgetAddedPgpKeys();
         return;
     }
-    m_settingsStore.requestPgpKeyRemoval(asked->first, asked->second);
-    retryKeyRemoval();
+    requestKeyRemoval(*asked);
 }
 
 void PgpEnrollmentController::replacing(bool removeKey)
@@ -356,34 +381,66 @@ void PgpEnrollmentController::replacing(bool removeKey)
     m_removeOnceReplaced = removeKey ? m_askedAbout : std::nullopt;
 }
 
-void PgpEnrollmentController::retryKeyRemoval()
+void PgpEnrollmentController::requestKeyRemoval(const std::pair<QString, QString>& account)
 {
-    // The pairing check repeats pairingMayHaveChanged()'s: never delete a key in use.
-    if (!canRetryKeyRemoval() || m_pairingStore.load().has_value())
-        return;
-    removeKeys(*m_settingsStore.pgpKeyRemovalRequest(), /*replaced=*/false);
+    // Not saved, retryKeyRemoval() tries that again and says so.
+    (void)m_settingsStore.requestPgpKeyRemoval(account.first, account.second);
+    m_removeAgain = m_removingKey;
+    retryKeyRemoval();
 }
 
-void PgpEnrollmentController::removeKeys(const SettingsStore::PgpKeyRemovalRequest& request, bool replaced)
+void PgpEnrollmentController::showPendingRemoval()
 {
+    if (canRetryKeyRemoval())
+        setKeyRemovalStatus(m_pairingStore.load().has_value()
+            ? i18n("The previous account's mail key could not be removed. It is still on this computer.")
+            : i18n("The mail key could not be removed from this computer. The pairing itself is gone."));
+}
+
+void PgpEnrollmentController::retryKeyRemoval()
+{
+    // Repeats pairingMayHaveChanged()'s check: never delete a key in use.
+    (void)keepKeysInUse();
+    if (!canRetryKeyRemoval())
+        return;
+    const auto requests = m_settingsStore.pgpKeyRemovalRequests();
+    // On the disk before anything is deleted: the app can stop at any moment.
+    if (!m_settingsStore.setPgpKeyRemovalRequests(requests)) {
+        setKeyRemovalStatus(i18n("The mail key was not removed: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
+        return;
+    }
+    QList<AddedPgpKey> keys;
+    QStringList accounts;
+    for (const auto& request : requests) {
+        keys += request.keys;
+        accounts += goPgpAccount(request.subscriberId, request.serverBaseUrl);
+    }
     m_removingKey = true;
     setKeyRemovalStatus(i18n("Removing the mail key from this computer…"));
     m_executor.run(
         this,
-        [keys = request.keys, account = goPgpAccount(request.subscriberId, request.serverBaseUrl)](HttpClient&) {
-            const PgpKeyRemoval fromGnupg = removeAddedKeys(keys);
-            return removeGoPgpAccountKeys(account) ? fromGnupg : PgpKeyRemoval::Failed;
+        [keys, accounts](HttpClient&) {
+            PgpKeyRemoval removal = removeAddedKeys(keys);
+            for (const QString& account : accounts)
+                if (!removeGoPgpAccountKeys(account))
+                    removal = PgpKeyRemoval::Failed;
+            return removal;
         },
-        [this, replaced](PgpKeyRemoval removal) {
+        [this](PgpKeyRemoval removal) {
             m_removingKey = false;
-            if (removal != PgpKeyRemoval::Failed && !replaced)
-                m_settingsStore.forgetAddedPgpKeys();
-            setKeyRemovalStatus(removal == PgpKeyRemoval::Failed
-                ? (replaced ? i18n("The previous account's mail key could not be removed, so it stays on this computer.")
-                            : keyRemovalFailed())
-                : removal == PgpKeyRemoval::Kept
-                ? i18n("The mail key was changed after %1 added it, so it stays in GnuPG as your own key.", QStringLiteral(KY_BRAND_NAME))
+            if (std::exchange(m_removeAgain, false)) {
+                retryKeyRemoval(); // all of them: removing what is gone already is harmless
+                return;
+            }
+            if (removal == PgpKeyRemoval::Failed) {
+                setKeyRemovalStatus({}); // stays so if it was called off meanwhile
+                showPendingRemoval();
+                return;
+            }
+            // Not saved, Try again is offered once more at the next start.
+            (void)m_settingsStore.setPgpKeyRemovalRequests({});
+            setKeyRemovalStatus(removal == PgpKeyRemoval::Kept
+                ? i18n("The mail key was changed or used in another key after %1 added it, so it stays in GnuPG as your own key.", QStringLiteral(KY_BRAND_NAME))
                 : i18n("The mail key was removed from this computer."));
-            pairingMayHaveChanged();
         });
 }

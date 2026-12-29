@@ -10,6 +10,7 @@
 #include <QJsonDocument>
 #include <QSet>
 #include <QScopeGuard>
+#include <QHash>
 #include <QProcess>
 #include <algorithm>
 #include <cmath>
@@ -696,7 +697,41 @@ std::optional<AddedPgpKey> newTo(const QString& home, const QString& scratchHome
     return out;
 }
 
-PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& added, const QString& home)
+// Which certificates use each keygrip, by primary fingerprint. Public-only ones too:
+// the agent may hold the private key of any of them. Nothing when GnuPG can't say.
+// ponytail: only this keyring. In a Flatpak that uses the host's agent, a certificate
+// in the host's own keyring can't be seen; gpg-agent has no command that tells.
+std::optional<QHash<QString, QSet<QString>>> keygripUsers(const QString& home)
+{
+    ContextHandle context;
+    const auto path = home.toUtf8();
+    if (gpgme_new(&context.handle) != GPG_ERR_NO_ERROR
+        || gpgme_ctx_set_engine_info(context.handle, GPGME_PROTOCOL_OpenPGP, nullptr,
+                                     path.isEmpty() ? nullptr : path.constData()) != GPG_ERR_NO_ERROR
+        || gpgme_set_keylist_mode(context.handle, GPGME_KEYLIST_MODE_LOCAL | GPGME_KEYLIST_MODE_WITH_KEYGRIP) != GPG_ERR_NO_ERROR
+        || gpgme_op_keylist_start(context.handle, nullptr, 0) != GPG_ERR_NO_ERROR)
+        return std::nullopt;
+    QHash<QString, QSet<QString>> out;
+    for (;;) {
+        gpgme_key_t key = nullptr;
+        const auto error = gpgme_op_keylist_next(context.handle, &key);
+        if (gpgme_err_code(error) == GPG_ERR_EOF)
+            break;
+        if (error != GPG_ERR_NO_ERROR || !key)
+            return std::nullopt;
+        const auto release = qScopeGuard([&] { gpgme_key_unref(key); });
+        if (!key->subkeys || !key->subkeys->fpr)
+            return std::nullopt;
+        for (auto sub = key->subkeys; sub; sub = sub->next)
+            if (sub->keygrip)
+                out[QString::fromLatin1(sub->keygrip)].insert(QString::fromLatin1(key->subkeys->fpr));
+    }
+    const auto result = gpgme_op_keylist_result(context.handle);
+    return result && !result->truncated ? std::optional(out) : std::nullopt;
+}
+
+// Whether `added` is still as it was imported; removes nothing.
+PgpKeyRemoval removable(const ContextHandle& agent, const AddedPgpKey& added, const QString& home)
 {
     if (normalizedFingerprint(added.fingerprint.toLatin1()) != added.fingerprint || added.fingerprint.isEmpty())
         return PgpKeyRemoval::Failed; // never a name or address: GnuPG would match any key with it
@@ -709,8 +744,6 @@ PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& adde
         for (const auto& grip : secretKeygrips(held.key))
             if (!added.keygrips.contains(grip))
                 return PgpKeyRemoval::Kept;
-    // ponytail: a secret key the user since reused in another certificate is
-    // not noticed; list all secret keys by keygrip if anyone does that.
     for (const auto& grip : added.keygrips) {
         const auto state = gripState(agent, grip);
         if (state == GripState::Unknown)
@@ -718,6 +751,11 @@ PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& adde
         if (state == GripState::Elsewhere)
             return PgpKeyRemoval::Kept;
     }
+    return PgpKeyRemoval::Removed;
+}
+
+PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& added, const QString& home)
+{
     for (const auto& grip : added.keygrips) {
         if (gripState(agent, grip) == GripState::Absent)
             continue;
@@ -728,7 +766,10 @@ PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& adde
         if (gripState(agent, grip) != GripState::Absent)
             return PgpKeyRemoval::Failed;
     }
-    if (held.key && gpgme_op_delete_ext(context.handle, held.key, GPGME_DELETE_FORCE) != GPG_ERR_NO_ERROR)
+    ContextHandle context;
+    LookedUpKey held;
+    lookUp(held, context, home, added.fingerprint);
+    if (!held.known || (held.key && gpgme_op_delete_ext(context.handle, held.key, GPGME_DELETE_FORCE) != GPG_ERR_NO_ERROR))
         return PgpKeyRemoval::Failed;
     return PgpKeyRemoval::Removed;
 }
@@ -743,8 +784,37 @@ PgpKeyRemoval removeAddedKeys(const QList<AddedPgpKey>& keys, const QString& hom
     ContextHandle agent;
     if (!runningAgent(agent, homeDirectory))
         return PgpKeyRemoval::Failed;
+    const auto users = keygripUsers(homeDirectory);
+    if (!users)
+        return PgpKeyRemoval::Failed;
     auto worst = PgpKeyRemoval::Removed;
-    for (const auto& key : keys)
+    QList<AddedPgpKey> going;
+    QSet<QString> goingFingerprints;
+    for (const auto& key : keys) {
+        const auto state = removable(agent, key, homeDirectory);
+        worst = std::max(worst, state);
+        if (state == PgpKeyRemoval::Removed) {
+            going.append(key);
+            goingFingerprints.insert(key.fingerprint);
+        }
+    }
+    // A key that stays keeps what it shares with the others, so look again after each one.
+    const auto shared = [&](const AddedPgpKey& key) {
+        return std::any_of(key.keygrips.begin(), key.keygrips.end(), [&](const QString& grip) {
+            return !goingFingerprints.contains(users->value(grip));
+        });
+    };
+    for (auto it = going.begin(); it != going.end();) {
+        if (!shared(*it)) {
+            ++it;
+            continue;
+        }
+        worst = std::max(worst, PgpKeyRemoval::Kept);
+        goingFingerprints.remove(it->fingerprint);
+        going.erase(it);
+        it = going.begin();
+    }
+    for (const auto& key : going)
         worst = std::max(worst, removeAddedKey(agent, key, homeDirectory));
     return worst;
 }

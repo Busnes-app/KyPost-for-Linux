@@ -122,11 +122,13 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
 enum class PgpKeyRemoval
 {
     Removed, // Also when a key was already gone.
-    Kept,    // Changed since the import (another secret subkey, or moved to a card): the user's own now.
+    Kept,    // The user's own now: changed since the import (another secret subkey, or moved to
+             // a card), or another certificate uses one of its private keys.
     Failed,  // Something is still there; the same call can be repeated.
 };
 
-// Deletes exactly these keys from GnuPG, secret keys first. Never prompts:
+// Deletes exactly these keys from GnuPG, secret keys first. A certificate that isn't
+// on the list keeps every private key it uses. Never prompts:
 // gpg-agent would otherwise ask through pinentry and block the worker.
 PgpKeyRemoval removeAddedKeys(const QList<AddedPgpKey>& keys, const QString& homeDirectory = {});
 

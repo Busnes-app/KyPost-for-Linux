@@ -221,6 +221,7 @@ QStringList storesThatTake(WipeFixture& f, const ContactPhotoCache& photos)
     tried("lock offer", settings.setAppLockOffered());
     tried("cache owner", settings.setUnpairedCacheOwner(QStringLiteral("sub-late"), QStringLiteral("srv")));
     tried("key generation", settings.setPgpMaterialGeneration(QStringLiteral("sub-late"), QStringLiteral("srv"), 1));
+    tried("key removal", settings.requestPgpKeyRemoval(QStringLiteral("sub-late"), QStringLiteral("srv")));
     settings.setThemeId(fresh);
     tried("theme", settings.themeId() == fresh);
     const bool tray = settings.trayIconEnabled();
@@ -963,7 +964,7 @@ void TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart()
     const ContactPhotoCache photos(photoFolder);
     // Before the wipe all of them take something, or the rest of this proves nothing.
     const QStringList all = storesThatTake(f, photos);
-    QCOMPARE(all.size(), 31);
+    QCOMPARE(all.size(), 32);
     QVERIFY(f.appLockStore->setPin(QStringLiteral("123456")));
     QVERIFY(QFile::remove(f.dataDir.filePath(QStringLiteral("another.db"))));
     QVERIFY(store.remove(QStringLiteral("late"))); // no entry of the app's
@@ -1020,7 +1021,9 @@ void TrackedWipeTest::onlyPreferencesStayInTheSettingsFile()
     storesThatTake(f, ContactPhotoCache(QString())); // sets every setting
     QVERIFY(f.settingsStore->recordAddedPgpKeys(QStringLiteral("sub-late"), QStringLiteral("srv"),
                                                 { { QStringLiteral("AA"), { QStringLiteral("BB") } } }));
-    f.settingsStore->requestPgpKeyRemoval(QStringLiteral("sub-late"), QStringLiteral("srv"));
+    QVERIFY(f.settingsStore->requestPgpKeyRemoval(QStringLiteral("sub-late"), QStringLiteral("srv")));
+    QVERIFY(f.settingsStore->recordAddedPgpKeys(QStringLiteral("sub-late"), QStringLiteral("srv"),
+                                                { { QStringLiteral("CC"), { QStringLiteral("DD") } } }));
     WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
     QVERIFY(TrackedWipe(tripwire, *f.wipe).wipeEverything().erased());
 

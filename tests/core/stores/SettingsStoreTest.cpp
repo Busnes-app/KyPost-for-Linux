@@ -155,19 +155,27 @@ void SettingsStoreTest::addedPgpKeysBelongToOneAccount()
     QCOMPARE(keys[1].fingerprint, QStringLiteral("BB"));
     QVERIFY(reloaded.addedPgpKeys(two, server).isEmpty());
     QVERIFY(reloaded.addedPgpKeys(one, QStringLiteral("https://b.example")).isEmpty());
-    QVERIFY(!reloaded.pgpKeyRemovalRequest()); // only once unpair asks
-    reloaded.requestPgpKeyRemoval(one, server);
-    const auto request = SettingsStore(path).pgpKeyRemovalRequest();
-    QVERIFY(request);
-    QCOMPARE(request->subscriberId, one);
-    QCOMPARE(request->serverBaseUrl, server);
-    QCOMPARE(request->keys.size(), 2);
-    // For an account with nothing recorded, the other one's keys are not named.
-    reloaded.requestPgpKeyRemoval(two, server);
-    QCOMPARE(reloaded.pgpKeyRemovalRequest()->subscriberId, two);
-    QVERIFY(reloaded.pgpKeyRemovalRequest()->keys.isEmpty());
+    QVERIFY(reloaded.pgpKeyRemovalRequests().isEmpty()); // only once unpair asks
+    QVERIFY(reloaded.requestPgpKeyRemoval(one, server));
+    QVERIFY(reloaded.addedPgpKeys(one, server).isEmpty());
+    // For an account with nothing recorded, the other one's keys are not named,
+    // and the other one's request stays.
+    QVERIFY(reloaded.requestPgpKeyRemoval(two, server));
+    // What is on the disk, not the copy in memory a second store would share.
+    const QString copy = tempFilePath(dir, QStringLiteral("copy.ini"));
+    QVERIFY(QFile::copy(path, copy));
+    const auto requests = SettingsStore(copy).pgpKeyRemovalRequests();
+    QCOMPARE(requests.size(), 2);
+    QCOMPARE(requests[0].subscriberId, one);
+    QCOMPARE(requests[0].serverBaseUrl, server);
+    QCOMPARE(requests[0].keys.size(), 2);
+    QCOMPARE(requests[0].keys[0].keygrips, QStringList({QStringLiteral("11"), QStringLiteral("22")}));
+    QCOMPARE(requests[1].subscriberId, two);
+    QVERIFY(requests[1].keys.isEmpty());
     reloaded.forgetAddedPgpKeys();
-    QVERIFY(!reloaded.pgpKeyRemovalRequest());
+    QCOMPARE(reloaded.pgpKeyRemovalRequests().size(), 2);
+    QVERIFY(reloaded.setPgpKeyRemovalRequests({}));
+    QVERIFY(reloaded.pgpKeyRemovalRequests().isEmpty());
     QVERIFY(reloaded.recordAddedPgpKeys(one, server, {{QStringLiteral("AA"), {QStringLiteral("11")}}}));
 
     QVERIFY(reloaded.recordAddedPgpKeys(two, server, {{QStringLiteral("CC"), {QStringLiteral("44")}}}));

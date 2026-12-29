@@ -101,9 +101,10 @@ public:
     QList<AddedPgpKey> addedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl) const;
     [[nodiscard]] bool recordAddedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl,
                                           const QList<AddedPgpKey>& keys);
-    void forgetAddedPgpKeys(); // also drops the removal request below
-    // Unpair was asked to remove that account's mail keys and hasn't managed to
-    // yet. Outlives a restart so that it can be tried again; `keys` are the
+    void forgetAddedPgpKeys();
+    // Accounts whose mail keys are to be removed and aren't yet. Kept apart from
+    // the record above, which the next account takes over, and until the removal
+    // has worked, so that it can be tried again after a restart. `keys` are the
     // recorded ones, empty when the account had none in GnuPG.
     struct PgpKeyRemovalRequest
     {
@@ -111,8 +112,12 @@ public:
         QString serverBaseUrl;
         QList<AddedPgpKey> keys;
     };
-    std::optional<PgpKeyRemovalRequest> pgpKeyRemovalRequest() const;
-    void requestPgpKeyRemoval(const QString& subscriberId, const QString& serverBaseUrl);
+    QList<PgpKeyRemovalRequest> pgpKeyRemovalRequests() const;
+    // Both: false when it isn't on the disk. Nothing may be removed then; the
+    // requests are still held here, so saving them again can succeed.
+    [[nodiscard]] bool setPgpKeyRemovalRequests(const QList<PgpKeyRemovalRequest>& requests);
+    // Moves what is recorded for that account into a request.
+    [[nodiscard]] bool requestPgpKeyRemoval(const QString& subscriberId, const QString& serverBaseUrl);
 
     // pushServerBaseUrl (the embedded ntfy subscriber's server, default
     // https://ntfy.sh) lived here until 2026-07-26. It went away with that

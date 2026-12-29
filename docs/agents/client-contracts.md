@@ -423,13 +423,22 @@ hold:
 - For Go-managed keys, offer it when the account has a private one. Kept, it stays
   filed under that account and works again when the account is paired again.
 - Delete from GnuPG by exact fingerprint and keygrip, secret keys before the public
-  key. A key that gained another secret subkey or moved to a card stays.
+  key. A key that gained another secret subkey or moved to a card stays, and so does
+  one that shares a keygrip with a certificate that is not being removed
+  (`keygripUsers()`). Only the app's keyring can be asked: in a Flatpak that uses the
+  host's agent, certificates in the host's keyring are not visible.
 - `DELETE_KEY --force` only: without it the agent asks through pinentry and
   blocks the network worker.
-- Unpair completes first. A failed removal is shown, survives a restart and can
-  be repeated until something is paired again. When another account replaces this one,
-  removal runs once that account is paired; it is not repeated, because GnuPG may
-  then hold the same key for the new account.
+- Unpair completes first. When another account replaces this one, removal is asked
+  for once that account is paired.
+- The request (`SettingsStore::pgpKeyRemovalRequests()`) is on the disk before
+  anything is deleted and stays until the deletion has worked, also while another
+  account is paired: a failure is shown, survives a restart and can be repeated. It is
+  kept apart from the added-key record, which the next account takes over. When it
+  can't be saved, nothing is deleted and the app says so.
+- What is paired is never deleted: pairing the same account again drops its request,
+  and an enrollment takes its own fingerprints off every request before it imports
+  (`keepKeysInUse()`).
 
 **In the Flatpak, `~/.gnupg` is the app's own folder** (`--persist=.gnupg`), not the
 user's keyring. With an agent on the computer, new secret keys go to that agent and the

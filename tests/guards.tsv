@@ -749,20 +749,28 @@ core/stores/SettingsStore.cpp	        if (!kept.contains(key))	        if (false
 
 # --- unpair may remove the account's mail key from GnuPG (2026-12-22): only a
 # key enrollment provably added, only for that account, by exact keygrip, never
-# one in use or changed since, and never through a prompt that blocks.
+# one in use, shared or changed since, only once the request is on the disk, and
+# never through a prompt that blocks.
 core/pgp/OpenPgpKeyImporter.cpp	    if (!incoming.key || !existing.known || existing.key)	    if (!incoming.key)	OpenPgpKeyringTest:onlyKeysGnupgDidNotHaveAreReportedAsAdded
 core/pgp/OpenPgpKeyImporter.cpp	        if (gripState(agent, grip) != GripState::Absent) // the agent may know a key the keyring doesn't	        if (false)	OpenPgpKeyringTest:onlyKeysGnupgDidNotHaveAreReportedAsAdded
 core/pgp/OpenPgpKeyImporter.cpp	            if (!added.keygrips.contains(grip))	            if (false)	OpenPgpKeyringTest:removalKeepsAKeyWithAnotherSecretSubkey
 core/pgp/OpenPgpKeyImporter.cpp	    if (grip.size() != 40 || normalizedFingerprint(grip.toLatin1()) != grip)	    if (false)	OpenPgpKeyringTest:recordedTextNeverReachesTheAgentUnchecked
 core/pgp/OpenPgpKeyImporter.cpp	        gpgme_op_assuan_transact_ext(agent.handle, ("DELETE_KEY --force " + grip.toLatin1()).constData(), nullptr,	        gpgme_op_assuan_transact_ext(agent.handle, ("DELETE_KEY " + grip.toLatin1()).constData(), nullptr,	OpenPgpKeyringTest:removalTakesExactlyTheAddedKeysWithoutPrompting
 core/stores/SettingsStore.cpp	    if (subscriberId.isEmpty() || m_settings.value(kAddedKeysSubscriberKey).toString() != subscriberId	    if (subscriberId.isEmpty()	PgpEnrollmentControllerTest:onlyTheAccountThatAddedTheKeyIsOffered
-app/pgp/PgpEnrollmentController.cpp	    if (!canRetryKeyRemoval() || m_pairingStore.load().has_value())	    if (!canRetryKeyRemoval())	PgpEnrollmentControllerTest:aKeyInUseIsNotRemoved
+app/pgp/PgpEnrollmentController.cpp	        if (request.subscriberId == pairing->subscriberId && request.serverBaseUrl == pairing->serverBaseUrl) {	        if (false) {	PgpEnrollmentControllerTest:aKeyInUseIsNotRemoved
+app/pgp/PgpEnrollmentController.cpp	            if (!fingerprints.contains(key.fingerprint, Qt::CaseInsensitive))	            if (true)	PgpEnrollmentControllerTest:aKeyTheNextAccountEnrolledIsNoLongerRemoved
+app/pgp/PgpEnrollmentController.cpp	    if (!m_settingsStore.setPgpKeyRemovalRequests(requests)) {	    if (false) {	PgpEnrollmentControllerTest:aRequestThatCannotBeSavedRemovesNothing
+core/stores/SettingsStore.cpp	    return file.status() == QSettings::NoError;	    return true;	PgpEnrollmentControllerTest:aRequestThatCannotBeSavedRemovesNothing
+core/stores/SettingsStore.cpp	    if (StoreGate::closed()) // the wipe removes the keys, and nothing may name the account	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/pgp/OpenPgpKeyImporter.cpp	        if (!shared(*it)) {	        if (true) {	OpenPgpKeyringTest:removalKeepsAPrivateKeyAnotherCertificateUses
+core/pgp/OpenPgpKeyImporter.cpp	        goingFingerprints.remove(it->fingerprint);	        (void)0;	OpenPgpKeyringTest:removalKeepsAPrivateKeyAnotherCertificateUses
+core/pgp/OpenPgpKeyImporter.cpp	            goingFingerprints.insert(key.fingerprint);	            for (const auto& other : keys) goingFingerprints.insert(other.fingerprint);	OpenPgpKeyringTest:removalKeepsAPrivateKeyAnotherCertificateUses
 app/pgp/PgpEnrollmentController.cpp	                    if (!importResult.added.isEmpty() && m_pairingStore.stillCurrent(identity)	                    if (!importResult.added.isEmpty()	PgpEnrollmentControllerTest:anImportFinishedForAReplacedAccountIsNotRecorded
 app/qml/components/ConfirmDialog.qml	        root.secondChecked = false		ShellTests:ShellUnpair::test_ticking_removes_it_and_the_tick_is_not_remembered
 core/pgp/GoPgpBackend.cpp	    return home.isEmpty() ? accountPrefix(threadAccount) : std::optional<QString>(prefix(home));	    return prefix(home);	GoPgpBackendTest:aKeyWorksOnlyForTheAccountItIsFiledUnder
 core/pgp/GoPgpBackend.cpp	    if (home.isEmpty() && !recordAccount(threadAccount))	    if (false)	GoPgpBackendTest:removingOneAccountsKeysLeavesTheOthers
 core/pgp/GoPgpBackend.cpp	    if (owner.status != SecureStore::ReadStatus::Absent)	    if (false)	GoPgpBackendTest:keysFromBeforeFilingBelongToTheAccountPairedThen
-app/pgp/PgpEnrollmentController.cpp	            return removeGoPgpAccountKeys(account) ? fromGnupg : PgpKeyRemoval::Failed;	            return fromGnupg;	PgpEnrollmentControllerTest:aStoredKeyThatCannotBeRemovedCanBeRetried
+app/pgp/PgpEnrollmentController.cpp	                if (!removeGoPgpAccountKeys(account))	                if (!removeGoPgpAccountKeys(account) && false)	PgpEnrollmentControllerTest:aStoredKeyThatCannotBeRemovedCanBeRetried
 app/pgp/PgpEnrollmentController.cpp	    m_removeOnceReplaced = removeKey ? m_askedAbout : std::nullopt;	    m_removeOnceReplaced = m_askedAbout;	PgpEnrollmentControllerTest:replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired
 app/pgp/PgpEnrollmentController.cpp	    m_removeOnceReplaced.reset();	    (void)0;	PgpEnrollmentControllerTest:replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired
 core/pgp/GoPgpBackend.cpp	    (void)beginGoPgpErase(); // owed from here on, also when nobody said so before	    (void)0;	GoPgpBackendTest:aKeyWhoseWriteComesLateGoesToo

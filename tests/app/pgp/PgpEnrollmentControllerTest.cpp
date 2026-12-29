@@ -18,6 +18,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <memory>
+#include <unistd.h>
 
 namespace {
 // The app's own keys: in memory, never the machine's Secret Service.
@@ -65,7 +66,8 @@ struct Device
     FakeRelayServer relay{httpResponse(404, "Not Found", "{}")};
     SecureStoreFile secureStore{dir.path()};
     PairingStore pairingStore{secureStore};
-    SettingsStore settings{dir.filePath(QStringLiteral("settings.ini"))};
+    // In a folder of its own, which a test can make unwritable.
+    SettingsStore settings{dir.filePath(QStringLiteral("config/settings.ini"))};
     NetworkExecutor executor{3000};
     PgpEnrollmentController controller{pairingStore, settings, executor};
 
@@ -91,7 +93,36 @@ struct Device
         controller.unpaired(removeKey);
         return cleared;
     }
+
+    bool replace(const QString& subscriber) // ticked
+    {
+        const bool offered = controller.canRemoveAccountKey();
+        controller.replacing(/*removeKey=*/true);
+        return pair(subscriber) && offered;
+    }
 };
+
+// What the next launch finds: what is on the disk now. QSettings shares one
+// copy in memory per file name, so the same path would prove nothing.
+struct NextLaunch
+{
+    explicit NextLaunch(Device& device)
+        : settings(copyOf(device)), controller(device.pairingStore, settings, device.executor) {}
+    QTemporaryDir dir;
+    SettingsStore settings;
+    PgpEnrollmentController controller;
+
+private:
+    QString copyOf(const Device& device) const
+    {
+        const QString copy = dir.filePath(QStringLiteral("settings.ini"));
+        QFile::copy(device.settings.filePath(), copy);
+        return copy;
+    }
+};
+
+constexpr auto kReadOnly = QFileDevice::ReadOwner | QFileDevice::ExeOwner;
+constexpr auto kWritable = kReadOnly | QFileDevice::WriteOwner;
 }
 
 class PgpEnrollmentControllerTest : public QObject
@@ -106,6 +137,10 @@ private slots:
     void onlyTheAccountThatAddedTheKeyIsOffered();
     void keepingTheKeyMakesItTheUsersOwn();
     void aFailedRemovalIsShownAndCanBeRetriedAfterARestart();
+    void aRemovalThatFailsWhileReplacingCanBeRetriedAfterARestart();
+    void theRequestIsOnDiskBeforeAnythingIsRemoved();
+    void aRequestThatCannotBeSavedRemovesNothing();
+    void aKeyTheNextAccountEnrolledIsNoLongerRemoved();
     void pairingAgainEndsTheRetry();
     void aKeyTheUserChangedStaysAndSaysSo();
     void aKeyInUseIsNotRemoved();
@@ -146,6 +181,7 @@ void PgpEnrollmentControllerTest::deliver(Device& device, const QByteArray& secr
 {
     device.relay.setResponseForPath("/api/pgp/bootstrap", httpResponse(200, "OK",
         "{\"hasIdentity\":true,\"protection\":\"client\",\"fingerprint\":\"" + fingerprint.toUtf8() + "\"}"));
+    device.relay.setResponse(httpResponse(404, "Not Found", "{}")); // no envelope yet, also not an earlier one
     device.relay.setResponseForPath("/enrollment-key", httpResponse(200, "OK", "{}"));
     device.relay.setResponseForPath("/enrollment-state", httpResponse(200, "OK", "{}"));
     device.controller.start();
@@ -203,7 +239,7 @@ void PgpEnrollmentControllerTest::enrollmentRecordsTheKeyAndUnpairRemovesIt()
     QVERIFY(device.unpair(/*removeKey=*/true));
     QVERIFY(!device.controller.canRetryKeyRemoval()); // running
     QTRY_VERIFY(inGnupg().isEmpty());
-    QTRY_VERIFY(!device.settings.pgpKeyRemovalRequest());
+    QTRY_VERIFY(device.settings.pgpKeyRemovalRequests().isEmpty());
     QVERIFY(!device.controller.canRetryKeyRemoval());
 }
 
@@ -261,7 +297,103 @@ void PgpEnrollmentControllerTest::aFailedRemovalIsShownAndCanBeRetriedAfterARest
     QVERIFY(QFile::setPermissions(keys, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
     restarted.retryKeyRemoval();
     QTRY_VERIFY(inGnupg().isEmpty());
-    QTRY_VERIFY(!device.settings.pgpKeyRemovalRequest());
+    QTRY_VERIFY(device.settings.pgpKeyRemovalRequests().isEmpty());
+}
+
+void PgpEnrollmentControllerTest::aRemovalThatFailsWhileReplacingCanBeRetriedAfterARestart()
+{
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    const QString keys = m_home->filePath(QStringLiteral("private-keys-v1.d"));
+    const auto restore = qScopeGuard([&] { QFile::setPermissions(keys, kWritable); });
+    QVERIFY(QFile::setPermissions(keys, kReadOnly));
+    QVERIFY(device.replace(QStringLiteral("sub-2")));
+    QTRY_VERIFY(device.controller.canRetryKeyRemoval());
+    QVERIFY(!device.controller.keyRemovalStatus().isEmpty());
+    QCOMPARE(inGnupg(), QStringList{m_fingerprint});
+    // What the new account adds is recorded beside it.
+    const AddedPgpKey own{QString(40, QLatin1Char('A')), {QString(40, QLatin1Char('B'))}};
+    QVERIFY(device.settings.recordAddedPgpKeys(QStringLiteral("sub-2"), device.server(), {own}));
+
+    NextLaunch next(device);
+    QVERIFY(next.controller.canRetryKeyRemoval());
+    QCOMPARE(next.controller.keyRemovalStatus(), device.controller.keyRemovalStatus());
+    QVERIFY(QFile::setPermissions(keys, kWritable));
+    next.controller.retryKeyRemoval();
+    QTRY_VERIFY(next.controller.keyRemovalStatus().contains(QStringLiteral("was removed")));
+    QVERIFY(inGnupg().isEmpty());
+    QVERIFY(!next.controller.canRetryKeyRemoval());
+    QCOMPARE(next.settings.addedPgpKeys(QStringLiteral("sub-2"), device.server()).size(), 1);
+}
+
+void PgpEnrollmentControllerTest::theRequestIsOnDiskBeforeAnythingIsRemoved()
+{
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    QVERIFY(device.unpair(/*removeKey=*/true));
+    NextLaunch afterUnpair(device); // stopped right here
+    QVERIFY(afterUnpair.controller.canRetryKeyRemoval());
+    QVERIFY(!afterUnpair.controller.keyRemovalStatus().isEmpty());
+    QTRY_VERIFY(inGnupg().isEmpty());
+    QTRY_VERIFY(device.controller.keyRemovalStatus().contains(QStringLiteral("was removed")));
+
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    QVERIFY(device.replace(QStringLiteral("sub-2")));
+    NextLaunch afterReplacing(device);
+    QVERIFY(afterReplacing.controller.canRetryKeyRemoval());
+    QTRY_VERIFY(inGnupg().isEmpty());
+    QTRY_VERIFY(device.controller.keyRemovalStatus().contains(QStringLiteral("was removed")));
+    QVERIFY(!NextLaunch(device).controller.canRetryKeyRemoval()); // and it is over on the disk too
+}
+
+void PgpEnrollmentControllerTest::aRequestThatCannotBeSavedRemovesNothing()
+{
+    if (::geteuid() == 0)
+        QSKIP("running as root: directory permissions do not apply");
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    const QString config = device.dir.filePath(QStringLiteral("config"));
+    const auto restore = qScopeGuard([&] { QFile::setPermissions(config, kWritable); });
+    QVERIFY(QFile::setPermissions(config, kReadOnly));
+    QVERIFY(device.unpair(/*removeKey=*/true));
+    const QString unsaved = device.controller.keyRemovalStatus();
+    QVERIFY2(unsaved.contains(QStringLiteral("could not be saved")), qPrintable(unsaved));
+    QVERIFY(device.controller.canRetryKeyRemoval());
+    device.controller.retryKeyRemoval(); // still not
+    bool idle = false;
+    device.executor.run(&device.controller, [](HttpClient&) { return true; }, [&idle](bool) { idle = true; });
+    QTRY_VERIFY(idle);
+    QCOMPARE(device.controller.keyRemovalStatus(), unsaved);
+    QCOMPARE(inGnupg(), QStringList{m_fingerprint});
+
+    QVERIFY(QFile::setPermissions(config, kWritable));
+    device.controller.retryKeyRemoval();
+    QTRY_VERIFY(inGnupg().isEmpty());
+    QTRY_VERIFY(device.controller.keyRemovalStatus().contains(QStringLiteral("was removed")));
+    QVERIFY(!NextLaunch(device).controller.canRetryKeyRemoval());
+}
+
+void PgpEnrollmentControllerTest::aKeyTheNextAccountEnrolledIsNoLongerRemoved()
+{
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    const QString keys = m_home->filePath(QStringLiteral("private-keys-v1.d"));
+    const auto restore = qScopeGuard([&] { QFile::setPermissions(keys, kWritable); });
+    QVERIFY(QFile::setPermissions(keys, kReadOnly));
+    QVERIFY(device.replace(QStringLiteral("sub-2")));
+    QTRY_VERIFY(device.controller.canRetryKeyRemoval());
+    QVERIFY(QFile::setPermissions(keys, kWritable));
+
+    enroll(device); // the same key, now this account's
+    QVERIFY(!device.controller.canRetryKeyRemoval());
+    QVERIFY(device.controller.keyRemovalStatus().isEmpty());
+    QVERIFY(!NextLaunch(device).controller.canRetryKeyRemoval());
+    QCOMPARE(inGnupg(), QStringList{m_fingerprint});
 }
 
 void PgpEnrollmentControllerTest::pairingAgainEndsTheRetry()
@@ -295,7 +427,7 @@ void PgpEnrollmentControllerTest::aKeyInUseIsNotRemoved()
     Device device;
     QVERIFY(device.pair(QStringLiteral("sub-1")));
     enroll(device);
-    device.settings.requestPgpKeyRemoval(QStringLiteral("sub-1"), device.server()); // as if the app stopped halfway through an unpair
+    QVERIFY(device.settings.requestPgpKeyRemoval(QStringLiteral("sub-1"), device.server())); // as if the app stopped halfway through an unpair
     device.controller.retryKeyRemoval();
     QVERIFY(device.controller.keyRemovalStatus().isEmpty());
     bool idle = false;
@@ -340,7 +472,7 @@ void PgpEnrollmentControllerTest::aStoredKeyStaysWithItsAccountUntilItIsRemoved(
     QCOMPARE(goPgpAccountHasPrivateKey(one), std::optional<bool>(true)); // works again
     QVERIFY(device.controller.canRemoveAccountKey());
     QVERIFY(device.unpair(/*removeKey=*/true));
-    QTRY_VERIFY(!device.settings.pgpKeyRemovalRequest());
+    QTRY_VERIFY(device.settings.pgpKeyRemovalRequests().isEmpty());
     QVERIFY(device.keyStore.blobs.isEmpty());
 }
 
@@ -358,7 +490,7 @@ void PgpEnrollmentControllerTest::aStoredKeyThatCannotBeRemovedCanBeRetried()
     PgpEnrollmentController restarted(device.pairingStore, device.settings, device.executor);
     QVERIFY(restarted.canRetryKeyRemoval());
     restarted.retryKeyRemoval();
-    QTRY_VERIFY(!device.settings.pgpKeyRemovalRequest());
+    QTRY_VERIFY(device.settings.pgpKeyRemovalRequests().isEmpty());
     QVERIFY(device.keyStore.blobs.isEmpty());
 }
 

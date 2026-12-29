@@ -2,6 +2,9 @@
 
 #include "stores/StoreGate.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
+
 namespace {
 constexpr auto kThemeIdKey = "appearance/themeId";
 constexpr auto kPreferredModeKey = "interface/preferredMode";
@@ -212,12 +215,21 @@ namespace {
 constexpr auto kAddedKeysSubscriberKey = "pgp/addedKeysSubscriber";
 constexpr auto kAddedKeysServerKey = "pgp/addedKeysServer";
 constexpr auto kAddedKeysKey = "pgp/addedKeys"; // "<fingerprint>:<keygrip>:<keygrip>..." each
-constexpr auto kAddedKeysAwaitRemovalKey = "pgp/addedKeysAwaitRemoval";
+constexpr auto kKeyRemovalsKey = "pgp/keyRemovals"; // a JSON object per account, with entries as above
 
-QList<AddedPgpKey> readAddedPgpKeys(const QSettings& settings)
+QStringList addedPgpKeysToText(const QList<AddedPgpKey>& keys)
+{
+    QStringList out;
+    for (const AddedPgpKey& key : keys)
+        out.append((QStringList{key.fingerprint} + key.keygrips).join(QLatin1Char(':')));
+    out.removeDuplicates();
+    return out;
+}
+
+QList<AddedPgpKey> addedPgpKeysFromText(const QStringList& entries)
 {
     QList<AddedPgpKey> out;
-    for (const QString& entry : settings.value(kAddedKeysKey).toStringList()) {
+    for (const QString& entry : entries) {
         QStringList parts = entry.split(QLatin1Char(':'));
         const QString fingerprint = parts.takeFirst();
         out.append({fingerprint, parts});
@@ -231,16 +243,13 @@ QList<AddedPgpKey> SettingsStore::addedPgpKeys(const QString& subscriberId, cons
     if (subscriberId.isEmpty() || m_settings.value(kAddedKeysSubscriberKey).toString() != subscriberId
         || m_settings.value(kAddedKeysServerKey).toString() != serverBaseUrl)
         return {};
-    return readAddedPgpKeys(m_settings);
+    return addedPgpKeysFromText(m_settings.value(kAddedKeysKey).toStringList());
 }
 
 bool SettingsStore::recordAddedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl,
                                        const QList<AddedPgpKey>& keys)
 {
-    QStringList entries;
-    for (const AddedPgpKey& key : addedPgpKeys(subscriberId, serverBaseUrl) + keys)
-        entries.append((QStringList{key.fingerprint} + key.keygrips).join(QLatin1Char(':')));
-    entries.removeDuplicates();
+    const QStringList entries = addedPgpKeysToText(addedPgpKeys(subscriberId, serverBaseUrl) + keys);
     m_settings.setValue(kAddedKeysSubscriberKey, subscriberId);
     m_settings.setValue(kAddedKeysServerKey, serverBaseUrl);
     m_settings.setValue(kAddedKeysKey, entries);
@@ -250,26 +259,51 @@ bool SettingsStore::recordAddedPgpKeys(const QString& subscriberId, const QStrin
 
 void SettingsStore::forgetAddedPgpKeys()
 {
-    for (const auto* key : {kAddedKeysSubscriberKey, kAddedKeysServerKey, kAddedKeysKey, kAddedKeysAwaitRemovalKey})
+    for (const auto* key : {kAddedKeysSubscriberKey, kAddedKeysServerKey, kAddedKeysKey})
         m_settings.remove(key);
 }
 
-std::optional<SettingsStore::PgpKeyRemovalRequest> SettingsStore::pgpKeyRemovalRequest() const
+QList<SettingsStore::PgpKeyRemovalRequest> SettingsStore::pgpKeyRemovalRequests() const
 {
-    if (!m_settings.value(kAddedKeysAwaitRemovalKey).toBool())
-        return std::nullopt;
-    return PgpKeyRemovalRequest{m_settings.value(kAddedKeysSubscriberKey).toString(),
-                                m_settings.value(kAddedKeysServerKey).toString(), readAddedPgpKeys(m_settings)};
+    QList<PgpKeyRemovalRequest> out;
+    for (const QString& text : m_settings.value(kKeyRemovalsKey).toStringList()) {
+        const QJsonObject entry = QJsonDocument::fromJson(text.toUtf8()).object();
+        if (entry.value(QStringLiteral("subscriber")).toString().isEmpty())
+            continue; // not something written here
+        out.append({entry.value(QStringLiteral("subscriber")).toString(), entry.value(QStringLiteral("server")).toString(),
+                    addedPgpKeysFromText(entry.value(QStringLiteral("keys")).toVariant().toStringList())});
+    }
+    return out;
 }
 
-void SettingsStore::requestPgpKeyRemoval(const QString& subscriberId, const QString& serverBaseUrl)
+bool SettingsStore::setPgpKeyRemovalRequests(const QList<PgpKeyRemovalRequest>& requests)
 {
-    if (addedPgpKeys(subscriberId, serverBaseUrl).isEmpty()) {
-        forgetAddedPgpKeys(); // another account's record is not this one's to delete
-        m_settings.setValue(kAddedKeysSubscriberKey, subscriberId);
-        m_settings.setValue(kAddedKeysServerKey, serverBaseUrl);
+    if (StoreGate::closed()) // the wipe removes the keys, and nothing may name the account
+        return false;
+    QStringList entries;
+    for (const PgpKeyRemovalRequest& request : requests)
+        entries.append(QString::fromUtf8(QJsonDocument(QJsonObject{
+            {QStringLiteral("subscriber"), request.subscriberId}, {QStringLiteral("server"), request.serverBaseUrl},
+            {QStringLiteral("keys"), QJsonValue::fromVariant(addedPgpKeysToText(request.keys))}}).toJson(QJsonDocument::Compact)));
+    // Its own object, as in saveErased(): a retry must be able to succeed.
+    QSettings file(m_settings.fileName(), m_settings.format());
+    entries.isEmpty() ? file.remove(kKeyRemovalsKey) : file.setValue(kKeyRemovalsKey, entries);
+    file.sync();
+    return file.status() == QSettings::NoError;
+}
+
+bool SettingsStore::requestPgpKeyRemoval(const QString& subscriberId, const QString& serverBaseUrl)
+{
+    PgpKeyRemovalRequest added{subscriberId, serverBaseUrl, addedPgpKeys(subscriberId, serverBaseUrl)};
+    QList<PgpKeyRemovalRequest> requests;
+    for (const PgpKeyRemovalRequest& request : pgpKeyRemovalRequests()) {
+        if (request.subscriberId == subscriberId && request.serverBaseUrl == serverBaseUrl)
+            added.keys = request.keys + added.keys;
+        else
+            requests.append(request);
     }
-    m_settings.setValue(kAddedKeysAwaitRemovalKey, true);
+    forgetAddedPgpKeys(); // saved together with the request below
+    return setPgpKeyRemovalRequests(requests << added);
 }
 
 void SettingsStore::clearUnpairedCacheOwner()

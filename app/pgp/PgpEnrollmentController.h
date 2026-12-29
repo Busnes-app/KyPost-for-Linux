@@ -55,6 +55,8 @@ public:
     // Called once the pairing is gone. A key kept in GnuPG becomes the user's
     // own: it was there before whatever is paired next. One kept in the secret
     // store stays filed under its account and works if that is paired again.
+    // A removal that fails stays requested until it works, also while another
+    // account is paired.
     Q_INVOKABLE void unpaired(bool removeKey);
     // The same answer, given while confirming a link for another account. It
     // counts only once that account is paired.
@@ -73,7 +75,11 @@ private:
     void poll();
     void finishWithFailure(const QString& status);
     void setKeyRemovalStatus(const QString& status);
-    void removeKeys(const SettingsStore::PgpKeyRemovalRequest& request, bool replaced);
+    void requestKeyRemoval(const std::pair<QString, QString>& account);
+    // Takes what the paired account uses off the pending removals: everything of
+    // its own, and `fingerprints` it is about to enroll. False: not saved.
+    bool keepKeysInUse(const QStringList& fingerprints = {});
+    void showPendingRemoval();
 
     PairingStore& m_pairingStore;
     SettingsStore& m_settingsStore;
@@ -87,6 +93,7 @@ private:
     QString m_code;
     QString m_keyRemovalStatus;
     bool m_removingKey = false;
+    bool m_removeAgain = false; // asked for while another removal ran
     std::optional<std::pair<QString, QString>> m_askedAbout; // subscriber, server
     std::optional<std::pair<QString, QString>> m_removeOnceReplaced;
     QString m_fingerprint;
