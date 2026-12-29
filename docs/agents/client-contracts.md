@@ -410,21 +410,28 @@ the computer gets one, until a wipe or the user removes them.
 
 - The app names the folder `~/.var/app/<id>/.gnupg` (`appKeyFolder()`), never `~/.gnupg`:
   with `flatpak override --filesystem=home` that is the user's own keyring. Nothing
-  there is checked, changed or erased.
+  there is changed or erased.
 - **Only that exact path is ever opened, for our app id, and never through a link.**
   `AppKeyFolder.cpp` walks from the home folder with `openat(O_NOFOLLOW)` and deletes
   relative to the descriptor. A link anywhere below the home folder, or a `~/.gnupg` that
   leads to the folder, is refused: no key goes in, an erase fails and names the link
   (`appKeyFolderIsTheApps()`). Never tell a user to delete by hand what is behind it.
-- **Nor through a mount.** A bind mount is no link, so every step from the home folder and
-  every folder opened while deleting must be on the same mount as the one it is in (`mnt_id`
-  from `/proc/self/fdinfo`, not `st_dev`, which a bind mount on one file system shares; no
-  ID means no). Two mounts are allowed, because Flatpak makes them: the app's folder, if
-  that mount shows a folder named after the app ID, and with `--filesystem=home` a tmpfs on
-  `~/.var/app`, in which the app's folder must then be a mount.
-- **No import where an erase can't follow.** Something mounted in the folder, also below
-  `~/.gnupg` when that is the same folder, refuses every import. An erase then deletes what
-  is the app's, touches nothing behind the mount and reports failure.
+- **Nothing is the app's because of its name.** A bind mount is no link, and anybody's folder
+  can be mounted anywhere under any name. The proof is Flatpak's: it shows `data` in the
+  app's folder at `/var/data` too, and a directory has one parent only. So the folder that
+  the walk reached is the app's when the `data` in it is that directory (device and inode),
+  on the same mount and not a link. Without that proof, also without `/var/data`, nothing is
+  deleted, changed or added. `.gnupg` must be on the same mount as well, and so must every
+  folder opened while deleting (`mnt_id` from `/proc/self/fdinfo`, not `st_dev`, which a bind
+  mount shares; no ID means no).
+- **A folder from elsewhere, mounted on the app's before the start, is refused too.** Flatpak
+  then keeps the data in it, so the proof holds, but a keyring in it was somebody's before.
+  Its place in its own file system must end in `/.var/app/<id>`. That only ever refuses.
+- **A key goes only where the erase walks.** An import needs gpg's folder to be the very
+  directory that an erase opens (device and inode), with nothing mounted below either name.
+  With `--filesystem=home` it is the user's keyring instead, so no key is imported. An erase
+  then deletes what is the app's, touches nothing else and reports failure, as it does for a
+  mount in the folder. It succeeds only if gpg has no other folder.
 - **No key goes into a folder somebody else could read.** `gnupgMayTakeKeys()` wants a
   real directory of this user with mode 0700 and closes it if it can. `main()` asks at
   the start, `PgpEnrollmentController::start()` before any request, and `importInto()`

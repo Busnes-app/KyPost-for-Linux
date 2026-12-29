@@ -18,25 +18,28 @@ QString appKeyFolder(const QString& home = QDir::homePath(),
 void useAppKeyFolder(const QString& folder, const QString& gnupgHome = QDir::homePath() + QStringLiteral("/.gnupg"));
 QString appKeyFolderInUse();
 
-// Whether a key may go into GnuPG. False only when it would go into the app's own
-// folder and that is not a real directory, reached without a link or a mount of
-// somebody else, with nothing mounted in it, owned by this user, that nobody else can
-// enter: only then can an erase find the key again. Closes the folder first if it can.
-// Asked again before every import.
+// Where Flatpak shows the app's data, which tells the app's folder from any other. Tests only.
+void useFlatpakData(const QString& folder);
+
+// Whether a key may go into GnuPG. Outside a Flatpak always. In one only when the folder gpg
+// uses is the very folder that an erase empties, with nothing mounted in it, and it belongs
+// to this user and nobody else can enter it. Closes the folder first if it can. So not with
+// `--filesystem=home`: gpg then uses the user's own keyring. Asked again before every import.
 [[nodiscard]] bool gnupgMayTakeKeys();
 
-// False when `folder` is not the app's own or cannot be told from the user's: another
-// name than appKeyFolder() gives, a link anywhere below the home folder, a `~/.gnupg`
-// that leads to it, or a mount in its path, on it or in it that Flatpak didn't make.
-// Nothing behind that is ever deleted or changed.
+// False when `folder` is not proven to be the app's own: it must be in the folder that holds
+// what Flatpak shows at /var/data, with no link below the home folder, nothing mounted on it
+// or in it, and no `~/.gnupg` that is a link to it. False too when gpg uses another folder.
+// Nothing outside a proven folder is ever deleted or changed.
 bool appKeyFolderIsTheApps(const QString& folder);
 
 // Makes the directory 0700; false when it is not this user's or stays open. Here for its test.
 [[nodiscard]] bool closeToOthers(int fd);
 
-// Deletes every file in `folder`; false when one stays, when something is mounted in it,
-// or, with nothing deleted, when it is not the app's (see above). Waits for an import that is running. No folder: true. The
-// directories stay: gpg-agent makes private-keys-v1.d
-// only when it starts, and one that is still running could store no new key without it.
-// The agent is not stopped, because it may be the computer's.
+// Deletes every file in `folder`. False when one stays, when something is mounted in it or gpg
+// uses another folder, whose keys stay, or, with nothing deleted, when it is not proven to be
+// the app's (see above). Waits for an import that is running. No folder: true. The
+// directories stay: gpg-agent makes private-keys-v1.d only when it starts, and one that is
+// still running could store no new key without it. The agent is not stopped, because it may
+// be the computer's.
 [[nodiscard]] bool clearAppKeyFolder(const QString& folder);

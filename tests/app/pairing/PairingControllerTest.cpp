@@ -387,7 +387,8 @@ void PairingControllerTest::nothingIsPairedWhileAWipeIsUnfinished()
     QVERIFY(!controller.pairingError().contains(QLatin1String("the PIN")));
     // That folder may be the user's own keyring; only the app's own is to be emptied by hand.
     QVERIFY(controller.pairingError().contains(QLatin1String("Do not delete it by hand")));
-    controller.setWipeRecovery(owed, QStringLiteral("/data-dir"), appKeyFolderIn(QStringLiteral("/home/me")));
+    QTemporaryDir home;
+    controller.setWipeRecovery(owed, QStringLiteral("/data-dir"), makeAppKeyFolder(home.path()));
     QVERIFY(!controller.pairFromDeepLink(link));
     QVERIFY(controller.pairingError().contains(QLatin1String("/.gnupg: mail keys")));
     QVERIFY(!controller.pairingError().contains(QLatin1String("Do not delete it by hand")));

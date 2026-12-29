@@ -50,7 +50,7 @@ void PgpEnrollmentStartTest::anOpenKeyFolderStopsItBeforeAnyRequest()
     QTest::qWait(100);
     QCOMPARE(relay.connectionCount(), 0);
 
-    QVERIFY(QFile::remove(folder) && QDir().mkpath(folder));
+    QVERIFY(QFile::remove(folder) && makeAppKeyFolder(dir.path()) == folder);
     controller.start();
     QTRY_VERIFY(relay.connectionCount() > 0);
     QTRY_VERIFY(!controller.busy());
