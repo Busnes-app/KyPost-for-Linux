@@ -72,6 +72,7 @@ private slots:
     void removalTakesExactlyTheAddedKeysWithoutPrompting();
     void removalKeepsAKeyWithAnotherSecretSubkey();
     void removalKeepsAPrivateKeyAnotherCertificateUses();
+    void aKeyThatStaysKeepsWhatItSharesWithAnEarlierOne();
     void aFailedRemovalCanBeRepeated();
     void recordedTextNeverReachesTheAgentUnchecked();
     void noKeyGoesIntoAnOpenAppFolder();
@@ -512,6 +513,37 @@ void OpenPgpKeyringTest::removalKeepsAPrivateKeyAnotherCertificateUses()
     QCOMPARE(removeAddedKeys({added[0]}, home), PgpKeyRemoval::Removed);
     QCOMPARE(secretKeyFiles(home), 0);
     QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+}
+
+// The first shares with the second, the second with a certificate that isn't on the list:
+// the second stays, and so must the first.
+void OpenPgpKeyringTest::aKeyThatStaysKeepsWhatItSharesWithAnEarlierOne()
+{
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto cleanup = qScopeGuard([&] { GnupgFixture::killAgent(home); });
+    QList<AddedPgpKey> added;
+    QCOMPARE(importPrivateKeyring(SecureBytes(encoded(m_ring)), snapshot(m_ring), home, {}, &added), PgpKeyringImportStatus::Imported);
+    const auto certificateUsing = [&](const QString& grip, const QString& email) {
+        runGpg(home, {"--full-generate-key"}, "%no-protection\nKey-Type: EDDSA\nKey-Grip: " + grip.toLatin1()
+                   + "\nName-Email: " + email.toLatin1() + "\nExpire-Date: 0\n%commit\n");
+        return GnupgFixture::firstFingerprint(home, email);
+    };
+    AddedPgpKey second{certificateUsing(added[0].keygrips[0], "second@example.test"), {}};
+    QVERIFY(!second.fingerprint.isEmpty());
+    runGpg(home, {"--passphrase", "", "--quick-add-key", second.fingerprint, "ed25519", "sign", "never"});
+    for (const auto& line : QString::fromUtf8(runGpg(home, {"--with-colons", "--with-keygrip", "--list-secret-keys", second.fingerprint})).split('\n'))
+        if (line.startsWith("grp:"))
+            second.keygrips.append(line.section(':', 9, 9));
+    QCOMPARE(second.keygrips.size(), 2);
+    QCOMPARE(second.keygrips[0], added[0].keygrips[0]);
+    QVERIFY(!certificateUsing(second.keygrips[1], "third@example.test").isEmpty());
+
+    const int files = secretKeyFiles(home);
+    const auto held = GnupgFixture::fingerprintsIn(home);
+    QCOMPARE(removeAddedKeys({added[0], second}, home), PgpKeyRemoval::Kept);
+    QCOMPARE(secretKeyFiles(home), files);
+    QCOMPARE(GnupgFixture::fingerprintsIn(home), held);
 }
 
 void OpenPgpKeyringTest::aFailedRemovalCanBeRepeated()
