@@ -225,7 +225,7 @@ bool clearFiled(const QString& filed, bool finished)
             return false;
         ids += blobIdsIn(held.value);
         if (held.value.startsWith(kEraseBegan))
-            kept = {kEraseBegan};
+            kept = QStringList{kEraseBegan};
     }
     ids.removeDuplicates();
     if (!ids.isEmpty())
