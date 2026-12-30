@@ -14,6 +14,7 @@ QtObject {
     property int retries: 0
     property var unpairedCalls: []
     function canRemoveAccountKey() { return accountKeyRemovable }
+    function unpairing(removeKey) { return true }
     function unpaired(removeKey) { unpairedCalls = unpairedCalls.concat([removeKey]) }
     property var replacingCalls: []
     function replacing(removeKey) { replacingCalls = replacingCalls.concat([removeKey]) }

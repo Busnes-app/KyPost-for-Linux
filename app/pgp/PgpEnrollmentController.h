@@ -6,6 +6,7 @@
 #include "stores/SettingsStore.h"
 
 #include <QElapsedTimer>
+#include <QMutex>
 #include <QObject>
 #include <optional>
 #include <utility>
@@ -96,6 +97,15 @@ private:
     QString m_keyRemovalStatus;
     bool m_removingKey = false;
     bool m_removeAgain = false; // asked for while another removal ran
+    // Held by a running removal. Pairing an account again takes it, so a removal
+    // either has not begun and is called off, or has ended and its keys are gone.
+    struct RemovalGate
+    {
+        QMutex lock;
+        bool calledOff = false;
+        bool ran = false;
+    };
+    std::shared_ptr<RemovalGate> m_removal;
     std::optional<std::pair<QString, QString>> m_askedAbout; // subscriber, server
     std::optional<std::pair<QString, QString>> m_removeOnceReplaced;
     QString m_fingerprint;

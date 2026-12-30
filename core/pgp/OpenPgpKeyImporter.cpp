@@ -1074,6 +1074,8 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
         out.detail = QStringLiteral("GnuPG could not tell which keys it already holds");
         return out;
     }
+    if (addition.key) // before GnuPG is written: the import can write and still fail
+        added->append(*addition.key);
     QString imported;
     bool changed = false;
     if (!importInto(homeDirectory, armoredPrivateKey.bytes(), true, &imported, &changed, &detail)) {
@@ -1081,8 +1083,6 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
         out.detail = detail;
         return out;
     }
-    if (addition.key)
-        added->append(*addition.key);
     if ((modern || goPgpHasKey(observed, homeDirectory)) && !storeGoPgpKey(armoredPrivateKey.bytes(), observed, homeDirectory)) {
         out.status = PgpImportStatus::Rejected;
         out.detail = QStringLiteral("could not retain the complete OpenPGP certificate");
@@ -1175,13 +1175,13 @@ PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
         const auto addition = added ? newTo(homeDirectory, scratch.directory.path(), member.fingerprint) : NewKey{};
         if (addition.unsure)
             return PgpKeyringImportStatus::ImportFailed;
+        if (addition.key) // before GnuPG is written: the import can write and still fail
+            added->append(*addition.key);
         QString observed, detail;
         bool changed = false;
         if (!importInto(homeDirectory, member.privateKey.bytes(), true, &observed, &changed, &detail)
             || observed != member.fingerprint)
             return PgpKeyringImportStatus::ImportFailed;
-        if (addition.key)
-            added->append(*addition.key);
         QSet<QString> persisted;
         if (!secretInventory(homeDirectory, member.fingerprint, false, persisted))
             return PgpKeyringImportStatus::ImportFailed;

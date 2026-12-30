@@ -329,13 +329,23 @@ bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
     if (!pairing.has_value())
         return true;
-    bool changed = false;
+    bool changed = false, gone = false;
     QList<SettingsStore::PgpKeyRemovalRequest> kept;
     for (SettingsStore::PgpKeyRemovalRequest request : m_settingsStore.pgpKeyRemovalRequests()) {
         if (request.subscriberId == pairing->subscriberId && request.serverBaseUrl == pairing->serverBaseUrl) {
+            bool removed = false;
+            if (m_removingKey && m_removal) {
+                QMutexLocker hold(&m_removal->lock);
+                removed = m_removal->ran;
+                if (!removed) {
+                    m_removal->calledOff = true;
+                    m_removeAgain = true; // the other accounts' keys still go
+                }
+            }
             // The pairing stayed after unpairing() saved this: the keys are the account's again.
-            if (!request.keys.isEmpty())
+            if (!removed && !request.keys.isEmpty())
                 (void)m_settingsStore.recordAddedPgpKeys(request.subscriberId, request.serverBaseUrl, request.keys);
+            gone |= removed;
             changed = true;
             continue;
         }
@@ -355,7 +365,9 @@ bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
     if (!changed)
         return true;
     const bool saved = m_settingsStore.setPgpKeyRemovalRequests(kept);
-    if (kept.isEmpty())
+    if (gone)
+        setKeyRemovalStatus(i18n("The mail key was removed from this computer before the account was paired again. Enroll this device again to read encrypted mail."));
+    else if (kept.isEmpty())
         setKeyRemovalStatus({});
     return saved;
 }
@@ -446,10 +458,16 @@ void PgpEnrollmentController::retryKeyRemoval()
         accounts += goPgpAccount(request.subscriberId, request.serverBaseUrl);
     }
     m_removingKey = true;
+    const auto gate = std::make_shared<RemovalGate>();
+    m_removal = gate;
     setKeyRemovalStatus(i18n("Removing the mail key from this computer…"));
     m_executor.run(
         this,
-        [keys, accounts](HttpClient&) {
+        [keys, accounts, gate](HttpClient&) {
+            QMutexLocker hold(&gate->lock);
+            if (gate->calledOff)
+                return PgpKeyRemoval::Failed; // m_removeAgain is set: it runs again with what is left
+            gate->ran = true;
             PgpKeyRemoval removal = removeAddedKeys(keys);
             for (const QString& account : accounts)
                 if (!removeGoPgpAccountKeys(account))
