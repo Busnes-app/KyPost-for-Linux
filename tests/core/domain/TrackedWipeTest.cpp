@@ -531,6 +531,7 @@ void TrackedWipeTest::theFlatpaksOwnGnupgKeysGo()
     GnupgFixture gnupg;
     gnupg.below = appKeyFolderIn({});
     QVERIFY(gnupg.build());
+    QCOMPARE(makeAppKeyFolder(gnupg.path().chopped(gnupg.below.size())), gnupg.path());
     const auto stopAgent = qScopeGuard([&] { GnupgFixture::killAgent(gnupg.path()); });
     const QByteArray message = gnupg.encryptToTestKey("readable");
     const QByteArray copy = gnupg.exportSecretKeys({QStringLiteral("test@example.com")});

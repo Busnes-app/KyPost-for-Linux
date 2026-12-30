@@ -420,9 +420,10 @@ void PairingController::setWipeRecovery(const TrackedWipe::RecoveryOutcome& reco
     if (!left.mailKeysCleared && !keyFolder.isEmpty())
         lines += appKeyFolderIsTheApps(keyFolder)
             ? i18n("Folder %1: mail keys", keyFolder)
-            : i18n("Folder %1: it is reached through a link, is your own GnuPG folder, or another folder is mounted on it "
-                   "or in it, so what is behind that was not deleted. Do not delete it by hand; put a normal folder in "
-                   "its place, with no link in its path and nothing mounted on it.", keyFolder);
+            : i18n("Folder %1: it is reached through a link or a mount, is your own GnuPG folder, is not the one GnuPG "
+                   "uses, or another folder is mounted in it, so what is behind that was not deleted. Do not delete it by hand; put a normal folder in "
+                   "its place, with no link or mount in its path and nothing mounted in it. If you gave the app access to your whole home folder (--filesystem=home), "
+                   "take that back.", keyFolder);
     if (!recovery.recordLeft.isEmpty())
         lines += i18n("File %1: the note that this device is to be erased. Everything else is gone.", recovery.recordLeft);
     m_unfinishedWipe = lines.join(QLatin1Char('\n'));

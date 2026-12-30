@@ -696,19 +696,39 @@ core/pgp/AppKeyFolder.cpp	    if (id.isEmpty() || !QFileInfo::exists(flatpakInfo
 core/pgp/AppKeyFolder.cpp	    if (!folder.endsWith(kBelowHome))	    if (false)	AppKeyFolderTest:anotherIdLeadsNowhere
 core/pgp/AppKeyFolder.cpp	    return home + QStringLiteral("/.var/app/") + QString(id).replace(QLatin1Char('/'), QLatin1Char('_'))	    return home + QStringLiteral("/.var/app/") + id	AppKeyFolderTest:anotherIdLeadsNowhere
 core/pgp/AppKeyFolder.cpp	    if (!keyring.isEmpty() && keyring == QFileInfo(folder).canonicalFilePath())	    if (false)	AppKeyFolderTest:nothingBehindALinkIsTouched
-core/pgp/AppKeyFolder.cpp	        const int next = openat(fd, QFile::encodeName(step).constData(), access | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	        const int next = openat(fd, QFile::encodeName(step).constData(), access | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:nothingBehindALinkIsTouched
 core/pgp/AppKeyFolder.cpp	        const int inner = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	        const int inner = openat(fd, name.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:everyFileGoesAndNothingOutside
 core/pgp/AppKeyFolder.cpp	    const MailKeyGate gate;	    (void)0;	AppKeyFolderTest:theEraseWaitsForAnImport
-core/pgp/AppKeyFolder.cpp	            ok = false; // it stays, so the erase is not done	            (void)0;	AppKeyFolderTest:nothingBehindAMountIsTouched
 core/pgp/AppKeyFolder.cpp	            ok = false;	            (void)0;	AppKeyFolderTest:aFileThatStaysIsReported
 core/pgp/AppKeyFolder.cpp	            ok = deleteFiles(inner, mount) && ok;	            (void)deleteFiles(inner, mount);	AppKeyFolderTest:aFileThatStaysIsReported
 core/pgp/AppKeyFolder.cpp	    return fstat(fd, &info) == 0 && (info.st_mode & 0777) == 0700;	    return true;	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
-core/pgp/AppKeyFolder.cpp	    return folder == Folder::Open && closeToOthers(fd);	    return folder == Folder::Open;	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
-core/pgp/AppKeyFolder.cpp	        && (own.st_dev != used.st_dev || own.st_ino != used.st_ino))	        && false)	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
-# What is mounted on the app's folder or in it is not the app's. These need user namespaces; without them the test is skipped.
-core/pgp/AppKeyFolder.cpp	        const bool elsewhere = next >= 0 && step == steps.last() && (mountOf(next).isEmpty() || mountOf(next) != mountOf(fd));	        const bool elsewhere = false;	AppKeyFolderTest:nothingBehindAMountIsTouched
+core/pgp/AppKeyFolder.cpp	    return closeToOthers(fd);	    return true;	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
+# A folder is the app's only if Flatpak's own data is in it, and a key goes only into the folder an
+# erase walks. These need user namespaces; without them the test is skipped.
+#
+# NOT LISTED, deliberately, because no test can tell from outside:
+# - deleteFiles() reporting failure at a folder on another mount: clearAppKeyFolder() has asked
+#   holdsAMount() before and fails already. It is for a mount that appears in between.
+# - openFolder() refusing a step without a mount ID: every kernel the tests run on gives one.
+core/pgp/AppKeyFolder.cpp	        const int next = openat(fd, QFile::encodeName(step).constData(), O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	        const int next = openat(fd, QFile::encodeName(step).constData(), O_PATH | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:nothingBehindALinkIsTouched
+core/pgp/AppKeyFolder.cpp	    const int keys = openat(fd, ".gnupg", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	    const int keys = openat(fd, ".gnupg", O_RDONLY | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:nothingBehindALinkIsTouched
+core/pgp/AppKeyFolder.cpp	    if (!isFlatpaksOwn(fd))	    if (false)	AppKeyFolderTest:onlyFlatpaksDataTellsTheFolder
+core/pgp/AppKeyFolder.cpp	        && stat(QFile::encodeName(flatpakData).constData(), &shown) == 0 && sameFolder(inside, shown);	        && stat(QFile::encodeName(flatpakData).constData(), &shown) == 0;	AppKeyFolderTest:onlyFlatpaksDataTellsTheFolder
+core/pgp/AppKeyFolder.cpp	    const int data = openat(fd, "data", O_PATH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);	    const int data = openat(fd, "data", O_PATH | O_DIRECTORY | O_CLOEXEC);	AppKeyFolderTest:theDataMustBeInTheFolderItself
+core/pgp/AppKeyFolder.cpp	    const bool own = !mount.isEmpty() && mountOf(data) == mount && fstat(data, &inside) == 0	    const bool own = fstat(data, &inside) == 0	AppKeyFolderTest:theDataMustBeInTheFolderItself
+core/pgp/AppKeyFolder.cpp	    if (!QDir::cleanPath(QFile::decodeName(placeOf(fd))).endsWith(QLatin1String(kAppFolder)))	    if (false)	AppKeyFolderTest:aFolderFromElsewhereIsRefused
+core/pgp/AppKeyFolder.cpp	    if (!QDir::cleanPath(QFile::decodeName(placeOf(fd))).endsWith(QLatin1String(kAppFolder)))	    if (!QDir::cleanPath(QFile::decodeName(placeOf(fd))).endsWith(QLatin1String("/com.kysecurity.mail")))	AppKeyFolderTest:aFolderFromElsewhereIsRefused
+core/pgp/AppKeyFolder.cpp	    if (!QDir::cleanPath(QFile::decodeName(placeOf(fd))).endsWith(QLatin1String(kAppFolder)))	    if (false)	AppKeyFolderTest:aMountOnTheWayIsRefused
+core/pgp/AppKeyFolder.cpp	    if (mountOf(keys) != mountOf(fd)) {	    if (false) {	AppKeyFolderTest:nothingBehindAMountIsTouched
+core/pgp/AppKeyFolder.cpp	    if (gnupgHomeIs(fd, installedGnupgHome) != GnupgHome::TheApps || holdsAMount(installedFolder))	    if (holdsAMount(installedFolder))	AppKeyFolderTest:onlyTheFolderAnEraseWalksTakesKeys
+core/pgp/AppKeyFolder.cpp	    if (gnupgHomeIs(fd, installedGnupgHome) != GnupgHome::TheApps || holdsAMount(installedFolder))	    if (gnupgHomeIs(fd, installedGnupgHome) == GnupgHome::Another || holdsAMount(installedFolder))	AppKeyFolderTest:keysOnlyGoIntoAFolderNobodyElseCanRead
+core/pgp/AppKeyFolder.cpp	    if (gnupgHomeIs(fd, installedGnupgHome) != GnupgHome::TheApps || holdsAMount(installedFolder))	    if (gnupgHomeIs(fd, installedGnupgHome) != GnupgHome::TheApps)	AppKeyFolderTest:noKeyGoesWhereTheEraseCannotReach
+core/pgp/AppKeyFolder.cpp	    const bool all = gnupgHomeIs(fd, gnupgHomeFor(folder)) != GnupgHome::Another && !holdsAMount(folder);	    const bool all = !holdsAMount(folder);	AppKeyFolderTest:onlyTheFolderAnEraseWalksTakesKeys
+core/pgp/AppKeyFolder.cpp	    const bool all = gnupgHomeIs(fd, gnupgHomeFor(folder)) != GnupgHome::Another && !holdsAMount(folder);	    const bool all = gnupgHomeIs(fd, gnupgHomeFor(folder)) != GnupgHome::Another;	AppKeyFolderTest:noKeyGoesWhereTheEraseCannotReach
+core/pgp/AppKeyFolder.cpp	    return (found == Folder::Missing || deleteFiles(fd, mountOf(fd))) && all;	    return found == Folder::Missing || (deleteFiles(fd, mountOf(fd)) && all);	AppKeyFolderTest:onlyTheFolderAnEraseWalksTakesKeys
+core/pgp/AppKeyFolder.cpp	    const bool theApps = gnupgHomeIs(fd, gnupgHomeFor(folder)) != GnupgHome::Another && !holdsAMount(folder);	    const bool theApps = !holdsAMount(folder);	AppKeyFolderTest:onlyTheFolderAnEraseWalksTakesKeys
+core/pgp/AppKeyFolder.cpp	    for (const QString& name : { folder, gnupgHomeFor(folder) }) {	    for (const QString& name : { folder }) {	AppKeyFolderTest:noKeyGoesWhereTheEraseCannotReach
 core/pgp/AppKeyFolder.cpp	        if (inner >= 0 && mountOf(inner) != mount) { // somebody else's folder, mounted here	        if (false) {	AppKeyFolderTest:nothingBehindAMountIsTouched
-core/pgp/AppKeyFolder.cpp	        if (where.startsWith(inside))	        if (false)	AppKeyFolderTest:nothingBehindAMountIsTouched
+core/pgp/AppKeyFolder.cpp	            if (mount.where.startsWith(inside))	            if (false)	AppKeyFolderTest:nothingBehindAMountIsTouched
 # A wipe that stops anywhere, even with no record of it, leaves the lock in front of the rest.
 core/domain/LocalDataWipe.cpp	    result.lockCleared = result.complete() && m_appLockStore.clear();	    result.lockCleared = m_appLockStore.clear();	TrackedWipeTest:theLockStaysWhileAnythingIsLeft
 core/domain/LocalDataWipe.cpp	    result.pairingCleared = m_pairingStore.clear();	    (void)m_appLockStore.clear(); result.pairingCleared = m_pairingStore.clear();	TrackedWipeTest:aWipeThatStopsAnywhereIsResumedOrLocked

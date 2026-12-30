@@ -612,7 +612,7 @@ void OpenPgpKeyringTest::noKeyGoesIntoAnOpenAppFolder()
     QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
 
     // Closed when it began, opened while the keys were being checked.
-    QVERIFY(QFile::remove(folder) && QDir().mkpath(folder));
+    QVERIFY(QFile::remove(folder) && makeAppKeyFolder(dir.path()) == folder);
     const auto swap = [&] {
         QDir(folder).removeRecursively();
         return QFile::exists(folder) || QFile::link(elsewhere, folder);
@@ -620,7 +620,7 @@ void OpenPgpKeyringTest::noKeyGoesIntoAnOpenAppFolder()
     QCOMPARE(importPrivateKeyring(bytes, expected, {}, swap), PgpKeyringImportStatus::ImportFailed);
     QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
 
-    QVERIFY(QFile::remove(folder) && QDir().mkpath(folder));
+    QVERIFY(QFile::remove(folder) && makeAppKeyFolder(dir.path()) == folder);
     QCOMPARE(importPrivateKeyring(bytes, expected), PgpKeyringImportStatus::Imported);
     QCOMPARE(GnupgFixture::fingerprintsIn(home).size(), 2);
 }
