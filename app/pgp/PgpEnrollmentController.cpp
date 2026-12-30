@@ -12,6 +12,8 @@
 
 #include <KLocalizedString>
 
+#include <algorithm>
+
 #include <QDateTime>
 
 struct PgpEnrollmentController::StartResult
@@ -21,6 +23,21 @@ struct PgpEnrollmentController::StartResult
 };
 
 namespace {
+// Whether a finished run had all of request's keys.
+bool handled(const QList<SettingsStore::PgpKeyRemovalRequest>& done, const SettingsStore::PgpKeyRemovalRequest& request)
+{
+    for (const auto& run : done) {
+        if (run.subscriberId != request.subscriberId || run.serverBaseUrl != request.serverBaseUrl)
+            continue;
+        return std::all_of(request.keys.begin(), request.keys.end(), [&run](const AddedPgpKey& key) {
+            return std::any_of(run.keys.begin(), run.keys.end(), [&key](const AddedPgpKey& gone) {
+                return gone.fingerprint.compare(key.fingerprint, Qt::CaseInsensitive) == 0;
+            });
+        });
+    }
+    return false;
+}
+
 QString importFailureText(PgpKeyringImportStatus imported)
 {
     switch (imported) {
@@ -326,7 +343,10 @@ void PgpEnrollmentController::pairingMayHaveChanged()
 
 bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
 {
-    const std::optional<DevicePairing> pairing = m_pairingStore.load();
+    const PairingStore::LoadResult loaded = m_pairingStore.loadChecked();
+    if (loaded.status == PairingStore::LoadStatus::Unreadable)
+        return false; // a pairing that cannot be read may be the one a request names
+    const std::optional<DevicePairing>& pairing = loaded.pairing;
     if (!pairing.has_value())
         return true;
     bool changed = false, gone = false;
@@ -386,6 +406,7 @@ bool PgpEnrollmentController::canRetryKeyRemoval() const
 bool PgpEnrollmentController::canRemoveAccountKey()
 {
     m_askedAbout.reset();
+    (void)keepKeysInUse(); // a replacement that did not happen gives the keys back
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
     if (!pairing.has_value())
         return false;
@@ -418,9 +439,16 @@ void PgpEnrollmentController::unpaired(bool removeKey)
     requestKeyRemoval(*asked);
 }
 
-void PgpEnrollmentController::replacing(bool removeKey)
+bool PgpEnrollmentController::replacing(bool removeKey)
 {
     m_removeOnceReplaced = removeKey ? m_askedAbout : std::nullopt;
+    // On the disk before the pairing changes: the app can stop in between.
+    if (!m_removeOnceReplaced
+        || m_settingsStore.requestPgpKeyRemoval(m_removeOnceReplaced->first, m_removeOnceReplaced->second))
+        return true;
+    m_removeOnceReplaced = std::nullopt;
+    setKeyRemovalStatus(i18n("The account was not replaced: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
+    return false;
 }
 
 void PgpEnrollmentController::requestKeyRemoval(const std::pair<QString, QString>& account)
@@ -433,15 +461,28 @@ void PgpEnrollmentController::requestKeyRemoval(const std::pair<QString, QString
 
 void PgpEnrollmentController::showPendingRemoval()
 {
-    if (canRetryKeyRemoval())
-        setKeyRemovalStatus(m_pairingStore.load().has_value()
-            ? i18n("The previous account's mail key could not be removed. It is still on this computer.")
-            : i18n("The mail key could not be removed from this computer. The pairing itself is gone."));
+    if (!canRetryKeyRemoval())
+        return;
+    switch (m_pairingStore.loadChecked().status) {
+    case PairingStore::LoadStatus::Loaded:
+        setKeyRemovalStatus(i18n("The previous account's mail key could not be removed. It is still on this computer."));
+        break;
+    case PairingStore::LoadStatus::Absent:
+        setKeyRemovalStatus(i18n("The mail key could not be removed from this computer. The pairing itself is gone."));
+        break;
+    case PairingStore::LoadStatus::Unreadable:
+        setKeyRemovalStatus(i18n("The mail key is still on this computer. Unlock the secret store and try again."));
+        break;
+    }
 }
 
 void PgpEnrollmentController::retryKeyRemoval()
 {
     // Repeats pairingMayHaveChanged()'s check: never delete a key in use.
+    if (m_pairingStore.loadChecked().status == PairingStore::LoadStatus::Unreadable) {
+        setKeyRemovalStatus(i18n("The mail key was not removed: the pairing could not be read from the secret store. Unlock it and try again."));
+        return;
+    }
     (void)keepKeysInUse();
     if (!canRetryKeyRemoval())
         return;
@@ -474,7 +515,7 @@ void PgpEnrollmentController::retryKeyRemoval()
                     removal = PgpKeyRemoval::Failed;
             return removal;
         },
-        [this](PgpKeyRemoval removal) {
+        [this, requests](PgpKeyRemoval removal) {
             m_removingKey = false;
             if (std::exchange(m_removeAgain, false)) {
                 retryKeyRemoval(); // all of them: removing what is gone already is harmless
@@ -485,8 +526,17 @@ void PgpEnrollmentController::retryKeyRemoval()
                 showPendingRemoval();
                 return;
             }
+            // Only what this run had: a request saved meanwhile still waits.
+            QList<SettingsStore::PgpKeyRemovalRequest> left;
+            for (const auto& request : m_settingsStore.pgpKeyRemovalRequests())
+                if (!handled(requests, request))
+                    left.append(request);
             // Not saved, Try again is offered once more at the next start.
-            (void)m_settingsStore.setPgpKeyRemovalRequests({});
+            (void)m_settingsStore.setPgpKeyRemovalRequests(left);
+            if (!left.isEmpty()) {
+                retryKeyRemoval();
+                return;
+            }
             setKeyRemovalStatus(removal == PgpKeyRemoval::Kept
                 ? i18n("The mail key was changed or used in another key after %1 added it, so it stays in GnuPG as your own key.", QStringLiteral(KY_BRAND_NAME))
                 : i18n("The mail key was removed from this computer."));

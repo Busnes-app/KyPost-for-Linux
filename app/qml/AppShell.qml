@@ -570,6 +570,17 @@ Kirigami.ApplicationWindow {
                 wrapMode: Text.WordWrap
             }
             Text {
+                id: replacedKeyError
+                Layout.fillWidth: true
+                objectName: "replacedKeyError"
+                visible: text !== ""
+                textFormat: Text.PlainText
+                color: Theme.danger
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontDate
+                wrapMode: Text.WordWrap
+            }
+            Text {
                 Layout.fillWidth: true
                 text: i18n("Only confirm this if you expected it. Once paired, this server can deliver mail notifications to this device.")
                 color: Theme.ink
@@ -589,7 +600,11 @@ Kirigami.ApplicationWindow {
                     text: i18n("Pair")
                     objectName: "confirmPairButton"
                     onClicked: {
-                        PgpEnrollment.replacing(replacedKeyCheck.visible && replacedKeyCheck.checked)
+                        replacedKeyError.text = ""
+                        if (!PgpEnrollment.replacing(replacedKeyCheck.visible && replacedKeyCheck.checked)) {
+                            replacedKeyError.text = PgpEnrollment.keyRemovalStatus
+                            return
+                        }
                         Pairing.confirmPendingPair()
                     }
                 }
@@ -611,8 +626,10 @@ Kirigami.ApplicationWindow {
                 root.raise()
                 root.requestActivate()
                 // Also emitted while the popup is up: a tick stays then.
-                if (!pairingConfirmPopup.opened)
+                if (!pairingConfirmPopup.opened) {
                     replacedKeyCheck.checked = false
+                    replacedKeyError.text = ""
+                }
                 replacedKeyCheck.visible = Pairing.pendingPairReplacesAccount && PgpEnrollment.canRemoveAccountKey()
                 pairingConfirmPopup.open()
             } else if (Pairing.pairingState === "approval") {

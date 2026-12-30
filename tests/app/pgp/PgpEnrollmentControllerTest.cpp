@@ -17,6 +17,8 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
+#include <atomic>
 #include <memory>
 #include <unistd.h>
 
@@ -57,6 +59,14 @@ private:
     QMap<QString, QString> m_text;
 };
 
+// The pairing's store, which a test can lock: reads then fail.
+struct LockableStore : SecureStoreFile
+{
+    using SecureStoreFile::SecureStoreFile;
+    ReadResult read(const QString& key) const override { return locked ? ReadResult{} : SecureStoreFile::read(key); }
+    bool locked = false;
+};
+
 struct Device
 {
     KeyStore keyStore;
@@ -64,7 +74,7 @@ struct Device
     ~Device() { setGoPgpSecretStore(nullptr); }
     QTemporaryDir dir;
     FakeRelayServer relay{httpResponse(404, "Not Found", "{}")};
-    SecureStoreFile secureStore{dir.path()};
+    LockableStore secureStore{dir.path()};
     PairingStore pairingStore{secureStore};
     // In a folder of its own, which a test can make unwritable.
     SettingsStore settings{dir.filePath(QStringLiteral("config/settings.ini"))};
@@ -99,8 +109,7 @@ struct Device
     bool replace(const QString& subscriber) // ticked
     {
         const bool offered = controller.canRemoveAccountKey();
-        controller.replacing(/*removeKey=*/true);
-        return pair(subscriber) && offered;
+        return controller.replacing(/*removeKey=*/true) && pair(subscriber) && offered;
     }
 };
 
@@ -153,6 +162,9 @@ private slots:
     void aStoredKeyStaysWithItsAccountUntilItIsRemoved();
     void aStoredKeyThatCannotBeRemovedCanBeRetried();
     void replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired();
+    void aReplacementWhoseRequestCannotBeSavedDoesNotGoOn();
+    void aPairingThatCannotBeReadKeepsItsKey();
+    void anOlderRemovalLeavesANewerRequest();
 
 private:
     void enroll(Device& device, bool complete = true);
@@ -594,4 +606,93 @@ void PgpEnrollmentControllerTest::replacingAnAccountRemovesItsKeyOnlyWhenTickedA
 }
 
 QTEST_GUILESS_MAIN(PgpEnrollmentControllerTest)
+// The request is on the disk before the pairing changes, or the pairing does not change.
+void PgpEnrollmentControllerTest::aReplacementWhoseRequestCannotBeSavedDoesNotGoOn()
+{
+    if (::geteuid() == 0)
+        QSKIP("running as root: directory permissions do not apply");
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    const QString config = device.dir.filePath(QStringLiteral("config"));
+    const auto restore = qScopeGuard([&] { QFile::setPermissions(config, kWritable); });
+    QVERIFY(QFile::setPermissions(config, kReadOnly));
+    QVERIFY(device.controller.canRemoveAccountKey());
+    QVERIFY(!device.controller.replacing(/*removeKey=*/true));
+    const QString unsaved = device.controller.keyRemovalStatus();
+    QVERIFY2(unsaved.contains(QStringLiteral("could not be saved")), qPrintable(unsaved));
+
+    QVERIFY(QFile::setPermissions(config, kWritable));
+    QVERIFY(device.replace(QStringLiteral("sub-2")));
+    QTRY_VERIFY(inGnupg().isEmpty());
+    QTRY_VERIFY(device.controller.keyRemovalStatus().contains(QStringLiteral("was removed")));
+}
+
+// A saved request for an account that is still paired, and a secret store that cannot be read:
+// the key stays and so does the request.
+void PgpEnrollmentControllerTest::aPairingThatCannotBeReadKeepsItsKey()
+{
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    QVERIFY(device.controller.canRemoveAccountKey());
+    QVERIFY(device.controller.unpairing(/*removeKey=*/true)); // and the app stops here
+
+    device.secureStore.locked = true;
+    PairingStore locked(device.secureStore); // the next start: nothing read yet
+    PgpEnrollmentController restarted(locked, device.settings, device.executor);
+    QVERIFY(restarted.canRetryKeyRemoval());
+    restarted.retryKeyRemoval();
+    bool idle = false;
+    device.executor.run(&restarted, [](HttpClient&) { return true; }, [&idle](bool) { idle = true; });
+    QTRY_VERIFY(idle);
+    QCOMPARE(inGnupg(), QStringList{m_fingerprint});
+    QVERIFY(!device.settings.pgpKeyRemovalRequests().isEmpty());
+    QVERIFY2(restarted.keyRemovalStatus().contains(QStringLiteral("Unlock")), qPrintable(restarted.keyRemovalStatus()));
+}
+
+// A removal that ends while the next account is being unpaired takes out only what it had.
+void PgpEnrollmentControllerTest::anOlderRemovalLeavesANewerRequest()
+{
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enrollStored(device);
+    device.keyStore.removable = false;
+    QVERIFY(device.unpair(/*removeKey=*/true));
+    QTRY_VERIFY(device.controller.canRetryKeyRemoval()); // sub-1's waits
+    device.keyStore.removable = true;
+    QVERIFY(device.pair(QStringLiteral("sub-2")));
+    const QString newer = QStringLiteral("0123456789ABCDEF0123456789ABCDEF01234567");
+    QVERIFY(device.settings.recordAddedPgpKeys(QStringLiteral("sub-2"), device.server(), {{newer, {QStringLiteral("not-a-keygrip")}}}));
+
+    std::atomic_bool release = false;
+    const auto go = qScopeGuard([&release] { release = true; });
+    device.executor.run(&device.controller, [&release](HttpClient&) {
+        while (!release)
+            QThread::msleep(5);
+        return true;
+    }, [](bool) {});
+    device.controller.retryKeyRemoval(); // sub-1's, behind the held one
+    QVERIFY(device.controller.canRemoveAccountKey());
+    QVERIFY(device.controller.unpairing(/*removeKey=*/true)); // sub-2's, saved meanwhile
+    bool idle = false;
+    device.executor.run(&device.controller, [](HttpClient&) { return true; }, [&idle](bool) { idle = true; });
+    release = true;
+    QTRY_VERIFY_WITH_TIMEOUT(idle, 20000); // sub-1's run has ended
+    QVERIFY(device.keyStore.blobs.isEmpty());
+
+    auto knows = [&device, &newer](const SettingsStore& settings) {
+        for (const auto& request : settings.pgpKeyRemovalRequests())
+            for (const auto& key : request.keys)
+                if (key.fingerprint == newer)
+                    return true;
+        for (const auto& key : settings.addedPgpKeys(QStringLiteral("sub-2"), device.server()))
+            if (key.fingerprint == newer)
+                return true;
+        return false;
+    };
+    QVERIFY2(knows(device.settings), "sub-2's key is no longer known");
+    QVERIFY(knows(NextLaunch(device).settings));
+}
+
 #include "PgpEnrollmentControllerTest.moc"

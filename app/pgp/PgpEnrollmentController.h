@@ -63,7 +63,7 @@ public:
     Q_INVOKABLE void unpaired(bool removeKey);
     // The same answer, given while confirming a link for another account. It
     // counts only once that account is paired.
-    Q_INVOKABLE void replacing(bool removeKey);
+    Q_INVOKABLE bool replacing(bool removeKey);
     Q_INVOKABLE void retryKeyRemoval();
 
 signals:
