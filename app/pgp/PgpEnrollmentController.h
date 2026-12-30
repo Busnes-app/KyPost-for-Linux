@@ -57,6 +57,8 @@ public:
     // store stays filed under its account and works if that is paired again.
     // A removal that fails stays requested until it works, also while another
     // account is paired.
+    // Before the pairing is removed. False: nothing may be removed, the pairing stays.
+    Q_INVOKABLE bool unpairing(bool removeKey);
     Q_INVOKABLE void unpaired(bool removeKey);
     // The same answer, given while confirming a link for another account. It
     // counts only once that account is paired.

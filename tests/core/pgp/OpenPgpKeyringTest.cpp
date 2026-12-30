@@ -413,13 +413,15 @@ void OpenPgpKeyringTest::onlyKeysGnupgDidNotHaveAreReportedAsAdded()
     QCOMPARE(importPrivateKeyring(bytes, expected, home, {}, &again), PgpKeyringImportStatus::Imported);
     QVERIFY(again.isEmpty());
 
-    // The public half alone also means it was there before.
+    // With the public half alone, only the private keys are new: the certificate stays.
     QTemporaryDir other;
     const auto otherHome = GnupgFixture::emptyHome(other);
     const auto cleanupOther = qScopeGuard([&] { GnupgFixture::killAgent(otherHome); });
     QCOMPARE(importPublicKey(runGpg(home, {"--armor", "--export", first}), first, otherHome).status, PgpImportStatus::Imported);
     QCOMPARE(importPrivateKeyring(bytes, expected, otherHome, {}, &again), PgpKeyringImportStatus::Imported);
-    QCOMPARE(fingerprints(again), QStringList{second});
+    QCOMPARE(fingerprints(again), both);
+    for (const auto& key : again)
+        QCOMPARE(key.keepCertificate, key.fingerprint == first);
 }
 
 void OpenPgpKeyringTest::removalTakesExactlyTheAddedKeysWithoutPrompting()

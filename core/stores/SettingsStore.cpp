@@ -221,7 +221,8 @@ QStringList addedPgpKeysToText(const QList<AddedPgpKey>& keys)
 {
     QStringList out;
     for (const AddedPgpKey& key : keys)
-        out.append((QStringList{key.fingerprint} + key.keygrips).join(QLatin1Char(':')));
+        out.append((QStringList{key.fingerprint} + key.keygrips
+                    + (key.keepCertificate ? QStringList{QStringLiteral("kept")} : QStringList{})).join(QLatin1Char(':')));
     out.removeDuplicates();
     return out;
 }
@@ -232,7 +233,10 @@ QList<AddedPgpKey> addedPgpKeysFromText(const QStringList& entries)
     for (const QString& entry : entries) {
         QStringList parts = entry.split(QLatin1Char(':'));
         const QString fingerprint = parts.takeFirst();
-        out.append({fingerprint, parts});
+        const bool kept = !parts.isEmpty() && parts.last() == QLatin1String("kept");
+        if (kept)
+            parts.removeLast();
+        out.append({fingerprint, parts, kept});
     }
     return out;
 }
@@ -295,6 +299,7 @@ bool SettingsStore::setPgpKeyRemovalRequests(const QList<PgpKeyRemovalRequest>& 
 bool SettingsStore::requestPgpKeyRemoval(const QString& subscriberId, const QString& serverBaseUrl)
 {
     PgpKeyRemovalRequest added{subscriberId, serverBaseUrl, addedPgpKeys(subscriberId, serverBaseUrl)};
+    const QList<PgpKeyRemovalRequest> before = pgpKeyRemovalRequests();
     QList<PgpKeyRemovalRequest> requests;
     for (const PgpKeyRemovalRequest& request : pgpKeyRemovalRequests()) {
         if (request.subscriberId == subscriberId && request.serverBaseUrl == serverBaseUrl)
@@ -302,8 +307,13 @@ bool SettingsStore::requestPgpKeyRemoval(const QString& subscriberId, const QStr
         else
             requests.append(request);
     }
-    forgetAddedPgpKeys(); // saved together with the request below
-    return setPgpKeyRemovalRequests(requests << added);
+    if (!setPgpKeyRemovalRequests(requests << added)) {
+        (void)setPgpKeyRemovalRequests(before); // the copy in memory, as on the disk
+        return false; // the record stays: nothing else names these keys
+    }
+    forgetAddedPgpKeys(); // the request names them now
+    m_settings.sync();
+    return true;
 }
 
 void SettingsStore::clearUnpairedCacheOwner()

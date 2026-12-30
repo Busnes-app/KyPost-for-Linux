@@ -679,16 +679,17 @@ QStringList secretKeygrips(gpgme_key_t key)
 }
 
 // What importing `fingerprint` from the scratch home would add to `home`, or
-// nothing when any part is there already or that can't be established.
+// nothing when a private part is there already or that can't be established.
+// A public certificate that was there stays when the private keys go.
 std::optional<AddedPgpKey> newTo(const QString& home, const QString& scratchHome, const QString& fingerprint)
 {
     ContextHandle scratchContext, homeContext, agent;
     LookedUpKey incoming, existing;
     lookUp(incoming, scratchContext, scratchHome, fingerprint);
     lookUp(existing, homeContext, home, fingerprint);
-    if (!incoming.key || !existing.known || existing.key)
+    if (!incoming.key || !existing.known || (existing.key && !secretKeygrips(existing.key).isEmpty()))
         return std::nullopt;
-    const AddedPgpKey out{fingerprint, secretKeygrips(incoming.key)};
+    const AddedPgpKey out{fingerprint, secretKeygrips(incoming.key), existing.key != nullptr};
     if (out.keygrips.isEmpty() || !runningAgent(agent, home))
         return std::nullopt;
     for (const auto& grip : out.keygrips)
@@ -769,7 +770,9 @@ PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& adde
     ContextHandle context;
     LookedUpKey held;
     lookUp(held, context, home, added.fingerprint);
-    if (!held.known || (held.key && gpgme_op_delete_ext(context.handle, held.key, GPGME_DELETE_FORCE) != GPG_ERR_NO_ERROR))
+    if (!held.known
+        || (held.key && !added.keepCertificate
+            && gpgme_op_delete_ext(context.handle, held.key, GPGME_DELETE_FORCE) != GPG_ERR_NO_ERROR))
         return PgpKeyRemoval::Failed;
     return PgpKeyRemoval::Removed;
 }

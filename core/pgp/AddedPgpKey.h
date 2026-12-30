@@ -9,4 +9,5 @@ struct AddedPgpKey
 {
     QString fingerprint;
     QStringList keygrips;
+    bool keepCertificate = false; // its public certificate was there before: only the private keys go
 };

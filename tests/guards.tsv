@@ -771,7 +771,8 @@ core/stores/SettingsStore.cpp	        if (!kept.contains(key))	        if (false
 # key enrollment provably added, only for that account, by exact keygrip, never
 # one in use, shared or changed since, only once the request is on the disk, and
 # never through a prompt that blocks.
-core/pgp/OpenPgpKeyImporter.cpp	    if (!incoming.key || !existing.known || existing.key)	    if (!incoming.key)	OpenPgpKeyringTest:onlyKeysGnupgDidNotHaveAreReportedAsAdded
+core/pgp/OpenPgpKeyImporter.cpp	    if (!incoming.key || !existing.known || (existing.key && !secretKeygrips(existing.key).isEmpty()))	    if (!incoming.key || !existing.known || existing.key)	OpenPgpKeyringTest:onlyKeysGnupgDidNotHaveAreReportedAsAdded
+core/pgp/OpenPgpKeyImporter.cpp	        || (held.key && !added.keepCertificate	        || (held.key	PgpEnrollmentControllerTest:aCertificateThatWasThereStaysWithoutItsPrivateKey
 core/pgp/OpenPgpKeyImporter.cpp	        if (gripState(agent, grip) != GripState::Absent) // the agent may know a key the keyring doesn't	        if (false)	OpenPgpKeyringTest:onlyKeysGnupgDidNotHaveAreReportedAsAdded
 core/pgp/OpenPgpKeyImporter.cpp	            if (!added.keygrips.contains(grip))	            if (false)	OpenPgpKeyringTest:removalKeepsAKeyWithAnotherSecretSubkey
 core/pgp/OpenPgpKeyImporter.cpp	    if (grip.size() != 40 || normalizedFingerprint(grip.toLatin1()) != grip)	    if (false)	OpenPgpKeyringTest:recordedTextNeverReachesTheAgentUnchecked

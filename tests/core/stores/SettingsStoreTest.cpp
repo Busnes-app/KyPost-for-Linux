@@ -181,6 +181,16 @@ void SettingsStoreTest::addedPgpKeysBelongToOneAccount()
     QVERIFY(reloaded.recordAddedPgpKeys(two, server, {{QStringLiteral("CC"), {QStringLiteral("44")}}}));
     QVERIFY(reloaded.addedPgpKeys(one, server).isEmpty());
     QCOMPARE(reloaded.addedPgpKeys(two, server).size(), 1);
+    QVERIFY(!reloaded.addedPgpKeys(two, server)[0].keepCertificate);
+
+    // A certificate that was there before is named as such.
+    QVERIFY(reloaded.recordAddedPgpKeys(two, server, {{QStringLiteral("DD"), {QStringLiteral("55")}, true}}));
+    const QString kept = tempFilePath(dir, QStringLiteral("kept.ini"));
+    QVERIFY(QFile::copy(path, kept));
+    const auto keys2 = SettingsStore(kept).addedPgpKeys(two, server);
+    QCOMPARE(keys2.size(), 2);
+    QVERIFY(keys2[1].keepCertificate);
+    QCOMPARE(keys2[1].keygrips, QStringList{QStringLiteral("55")});
 }
 
 // Pairing goes on only once this flag is off, and a retry after a failure must be able to

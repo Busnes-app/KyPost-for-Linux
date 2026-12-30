@@ -246,7 +246,7 @@ public:
     // `pub:` and `sub:`, so collecting every one of them counts a modern key
     // twice -- it has an encryption subkey -- and "one key was imported" then
     // reads as two.
-    static QStringList fingerprintsIn(const QString& home)
+    static QStringList fingerprintsIn(const QString& home, bool secret = false)
     {
         QProcess gpg;
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -254,16 +254,16 @@ public:
         gpg.setProcessEnvironment(env);
         gpg.start(QStringLiteral("gpg"), { QStringLiteral("--batch"), QStringLiteral("--with-colons"),
                                             QStringLiteral("--fingerprint"),
-                                            QStringLiteral("--list-keys") });
+                                            secret ? QStringLiteral("--list-secret-keys") : QStringLiteral("--list-keys") });
         if (!gpg.waitForStarted(10000) || !gpg.waitForFinished(30000))
             return {};
         QStringList fingerprints;
         bool afterPrimary = false;
         const QString output = QString::fromUtf8(gpg.readAllStandardOutput());
         for (const QString& line : output.split(QLatin1Char('\n'))) {
-            if (line.startsWith(QStringLiteral("pub:")))
+            if (line.startsWith(QStringLiteral("pub:")) || line.startsWith(QStringLiteral("sec:")))
                 afterPrimary = true;
-            else if (line.startsWith(QStringLiteral("sub:")))
+            else if (line.startsWith(QStringLiteral("sub:")) || line.startsWith(QStringLiteral("ssb:")))
                 afterPrimary = false;
             else if (afterPrimary && line.startsWith(QStringLiteral("fpr:"))) {
                 fingerprints.append(line.section(QLatin1Char(':'), 9, 9));

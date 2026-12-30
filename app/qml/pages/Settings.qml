@@ -1461,6 +1461,8 @@ Item {
         onAccepted: {
             const removeContacts = removePairingDialog.checked
             const removeKey = removePairingDialog.secondChecked
+            if (!PgpEnrollment.unpairing(removeKey))
+                return
             Pairing.removePairing()
             if (Pairing.isPaired)
                 return

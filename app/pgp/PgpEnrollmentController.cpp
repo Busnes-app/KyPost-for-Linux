@@ -214,17 +214,24 @@ void PgpEnrollmentController::poll()
                 [this, attempt = m_attempt, ring, generation = expected.materialGeneration, identity = m_identity,
                  subscriberId = m_subscriberId, serverBase = m_serverBaseText](const ImportResult& importResult) {
                     // Also after a failed or cancelled import, which may have
-                    // added some of the keys. Unrecorded keys stay.
-                    if (!importResult.added.isEmpty() && m_pairingStore.stillCurrent(identity)
-                        && !m_settingsStore.recordAddedPgpKeys(subscriberId, serverBase, importResult.added))
-                        qWarning("PgpEnrollmentController: could not record which keys were added to GnuPG");
+                    // added some of the keys. Keys added for a replaced account stay.
+                    const bool unrecorded = !importResult.added.isEmpty() && m_pairingStore.stillCurrent(identity)
+                        && !m_settingsStore.recordAddedPgpKeys(subscriberId, serverBase, importResult.added);
+                    if (unrecorded) // nothing could offer to remove them later, so they go now
+                        m_executor.run(this, [added = importResult.added](HttpClient&) { return removeAddedKeys(added); },
+                                       [](PgpKeyRemoval removal) {
+                                           if (removal != PgpKeyRemoval::Removed)
+                                               qWarning("PgpEnrollmentController: unrecorded keys could not be removed from GnuPG");
+                                       });
                     if (attempt != m_attempt)
                         return;
                     if (!m_pairingStore.stillCurrent(m_identity)) {
                         cancel();
                         return;
                     }
-                    if (importSucceeded(importResult.imported)) {
+                    if (importSucceeded(importResult.imported) && unrecorded) {
+                        finishWithFailure(i18n("%1's settings could not be saved, so the imported keys were taken out again. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME)));
+                    } else if (importSucceeded(importResult.imported)) {
                         // A converted account's relay refuses a client-encrypted
                         // send that does not assert this (requireCurrentGeneration).
                         if (ring && !m_settingsStore.setPgpMaterialGeneration(m_subscriberId, m_serverBaseText, generation))
@@ -316,6 +323,9 @@ bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
     QList<SettingsStore::PgpKeyRemovalRequest> kept;
     for (SettingsStore::PgpKeyRemovalRequest request : m_settingsStore.pgpKeyRemovalRequests()) {
         if (request.subscriberId == pairing->subscriberId && request.serverBaseUrl == pairing->serverBaseUrl) {
+            // The pairing stayed after unpairing() saved this: the keys are the account's again.
+            if (!request.keys.isEmpty())
+                (void)m_settingsStore.recordAddedPgpKeys(request.subscriberId, request.serverBaseUrl, request.keys);
             changed = true;
             continue;
         }
@@ -363,6 +373,16 @@ bool PgpEnrollmentController::canRemoveAccountKey()
         return false;
     m_askedAbout = {pairing->subscriberId, pairing->serverBaseUrl};
     return true;
+}
+
+bool PgpEnrollmentController::unpairing(bool removeKey)
+{
+    // On the disk before the pairing goes: the app can stop in between.
+    if (!removeKey || !m_askedAbout
+        || m_settingsStore.requestPgpKeyRemoval(m_askedAbout->first, m_askedAbout->second))
+        return true;
+    setKeyRemovalStatus(i18n("The pairing was not removed: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
+    return false;
 }
 
 void PgpEnrollmentController::unpaired(bool removeKey)
