@@ -678,24 +678,39 @@ QStringList secretKeygrips(gpgme_key_t key)
     return out;
 }
 
-// What importing `fingerprint` from the scratch home would add to `home`, or
-// nothing when a private part is there already or that can't be established.
+// What importing `fingerprint` from the scratch home would add to `home`: nothing
+// when a private part is there already. When GnuPG can't say, `unsure` is set and
+// the key must not be imported, or a key of ours could not be offered for removal.
 // A public certificate that was there stays when the private keys go.
-std::optional<AddedPgpKey> newTo(const QString& home, const QString& scratchHome, const QString& fingerprint)
+struct NewKey
+{
+    bool unsure = false;
+    std::optional<AddedPgpKey> key;
+};
+
+NewKey newTo(const QString& home, const QString& scratchHome, const QString& fingerprint)
 {
     ContextHandle scratchContext, homeContext, agent;
     LookedUpKey incoming, existing;
     lookUp(incoming, scratchContext, scratchHome, fingerprint);
     lookUp(existing, homeContext, home, fingerprint);
-    if (!incoming.key || !existing.known || (existing.key && !secretKeygrips(existing.key).isEmpty()))
-        return std::nullopt;
+    if (!incoming.key || !existing.known)
+        return {true, std::nullopt};
+    if (existing.key && !secretKeygrips(existing.key).isEmpty())
+        return {};
     const AddedPgpKey out{fingerprint, secretKeygrips(incoming.key), existing.key != nullptr};
-    if (out.keygrips.isEmpty() || !runningAgent(agent, home))
-        return std::nullopt;
-    for (const auto& grip : out.keygrips)
-        if (gripState(agent, grip) != GripState::Absent) // the agent may know a key the keyring doesn't
-            return std::nullopt;
-    return out;
+    if (out.keygrips.isEmpty())
+        return {};
+    if (!runningAgent(agent, home))
+        return {true, std::nullopt};
+    for (const auto& grip : out.keygrips) {
+        const auto state = gripState(agent, grip);
+        if (state == GripState::Unknown)
+            return {true, std::nullopt};
+        if (state != GripState::Absent) // the agent may know a key the keyring doesn't
+            return {};
+    }
+    return {false, out};
 }
 
 // Which certificates use each keygrip, by primary fingerprint. Public-only ones too:
@@ -1053,7 +1068,12 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
         out.detail = QStringLiteral("fingerprint mismatch");
         return out;
     }
-    const auto addition = added ? newTo(homeDirectory, scratch.path(), observed) : std::nullopt;
+    const auto addition = added ? newTo(homeDirectory, scratch.path(), observed) : NewKey{};
+    if (addition.unsure) {
+        out.status = PgpImportStatus::Rejected;
+        out.detail = QStringLiteral("GnuPG could not tell which keys it already holds");
+        return out;
+    }
     QString imported;
     bool changed = false;
     if (!importInto(homeDirectory, armoredPrivateKey.bytes(), true, &imported, &changed, &detail)) {
@@ -1061,8 +1081,8 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
         out.detail = detail;
         return out;
     }
-    if (addition)
-        added->append(*addition);
+    if (addition.key)
+        added->append(*addition.key);
     if ((modern || goPgpHasKey(observed, homeDirectory)) && !storeGoPgpKey(armoredPrivateKey.bytes(), observed, homeDirectory)) {
         out.status = PgpImportStatus::Rejected;
         out.detail = QStringLiteral("could not retain the complete OpenPGP certificate");
@@ -1152,14 +1172,16 @@ PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
     for (const auto& member : ring.members) {
         if (stillCurrent && !stillCurrent())
             return PgpKeyringImportStatus::Cancelled;
-        const auto addition = added ? newTo(homeDirectory, scratch.directory.path(), member.fingerprint) : std::nullopt;
+        const auto addition = added ? newTo(homeDirectory, scratch.directory.path(), member.fingerprint) : NewKey{};
+        if (addition.unsure)
+            return PgpKeyringImportStatus::ImportFailed;
         QString observed, detail;
         bool changed = false;
         if (!importInto(homeDirectory, member.privateKey.bytes(), true, &observed, &changed, &detail)
             || observed != member.fingerprint)
             return PgpKeyringImportStatus::ImportFailed;
-        if (addition)
-            added->append(*addition);
+        if (addition.key)
+            added->append(*addition.key);
         QSet<QString> persisted;
         if (!secretInventory(homeDirectory, member.fingerprint, false, persisted))
             return PgpKeyringImportStatus::ImportFailed;

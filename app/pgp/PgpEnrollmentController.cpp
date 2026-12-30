@@ -21,6 +21,22 @@ struct PgpEnrollmentController::StartResult
 };
 
 namespace {
+QString importFailureText(PgpKeyringImportStatus imported)
+{
+    switch (imported) {
+    case PgpKeyringImportStatus::EngineUnavailable:
+        return i18n("GnuPG is not available on this computer.");
+    case PgpKeyringImportStatus::KeyFolderOpen:
+        return keyFolderOpenText();
+    case PgpKeyringImportStatus::UnsupportedRevocationCertificate:
+        return i18n("Your keyring includes an unpublished revocation certificate, which %1 cannot import. Nothing was imported.", QStringLiteral(KY_BRAND_NAME));
+    case PgpKeyringImportStatus::ImportFailed:
+    case PgpKeyringImportStatus::Cancelled:
+        return i18n("The complete keyring could not be saved securely. Unlock the system keyring and enroll again.");
+    default:
+        return i18n("The OpenPGP keyring was rejected or could not be saved securely.");
+    }
+}
 struct ImportResult
 {
     PgpKeyringImportStatus imported = PgpKeyringImportStatus::EngineUnavailable;
@@ -221,12 +237,15 @@ void PgpEnrollmentController::poll()
                     // enrollment ends only once that ran, and says what happened.
                     if (unrecorded)
                         m_executor.run(this, [added = importResult.added](HttpClient&) { return removeAddedKeys(added); },
-                                       [this, attempt, succeeded = importSucceeded(importResult.imported)](PgpKeyRemoval removal) {
+                                       [this, attempt, imported = importResult.imported](PgpKeyRemoval removal) {
                                            if (removal != PgpKeyRemoval::Removed)
                                                qWarning("PgpEnrollmentController: unrecorded keys could not be removed from GnuPG");
-                                           if (!succeeded || attempt != m_attempt)
+                                           if (attempt != m_attempt)
                                                return;
-                                           finishWithFailure(removal == PgpKeyRemoval::Removed
+                                           if (!importSucceeded(imported))
+                                               finishWithFailure(importFailureText(imported));
+                                           else
+                                               finishWithFailure(removal == PgpKeyRemoval::Removed
                                                ? i18n("%1's settings could not be saved, so the imported keys were taken out again. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME))
                                                : i18n("%1's settings could not be saved, and the imported keys could not be taken out of GnuPG. They stay there as your own keys. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME)));
                                        });
@@ -236,7 +255,7 @@ void PgpEnrollmentController::poll()
                         cancel();
                         return;
                     }
-                    if (importSucceeded(importResult.imported) && unrecorded) {
+                    if (unrecorded) {
                         return; // still Importing: the removal above ends it
                     } else if (importSucceeded(importResult.imported)) {
                         // A converted account's relay refuses a client-encrypted
@@ -248,23 +267,7 @@ void PgpEnrollmentController::poll()
                             : i18n("The key was imported, but %1 could not update the device status on the server.", QStringLiteral(KY_BRAND_NAME)));
                         emit enrolled();
                     } else {
-                        switch (importResult.imported) {
-                        case PgpKeyringImportStatus::EngineUnavailable:
-                            finishWithFailure(i18n("GnuPG is not available on this computer."));
-                            break;
-                        case PgpKeyringImportStatus::KeyFolderOpen:
-                            finishWithFailure(keyFolderOpenText());
-                            break;
-                        case PgpKeyringImportStatus::UnsupportedRevocationCertificate:
-                            finishWithFailure(i18n("Your keyring includes an unpublished revocation certificate, which %1 cannot import. Nothing was imported.", QStringLiteral(KY_BRAND_NAME)));
-                            break;
-                        case PgpKeyringImportStatus::ImportFailed:
-                        case PgpKeyringImportStatus::Cancelled:
-                            finishWithFailure(i18n("The complete keyring could not be saved securely. Unlock the system keyring and enroll again."));
-                            break;
-                        default:
-                            finishWithFailure(i18n("The OpenPGP keyring was rejected or could not be saved securely."));
-                        }
+                        finishWithFailure(importFailureText(importResult.imported));
                     }
                 });
         });

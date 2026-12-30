@@ -433,7 +433,7 @@ void PgpEnrollmentControllerTest::keysThatCannotBeRecordedAreTakenOutAgain()
     QTRY_VERIFY2_WITH_TIMEOUT(device.controller.status().contains(QStringLiteral("taken out again")),
                               qPrintable(device.controller.status()), 20000);
     QVERIFY(device.controller.state() != int(PgpEnrollmentController::Enrolled));
-    QTRY_VERIFY(inGnupg().isEmpty());
+    QVERIFY(inGnupg().isEmpty()); // gone before the enrollment said it ended
 }
 
 void PgpEnrollmentControllerTest::aKeyTheNextAccountEnrolledIsNoLongerRemoved()
