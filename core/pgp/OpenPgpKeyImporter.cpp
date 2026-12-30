@@ -819,6 +819,7 @@ PgpKeyRemoval removeAddedKeys(const QList<AddedPgpKey>& keys, const QString& hom
     // A key that stays keeps what it shares with the others, so look again after each one.
     const auto shared = [&](const AddedPgpKey& key) {
         return std::any_of(key.keygrips.begin(), key.keygrips.end(), [&](const QString& grip) {
+            // QSet::contains(const QSet&): true only when every certificate that uses grip goes too.
             return !goingFingerprints.contains(users->value(grip));
         });
     };
