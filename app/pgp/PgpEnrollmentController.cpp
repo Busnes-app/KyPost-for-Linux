@@ -217,11 +217,18 @@ void PgpEnrollmentController::poll()
                     // added some of the keys. Keys added for a replaced account stay.
                     const bool unrecorded = !importResult.added.isEmpty() && m_pairingStore.stillCurrent(identity)
                         && !m_settingsStore.recordAddedPgpKeys(subscriberId, serverBase, importResult.added);
-                    if (unrecorded) // nothing could offer to remove them later, so they go now
+                    // Nothing could offer to remove them later, so they go now. The
+                    // enrollment ends only once that ran, and says what happened.
+                    if (unrecorded)
                         m_executor.run(this, [added = importResult.added](HttpClient&) { return removeAddedKeys(added); },
-                                       [](PgpKeyRemoval removal) {
+                                       [this, attempt, succeeded = importSucceeded(importResult.imported)](PgpKeyRemoval removal) {
                                            if (removal != PgpKeyRemoval::Removed)
                                                qWarning("PgpEnrollmentController: unrecorded keys could not be removed from GnuPG");
+                                           if (!succeeded || attempt != m_attempt)
+                                               return;
+                                           finishWithFailure(removal == PgpKeyRemoval::Removed
+                                               ? i18n("%1's settings could not be saved, so the imported keys were taken out again. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME))
+                                               : i18n("%1's settings could not be saved, and the imported keys could not be taken out of GnuPG. They stay there as your own keys. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME)));
                                        });
                     if (attempt != m_attempt)
                         return;
@@ -230,7 +237,7 @@ void PgpEnrollmentController::poll()
                         return;
                     }
                     if (importSucceeded(importResult.imported) && unrecorded) {
-                        finishWithFailure(i18n("%1's settings could not be saved, so the imported keys were taken out again. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME)));
+                        return; // still Importing: the removal above ends it
                     } else if (importSucceeded(importResult.imported)) {
                         // A converted account's relay refuses a client-encrypted
                         // send that does not assert this (requireCurrentGeneration).
