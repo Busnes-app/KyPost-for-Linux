@@ -160,6 +160,7 @@ private slots:
     void theComputersAgentKeepsTheKeyAndSaysSo();
     void aKeyInUseIsNotRemoved();
     void anImportFinishedForAReplacedAccountIsNotRecorded();
+    void anImportFinishedWhileUnpairingIsRemovedToo();
     void aStoredKeyStaysWithItsAccountUntilItIsRemoved();
     void aStoredKeyThatCannotBeRemovedCanBeRetried();
     void replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired();
@@ -547,6 +548,27 @@ void PgpEnrollmentControllerTest::anImportFinishedForAReplacedAccountIsNotRecord
     device.executor.run(&device.controller, [](HttpClient&) { return true; }, [&idle](bool) { idle = true; });
     QTRY_VERIFY_WITH_TIMEOUT(idle, 20000);
     QCOMPARE(inGnupg(), QStringList{m_fingerprint});
+    QVERIFY(device.settings.addedPgpKeys(QStringLiteral("sub-1"), device.server()).isEmpty());
+}
+
+void PgpEnrollmentControllerTest::anImportFinishedWhileUnpairingIsRemovedToo()
+{
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    // A made-up earlier key of the account: the tick is offered. GnuPG never had it,
+    // so its part of the removal fails and waits for Try again.
+    QVERIFY(device.settings.recordAddedPgpKeys(QStringLiteral("sub-1"), device.server(),
+                                               { { QStringLiteral("0000000000000000000000000000000000000000"), {} } }));
+    bool unpaired = false;
+    connect(&device.controller, &PgpEnrollmentController::changed, this, [&device, &unpaired] {
+        if (device.controller.state() == PgpEnrollmentController::Importing && !std::exchange(unpaired, true))
+            QMetaObject::invokeMethod(&device.controller, [&device] { QVERIFY(device.unpair(/*removeKey=*/true)); },
+                                      Qt::QueuedConnection);
+    });
+    enroll(device, /*complete=*/false);
+    QTRY_VERIFY_WITH_TIMEOUT(unpaired, 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(inGnupg().isEmpty(), 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(device.controller.canRetryKeyRemoval(), 20000);
     QVERIFY(device.settings.addedPgpKeys(QStringLiteral("sub-1"), device.server()).isEmpty());
 }
 

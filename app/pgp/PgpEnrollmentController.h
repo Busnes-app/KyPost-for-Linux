@@ -82,6 +82,8 @@ private:
     void finishWithFailure(const QString& status);
     void setKeyRemovalStatus(const QString& status);
     void requestKeyRemoval(const std::pair<QString, QString>& account);
+    void removeKeysImportedLater(const std::optional<std::pair<QString, QString>>& account);
+    void removeLateKeys(const QString& subscriberId, const QString& serverBase, const QList<AddedPgpKey>& added);
     // Takes what the paired account uses off the pending removals: everything of
     // its own, and `fingerprints` it is about to enroll. False: not saved.
     bool keepKeysInUse(const QStringList& fingerprints = {});
@@ -123,5 +125,7 @@ private:
     quint64 m_attempt = 0;
     // Read by the import worker between keys; cancel() sets it and starts a fresh one.
     std::shared_ptr<std::atomic_bool> m_importCancelled = std::make_shared<std::atomic_bool>(false);
+    // Set when the import's account is unpaired or replaced with its key to go.
+    std::shared_ptr<bool> m_lateKeysGo = std::make_shared<bool>(false);
     static constexpr qint64 kPollWindowMs = 5 * 60 * 1000;
 };

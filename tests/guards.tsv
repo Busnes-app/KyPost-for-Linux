@@ -788,6 +788,7 @@ core/pgp/OpenPgpKeyImporter.cpp	        if (!shared(*it)) {	        if (true) {	
 core/pgp/OpenPgpKeyImporter.cpp	        goingFingerprints.remove(it->fingerprint);	        (void)0;	OpenPgpKeyringTest:aKeyThatStaysKeepsWhatItSharesWithAnEarlierOne
 core/pgp/OpenPgpKeyImporter.cpp	            goingFingerprints.insert(key.fingerprint);	            for (const auto& other : keys) goingFingerprints.insert(other.fingerprint);	OpenPgpKeyringTest:removalKeepsAPrivateKeyAnotherCertificateUses
 app/pgp/PgpEnrollmentController.cpp	                    if (!importResult.added.isEmpty() && m_pairingStore.stillCurrent(identity)	                    if (!importResult.added.isEmpty()	PgpEnrollmentControllerTest:anImportFinishedForAReplacedAccountIsNotRecorded
+app/pgp/PgpEnrollmentController.cpp	                    if (!importResult.added.isEmpty() && *lateKeysGo && !m_pairingStore.stillCurrent(identity))	                    if (false)	PgpEnrollmentControllerTest:anImportFinishedWhileUnpairingIsRemovedToo
 app/qml/components/ConfirmDialog.qml	        root.secondChecked = false		ShellTests:ShellUnpair::test_ticking_removes_it_and_the_tick_is_not_remembered
 core/pgp/GoPgpBackend.cpp	    return home.isEmpty() ? accountPrefix(threadAccount) : std::optional<QString>(prefix(home));	    return prefix(home);	GoPgpBackendTest:aKeyWorksOnlyForTheAccountItIsFiledUnder
 core/pgp/GoPgpBackend.cpp	    if (home.isEmpty() && !recordAccount(threadAccount))	    if (false)	GoPgpBackendTest:removingOneAccountsKeysLeavesTheOthers

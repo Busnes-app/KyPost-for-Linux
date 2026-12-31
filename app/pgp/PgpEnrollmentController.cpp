@@ -245,7 +245,8 @@ void PgpEnrollmentController::poll()
                     return importResult;
                 },
                 [this, attempt = m_attempt, ring, generation = expected.materialGeneration, identity = m_identity,
-                 subscriberId = m_subscriberId, serverBase = m_serverBaseText](const ImportResult& importResult) {
+                 subscriberId = m_subscriberId, serverBase = m_serverBaseText,
+                 lateKeysGo = m_lateKeysGo](const ImportResult& importResult) {
                     // Also after a failed or cancelled import, which may have
                     // added some of the keys. Keys added for a replaced account stay.
                     const bool unrecorded = !importResult.added.isEmpty() && m_pairingStore.stillCurrent(identity)
@@ -266,6 +267,9 @@ void PgpEnrollmentController::poll()
                                                ? i18n("%1's settings could not be saved, so the imported keys were taken out again. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME))
                                                : i18n("%1's settings could not be saved, and the imported keys could not be taken out of GnuPG. They stay there as your own keys. Free some disk space and enroll again.", QStringLiteral(KY_BRAND_NAME)));
                                        });
+                    // Unpaired or replaced meanwhile, with the account's key to go: these go too.
+                    if (!importResult.added.isEmpty() && *lateKeysGo && !m_pairingStore.stillCurrent(identity))
+                        removeLateKeys(subscriberId, serverBase, importResult.added);
                     if (attempt != m_attempt)
                         return;
                     if (!m_pairingStore.stillCurrent(m_identity)) {
@@ -315,6 +319,7 @@ void PgpEnrollmentController::cancel()
     ++m_attempt;
     m_importCancelled->store(true);
     m_importCancelled = std::make_shared<std::atomic_bool>(false);
+    m_lateKeysGo = std::make_shared<bool>(false);
     m_pollTimer.stop();
     m_codeTimer.stop();
     m_crypto.clear();
@@ -420,12 +425,38 @@ bool PgpEnrollmentController::canRemoveAccountKey()
     return true;
 }
 
+void PgpEnrollmentController::removeKeysImportedLater(const std::optional<std::pair<QString, QString>>& account)
+{
+    if (m_state == Importing && account == std::pair(m_subscriberId, m_serverBaseText))
+        *m_lateKeysGo = true;
+}
+
+void PgpEnrollmentController::removeLateKeys(const QString& subscriberId, const QString& serverBase,
+                                             const QList<AddedPgpKey>& added)
+{
+    auto requests = m_settingsStore.pgpKeyRemovalRequests();
+    const auto request = std::find_if(requests.begin(), requests.end(), [&](const auto& pending) {
+        return pending.subscriberId == subscriberId && pending.serverBaseUrl == serverBase;
+    });
+    if (request != requests.end())
+        request->keys += added;
+    else
+        requests.append({subscriberId, serverBase, added});
+    // Not saved, retryKeyRemoval() tries that again and says so.
+    (void)m_settingsStore.setPgpKeyRemovalRequests(requests);
+    m_removeAgain = m_removingKey;
+    retryKeyRemoval();
+}
+
 bool PgpEnrollmentController::unpairing(bool removeKey)
 {
     // On the disk before the pairing goes: the app can stop in between.
     if (!removeKey || !m_askedAbout
-        || m_settingsStore.requestPgpKeyRemoval(m_askedAbout->first, m_askedAbout->second))
+        || m_settingsStore.requestPgpKeyRemoval(m_askedAbout->first, m_askedAbout->second)) {
+        if (removeKey)
+            removeKeysImportedLater(m_askedAbout);
         return true;
+    }
     setKeyRemovalStatus(i18n("The pairing was not removed: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
     return false;
 }
@@ -446,8 +477,10 @@ bool PgpEnrollmentController::replacing(bool removeKey)
     m_removeOnceReplaced = removeKey ? m_askedAbout : std::nullopt;
     // On the disk before the pairing changes: the app can stop in between.
     if (!m_removeOnceReplaced
-        || m_settingsStore.requestPgpKeyRemoval(m_removeOnceReplaced->first, m_removeOnceReplaced->second))
+        || m_settingsStore.requestPgpKeyRemoval(m_removeOnceReplaced->first, m_removeOnceReplaced->second)) {
+        removeKeysImportedLater(m_removeOnceReplaced);
         return true;
+    }
     m_removeOnceReplaced = std::nullopt;
     setKeyRemovalStatus(i18n("The account was not replaced: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
     return false;
