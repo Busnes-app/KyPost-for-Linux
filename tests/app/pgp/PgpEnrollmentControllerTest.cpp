@@ -157,6 +157,7 @@ private slots:
     void aKeyTheNextAccountEnrolledIsNoLongerRemoved();
     void pairingAgainEndsTheRetry();
     void aKeyTheUserChangedStaysAndSaysSo();
+    void theComputersAgentKeepsTheKeyAndSaysSo();
     void aKeyInUseIsNotRemoved();
     void anImportFinishedForAReplacedAccountIsNotRecorded();
     void aStoredKeyStaysWithItsAccountUntilItIsRemoved();
@@ -477,6 +478,31 @@ void PgpEnrollmentControllerTest::pairingAgainEndsTheRetry()
     QVERIFY(device.pair(QStringLiteral("sub-1")));
     QVERIFY(!device.controller.canRetryKeyRemoval());
     QVERIFY(device.controller.keyRemovalStatus().isEmpty());
+}
+
+// A Flatpak that uses the computer's agent offers no removal from GnuPG, and one that was
+// asked for before removes nothing there.
+void PgpEnrollmentControllerTest::theComputersAgentKeepsTheKeyAndSaysSo()
+{
+    const auto answer = qScopeGuard([] { useAgentAnswer(std::nullopt); });
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    useAgentAnswer(false);
+    QVERIFY(!device.controller.canRemoveAccountKey());
+    QVERIFY(device.controller.accountKeyStaysInGnupg());
+
+    useAgentAnswer(true);
+    QVERIFY(device.controller.canRemoveAccountKey());
+    QVERIFY(!device.controller.accountKeyStaysInGnupg());
+    useAgentAnswer(false);
+    QVERIFY(device.controller.unpairing(/*removeKey=*/true));
+    QVERIFY(device.pairingStore.clear());
+    device.controller.pairingMayHaveChanged();
+    device.controller.unpaired(/*removeKey=*/true);
+    QTRY_VERIFY(device.controller.keyRemovalStatus().contains(QStringLiteral("GnuPG agent")));
+    QVERIFY(!device.controller.canRetryKeyRemoval());
+    QCOMPARE(inGnupg(), QStringList{m_fingerprint});
 }
 
 void PgpEnrollmentControllerTest::aKeyTheUserChangedStaysAndSaysSo()

@@ -283,6 +283,35 @@ bool appKeyFolderIsTheApps(const QString& folder)
     return theApps;
 }
 
+bool agentIsTheApps(const QByteArray& socket, qint64 pid)
+{
+    if (installedFolder.isEmpty())
+        return true;
+    const QByteArray runtime = QFile::encodeName(QDir::cleanPath(qEnvironmentVariable("XDG_RUNTIME_DIR")));
+    std::vector<Mount> mounts;
+    if (socket.isEmpty() || runtime.isEmpty() || !socket.startsWith(runtime + '/') || !gnupgMayTakeKeys()
+        || !readMounts(&mounts))
+        return false;
+    for (const Mount& mount : mounts)
+        if (mount.where.startsWith(runtime + '/') && (socket == mount.where || socket.startsWith(mount.where + '/')))
+            return false; // the computer's agent, or whatever was mounted there
+    // One that gpg started here runs in this sandbox, and is told gpg's folder (gnupg's
+    // common/asshelp.c passes --homedir). The computer's has another process id space.
+    const QString process = QStringLiteral("/proc/%1").arg(pid);
+    struct stat owner{};
+    QFile comm(process + QStringLiteral("/comm")), command(process + QStringLiteral("/cmdline"));
+    if (stat(QFile::encodeName(process).constData(), &owner) != 0 || owner.st_uid != geteuid()
+        || !comm.open(QIODevice::ReadOnly) || comm.readAll().trimmed() != "gpg-agent"
+        || !command.open(QIODevice::ReadOnly))
+        return false;
+    const QList<QByteArray> arguments = command.readAll().split('\0');
+    const qsizetype at = arguments.indexOf(QByteArrayLiteral("--homedir"));
+    if (at < 0 || at + 1 >= arguments.size())
+        return false;
+    const QString used = QFileInfo(QFile::decodeName(arguments.at(at + 1))).canonicalFilePath();
+    return !used.isEmpty() && used == QFileInfo(installedGnupgHome).canonicalFilePath();
+}
+
 bool clearAppKeyFolder(const QString& folder)
 {
     if (folder.isEmpty())

@@ -504,9 +504,13 @@ Item {
                                                                  unsynced)
                                                 : "")
                             const canRemoveKey = PgpEnrollment.canRemoveAccountKey()
-                            removePairingDialog.secondCheckText = canRemoveKey
-                                ? i18n("Also remove this account's mail key from this computer") : ""
-                            removePairingDialog.secondNote = canRemoveKey
+                            const staysInGnupg = PgpEnrollment.accountKeyStaysInGnupg()
+                            removePairingDialog.secondCheckText = !canRemoveKey ? ""
+                                : staysInGnupg ? i18n("Also remove this account's mail key from %1", brandName)
+                                : i18n("Also remove this account's mail key from this computer")
+                            removePairingDialog.secondNote = staysInGnupg
+                                ? i18n("This account's mail key stays in GnuPG on this computer: %1 uses the computer's GnuPG agent, so it can't tell whether your own keys need the same private key. To remove it, delete it in GnuPG yourself, for example with Kleopatra or gpg --delete-secret-keys.", brandName)
+                                : canRemoveKey
                                 ? i18n("Other programs may use this key, and mail encrypted with it can't be read here afterwards. If you don't tick this, the key stays on this computer.")
                                 : i18n("If this account's mail key is in GnuPG on this computer, it stays: it's your own key, or %1 can't tell that it added it.", brandName)
                             removePairingDialog.open()

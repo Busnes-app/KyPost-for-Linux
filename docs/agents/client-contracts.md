@@ -425,8 +425,13 @@ hold:
 - Delete from GnuPG by exact fingerprint and keygrip, secret keys before the public
   key. A key that gained another secret subkey or moved to a card stays, and so does
   one that shares a keygrip with a certificate that is not being removed
-  (`keygripUsers()`). Only the app's keyring can be asked: in a Flatpak that uses the
-  host's agent, certificates in the host's keyring are not visible.
+  (`keygripUsers()`). Only the app's keyring can be asked, so nothing is deleted from
+  GnuPG unless the agent is the app's own (`gnupgAgentIsTheApps()`): outside a Flatpak,
+  or one that gpg started in the sandbox for the app's folder. A host agent, mounted in
+  by `--socket=gpg-agent`, can hold a private key that a certificate in the host's
+  keyring uses, which the app can't see; when in doubt it counts as the host's.
+  Removal then returns `KeptInAgent`, Settings doesn't offer the GnuPG key (only a
+  Go-managed one) and says how to delete it with GnuPG.
 - `DELETE_KEY --force` only: without it the agent asks through pinentry and
   blocks the network worker.
 - Unpair completes first. When another account replaces this one, removal is asked

@@ -406,13 +406,15 @@ bool PgpEnrollmentController::canRetryKeyRemoval() const
 bool PgpEnrollmentController::canRemoveAccountKey()
 {
     m_askedAbout.reset();
+    m_keysStayInGnupg = false;
     (void)keepKeysInUse(); // a replacement that did not happen gives the keys back
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
     if (!pairing.has_value())
         return false;
     const QString account = goPgpAccount(pairing->subscriberId, pairing->serverBaseUrl);
-    if (m_settingsStore.addedPgpKeys(pairing->subscriberId, pairing->serverBaseUrl).isEmpty()
-        && !goPgpAccountHasPrivateKey(account).value_or(false))
+    const bool inGnupg = !m_settingsStore.addedPgpKeys(pairing->subscriberId, pairing->serverBaseUrl).isEmpty();
+    m_keysStayInGnupg = inGnupg && !gnupgAgentIsTheApps();
+    if ((!inGnupg || m_keysStayInGnupg) && !goPgpAccountHasPrivateKey(account).value_or(false))
         return false;
     m_askedAbout = {pairing->subscriberId, pairing->serverBaseUrl};
     return true;
@@ -537,7 +539,9 @@ void PgpEnrollmentController::retryKeyRemoval()
                 retryKeyRemoval();
                 return;
             }
-            setKeyRemovalStatus(removal == PgpKeyRemoval::Kept
+            setKeyRemovalStatus(removal == PgpKeyRemoval::KeptInAgent
+                ? i18n("The mail key stays in GnuPG on this computer: %1 uses the computer's GnuPG agent, so it can't tell whether your own keys need the same private key. To remove it, delete it in GnuPG yourself, for example with Kleopatra or gpg --delete-secret-keys.", QStringLiteral(KY_BRAND_NAME))
+                : removal == PgpKeyRemoval::Kept
                 ? i18n("The mail key was changed or used in another key after %1 added it, so it stays in GnuPG as your own key.", QStringLiteral(KY_BRAND_NAME))
                 : i18n("The mail key was removed from this computer."));
         });

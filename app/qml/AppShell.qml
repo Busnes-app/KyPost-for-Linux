@@ -556,14 +556,18 @@ Kirigami.ApplicationWindow {
                 objectName: "replacedKeyCheck"
                 Layout.fillWidth: true
                 visible: false
-                text: i18n("Also remove the previous account's mail key from this computer")
+                text: staysInGnupg ? i18n("Also remove the previous account's mail key from %1", brandName)
+                                   : i18n("Also remove the previous account's mail key from this computer")
+                property bool staysInGnupg: false
             }
             Text {
                 Layout.fillWidth: true
                 objectName: "replacedKeyNote"
-                visible: replacedKeyCheck.visible
+                visible: replacedKeyCheck.visible || replacedKeyCheck.staysInGnupg
                 textFormat: Text.PlainText
-                text: i18n("Other programs may use this key, and mail encrypted with it can't be read here afterwards. If you don't tick this, the key stays on this computer.")
+                text: replacedKeyCheck.staysInGnupg
+                    ? i18n("The previous account's mail key stays in GnuPG on this computer: %1 uses the computer's GnuPG agent, so it can't tell whether your own keys need the same private key. To remove it, delete it in GnuPG yourself, for example with Kleopatra or gpg --delete-secret-keys.", brandName)
+                    : i18n("Other programs may use this key, and mail encrypted with it can't be read here afterwards. If you don't tick this, the key stays on this computer.")
                 color: Theme.ink
                 font.family: Theme.fontUi
                 font.pixelSize: Theme.fontDate
@@ -631,6 +635,7 @@ Kirigami.ApplicationWindow {
                     replacedKeyError.text = ""
                 }
                 replacedKeyCheck.visible = Pairing.pendingPairReplacesAccount && PgpEnrollment.canRemoveAccountKey()
+                replacedKeyCheck.staysInGnupg = Pairing.pendingPairReplacesAccount && PgpEnrollment.accountKeyStaysInGnupg()
                 pairingConfirmPopup.open()
             } else if (Pairing.pairingState === "approval") {
                 // A deep-link pairing was confirmed in the popup above, so

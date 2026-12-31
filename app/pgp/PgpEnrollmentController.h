@@ -53,6 +53,9 @@ public:
     // paired account's key to GnuPG, or one is in this app's secret store. The
     // answer below is about the account that was paired at that moment.
     Q_INVOKABLE bool canRemoveAccountKey();
+    // As of the last canRemoveAccountKey(): the account's keys in GnuPG stay there whatever is
+    // ticked, because GnuPG's agent is not the app's own (gnupgAgentIsTheApps()).
+    Q_INVOKABLE bool accountKeyStaysInGnupg() const { return m_keysStayInGnupg; }
     // Called once the pairing is gone. A key kept in GnuPG becomes the user's
     // own: it was there before whatever is paired next. One kept in the secret
     // store stays filed under its account and works if that is paired again.
@@ -107,6 +110,7 @@ private:
     };
     std::shared_ptr<RemovalGate> m_removal;
     std::optional<std::pair<QString, QString>> m_askedAbout; // subscriber, server
+    bool m_keysStayInGnupg = false;
     std::optional<std::pair<QString, QString>> m_removeOnceReplaced;
     QString m_fingerprint;
     QUrl m_serverBaseUrl;

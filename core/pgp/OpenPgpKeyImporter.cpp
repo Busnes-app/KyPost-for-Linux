@@ -519,11 +519,11 @@ gpgme_error_t keyInfoStatus(void* opaque, const char* status, const char* args)
     return GPG_ERR_NO_ERROR;
 }
 
-bool agentContext(ContextHandle& context, const QString& home)
+// Assuan's home_dir does NOT select an agent. Resolve the socket for the
+// disposable home explicitly, or KEYINFO would query the user's agent.
+// An empty home means the user's agent. Empty when gpgconf can't say.
+QByteArray agentSocket(const QString& home)
 {
-    // Assuan's home_dir does NOT select an agent. Resolve the socket for the
-    // disposable home explicitly, or KEYINFO would query the user's agent.
-    // An empty home means the user's agent.
     QProcess locate;
     QStringList arguments{QStringLiteral("--list-dirs"), QStringLiteral("agent-socket")};
     if (!home.isEmpty())
@@ -531,9 +531,15 @@ bool agentContext(ContextHandle& context, const QString& home)
     locate.start(QStringLiteral("gpgconf"), arguments);
     if (!locate.waitForStarted(5000) || !locate.waitForFinished(5000)
         || locate.exitStatus() != QProcess::NormalExit || locate.exitCode() != 0)
-        return false;
+        return {};
     const QByteArray socket = QByteArray::fromPercentEncoding(locate.readAllStandardOutput().trimmed());
-    if (socket.isEmpty() || socket.contains('\0'))
+    return socket.contains('\0') ? QByteArray() : socket;
+}
+
+bool agentContext(ContextHandle& context, const QString& home)
+{
+    const QByteArray socket = agentSocket(home);
+    if (socket.isEmpty())
         return false;
     return gpgme_new(&context.handle) == GPG_ERR_NO_ERROR
         && gpgme_set_protocol(context.handle, GPGME_PROTOCOL_ASSUAN) == GPG_ERR_NO_ERROR
@@ -715,8 +721,8 @@ NewKey newTo(const QString& home, const QString& scratchHome, const QString& fin
 
 // Which certificates use each keygrip, by primary fingerprint. Public-only ones too:
 // the agent may hold the private key of any of them. Nothing when GnuPG can't say.
-// ponytail: only this keyring. In a Flatpak that uses the host's agent, a certificate
-// in the host's own keyring can't be seen; gpg-agent has no command that tells.
+// Only this keyring: that is why removeAddedKeys() deletes nothing from an agent that
+// isn't the app's own (gnupgAgentIsTheApps()).
 std::optional<QHash<QString, QSet<QString>>> keygripUsers(const QString& home)
 {
     ContextHandle context;
@@ -792,13 +798,54 @@ PgpKeyRemoval removeAddedKey(const ContextHandle& agent, const AddedPgpKey& adde
     return PgpKeyRemoval::Removed;
 }
 
+std::optional<bool> agentAnswer; // tests only
+
+gpgme_error_t appendData(void* opaque, const void* data, size_t length)
+{
+    auto& out = *static_cast<QByteArray*>(opaque);
+    if (out.size() + static_cast<qsizetype>(length) > 32)
+        return gpg_error(GPG_ERR_TOO_LARGE);
+    out.append(static_cast<const char*>(data), static_cast<qsizetype>(length));
+    return GPG_ERR_NO_ERROR;
+}
+
 } // namespace
+
+void useAgentAnswer(std::optional<bool> answer)
+{
+    agentAnswer = answer;
+}
+
+bool gnupgAgentIsTheApps(const QString& homeDirectory)
+{
+    if (agentAnswer)
+        return *agentAnswer;
+    if (appKeyFolderInUse().isEmpty())
+        return true;
+    ensureGpgmeInitialised();
+    ContextHandle agent;
+    if (!runningAgent(agent, homeDirectory))
+        return false;
+    QByteArray pid;
+    gpgme_error_t operation = GPG_ERR_GENERAL;
+    if (gpgme_op_assuan_transact_ext(agent.handle, "GETINFO pid", appendData, &pid, nullptr, nullptr, nullptr,
+                                     nullptr, &operation) != GPG_ERR_NO_ERROR
+        || operation != GPG_ERR_NO_ERROR)
+        return false;
+    bool number = false;
+    const qint64 process = pid.trimmed().toLongLong(&number);
+    return number && process > 0 && agentIsTheApps(agentSocket(homeDirectory), process);
+}
 
 PgpKeyRemoval removeAddedKeys(const QList<AddedPgpKey>& keys, const QString& homeDirectory)
 {
     if (keys.isEmpty())
         return PgpKeyRemoval::Removed;
     ensureGpgmeInitialised();
+    // The computer's agent also holds the keys of the user's own keyring, which this app
+    // can't see: one of them may use the same private key. So nothing leaves it.
+    if (!gnupgAgentIsTheApps(homeDirectory))
+        return PgpKeyRemoval::KeptInAgent;
     ContextHandle agent;
     if (!runningAgent(agent, homeDirectory))
         return PgpKeyRemoval::Failed;

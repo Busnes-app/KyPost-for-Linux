@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <QByteArray>
 #include <QList>
 #include <QString>
@@ -124,6 +126,7 @@ enum class PgpKeyRemoval
     Removed, // Also when a key was already gone.
     Kept,    // The user's own now: changed since the import (another secret subkey, or moved to
              // a card), or another certificate uses one of its private keys.
+    KeptInAgent, // Nothing removed: GnuPG's agent is not the app's own (gnupgAgentIsTheApps()).
     Failed,  // Something is still there; the same call can be repeated.
 };
 
@@ -131,6 +134,15 @@ enum class PgpKeyRemoval
 // on the list keeps every private key it uses. Never prompts:
 // gpg-agent would otherwise ask through pinentry and block the worker.
 PgpKeyRemoval removeAddedKeys(const QList<AddedPgpKey>& keys, const QString& homeDirectory = {});
+
+// Whether removeAddedKeys() may delete from GnuPG's agent. Outside a Flatpak always. In one
+// only when the agent is the one gpg started in this sandbox for the app's folder: with
+// --socket=gpg-agent it is the computer's, which also holds the keys of the user's own
+// keyring, and this app can't see which of those use the same private key. Unsure: false.
+// Runs gpgconf, so not on the GUI thread for long: up to a few seconds when the agent hangs.
+[[nodiscard]] bool gnupgAgentIsTheApps(const QString& homeDirectory = {});
+// Tests only: what gnupgAgentIsTheApps() answers; nullopt asks GnuPG again.
+void useAgentAnswer(std::optional<bool> answer);
 
 struct PgpKeyringSnapshot
 {

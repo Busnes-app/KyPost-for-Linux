@@ -72,6 +72,7 @@ private slots:
     void removalTakesExactlyTheAddedKeysWithoutPrompting();
     void removalKeepsAKeyWithAnotherSecretSubkey();
     void removalKeepsAPrivateKeyAnotherCertificateUses();
+    void theComputersAgentKeepsAKeyAnotherKeyringUses();
     void aKeyThatStaysKeepsWhatItSharesWithAnEarlierOne();
     void aFailedRemovalCanBeRepeated();
     void recordedTextNeverReachesTheAgentUnchecked();
@@ -515,6 +516,48 @@ void OpenPgpKeyringTest::removalKeepsAPrivateKeyAnotherCertificateUses()
     QCOMPARE(removeAddedKeys({added[0]}, home), PgpKeyRemoval::Removed);
     QCOMPARE(secretKeyFiles(home), 0);
     QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+}
+
+// A Flatpak with the computer's agent: the user's own keyring is elsewhere, and one of its
+// certificates uses the same private key. This keyring can't see it, so nothing may go.
+void OpenPgpKeyringTest::theComputersAgentKeepsAKeyAnotherKeyringUses()
+{
+    QTemporaryDir target, other;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto cleanup = qScopeGuard([&] {
+        useAgentAnswer(std::nullopt);
+        GnupgFixture::killAgent(home);
+    });
+    QList<AddedPgpKey> added;
+    QCOMPARE(importPrivateKeyring(SecureBytes(encoded(m_ring)), snapshot(m_ring), home, {}, &added), PgpKeyringImportStatus::Imported);
+    const int imported = secretKeyFiles(home);
+    // Its certificate is only in the other keyring; its private key is in the one agent.
+    const QString keyring = other.filePath("pubring.kbx");
+    const QStringList there{"--no-default-keyring", "--keyring", keyring};
+    runGpg(home, there + QStringList{"--full-generate-key"}, "%no-protection\nKey-Type: EDDSA\nKey-Grip: "
+               + added[0].keygrips[0].toLatin1() + "\nName-Email: reused@example.test\nExpire-Date: 0\n%commit\n");
+    QString reused;
+    for (const QByteArray& line : runGpg(home, there + QStringList{"--with-colons", "--list-keys", "reused@example.test"}).split('\n'))
+        if (line.startsWith("fpr:") && reused.isEmpty())
+            reused = QString::fromLatin1(line.split(':').value(9));
+    QVERIFY(!reused.isEmpty() && reused != added[0].fingerprint);
+    QVERIFY(!GnupgFixture::fingerprintsIn(home).contains(reused));
+    QCOMPARE(secretKeyFiles(home), imported);
+    const auto signs = [&] {
+        return !runGpg(home, there + QStringList{"--local-user", reused, "--armor", "--detach-sign"}, "text").isEmpty();
+    };
+    QVERIFY(signs());
+
+    useAgentAnswer(false);
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::KeptInAgent);
+    QVERIFY(signs());
+    QCOMPARE(secretKeyFiles(home), imported);
+    QVERIFY(GnupgFixture::fingerprintsIn(home).contains(added[0].fingerprint));
+
+    // What an agent that is the app's own would do: this keyring sees no other user, so it goes.
+    useAgentAnswer(true);
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Removed);
+    QVERIFY(!signs());
 }
 
 // The first shares with the second, the second with a certificate that isn't on the list:
