@@ -719,6 +719,20 @@ NewKey newTo(const QString& home, const QString& scratchHome, const QString& fin
     return {false, out};
 }
 
+// After a failed write: forgets the key just recorded when GnuPG shows none of it
+// arrived, private keys or certificate. Kept when anything did, or GnuPG can't say.
+void forgetIfNothingWritten(QList<AddedPgpKey>* added, const NewKey& addition, const QString& home,
+                            const QString& scratchHome)
+{
+    if (!addition.key)
+        return;
+    const auto after = newTo(home, scratchHome, addition.key->fingerprint);
+    if (after.unsure || !after.key || after.key->keygrips != addition.key->keygrips
+        || after.key->keepCertificate != addition.key->keepCertificate)
+        return;
+    added->removeLast(); // appended just before the write
+}
+
 // Which certificates use each keygrip, by primary fingerprint. Public-only ones too:
 // the agent may hold the private key of any of them. Nothing when GnuPG can't say.
 // Only this keyring: that is why removeAddedKeys() deletes nothing from an agent that
@@ -1127,6 +1141,7 @@ PgpImportResult importPrivateKey(const SecureBytes& armoredPrivateKey, const QSt
     QString imported;
     bool changed = false;
     if (!importInto(homeDirectory, armoredPrivateKey.bytes(), true, &imported, &changed, &detail)) {
+        forgetIfNothingWritten(added, addition, homeDirectory, scratch.path());
         out.status = PgpImportStatus::Rejected;
         out.detail = detail;
         return out;
@@ -1228,8 +1243,10 @@ PgpKeyringImportStatus importPrivateKeyring(const SecureBytes& keyringJson,
         QString observed, detail;
         bool changed = false;
         if (!importInto(homeDirectory, member.privateKey.bytes(), true, &observed, &changed, &detail)
-            || observed != member.fingerprint)
+            || observed != member.fingerprint) {
+            forgetIfNothingWritten(added, addition, homeDirectory, scratch.directory.path());
             return PgpKeyringImportStatus::ImportFailed;
+        }
         QSet<QString> persisted;
         if (!secretInventory(homeDirectory, member.fingerprint, false, persisted))
             return PgpKeyringImportStatus::ImportFailed;

@@ -6,6 +6,7 @@
 
 #include "AppKeyFolderPath.h"
 #include "pgp/GoPgpBackend.h"
+#include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -14,6 +15,7 @@
 #include <QTest>
 #include <chrono>
 #include <thread>
+#include <unistd.h>
 
 namespace {
 PgpKeyringSnapshot snapshot(const QJsonObject& ring)
@@ -75,6 +77,7 @@ private slots:
     void theComputersAgentKeepsAKeyAnotherKeyringUses();
     void aKeyThatStaysKeepsWhatItSharesWithAnEarlierOne();
     void aFailedRemovalCanBeRepeated();
+    void aFailedImportThatWroteNothingRecordsNothing();
     void recordedTextNeverReachesTheAgentUnchecked();
     void noKeyGoesIntoAnOpenAppFolder();
     void noKeyArrivesAfterAnErase();
@@ -589,6 +592,60 @@ void OpenPgpKeyringTest::aKeyThatStaysKeepsWhatItSharesWithAnEarlierOne()
     QCOMPARE(removeAddedKeys({added[0], second}, home), PgpKeyRemoval::Kept);
     QCOMPARE(secretKeyFiles(home), files);
     QCOMPARE(GnupgFixture::fingerprintsIn(home), held);
+}
+
+void OpenPgpKeyringTest::aFailedImportThatWroteNothingRecordsNothing()
+{
+    if (::geteuid() == 0)
+        QSKIP("running as root: directory permissions do not apply");
+    QTemporaryDir target;
+    const auto home = GnupgFixture::emptyHome(target);
+    const auto blocker = home + "/pubring.kbx.tmp"; // GnuPG writes the keyring through it
+    const auto cleanup = qScopeGuard([&] { QDir().rmdir(blocker); GnupgFixture::killAgent(home); });
+    const SecureBytes bytes(encoded(m_ring));
+    int checks = 0;
+    QList<AddedPgpKey> added;
+    // The third check comes just before the first key goes into the keyring.
+    const auto result = importPrivateKeyring(bytes, snapshot(m_ring), home, [&] {
+        if (++checks == 3)
+            QDir().mkdir(blocker);
+        return true;
+    }, &added);
+    QDir().rmdir(blocker);
+    QCOMPARE(result, PgpKeyringImportStatus::ImportFailed);
+    QVERIFY(GnupgFixture::fingerprintsIn(home).isEmpty());
+    QCOMPARE(secretKeyFiles(home), 0);
+    QVERIFY(added.isEmpty());
+
+    // The user then imports the key: removing what was recorded leaves it.
+    QCOMPARE(importPrivateKeyring(bytes, snapshot(m_ring), home), PgpKeyringImportStatus::Imported);
+    const int held = secretKeyFiles(home);
+    QVERIFY(held > 0);
+    QCOMPARE(removeAddedKeys(added, home), PgpKeyRemoval::Removed);
+    QCOMPARE(secretKeyFiles(home), held);
+
+    // The certificate arrives, the private keys don't: what was written stays recorded.
+    QTemporaryDir second;
+    const auto other = GnupgFixture::emptyHome(second);
+    const auto otherKeys = other + "/private-keys-v1.d";
+    const auto readOnly = QFileDevice::ReadOwner | QFileDevice::ExeOwner;
+    const auto writable = readOnly | QFileDevice::WriteOwner;
+    const auto cleanupOther = qScopeGuard([&] {
+        QFile::setPermissions(otherKeys, writable);
+        GnupgFixture::killAgent(other);
+    });
+    // Started now: an agent starting during the import makes the folder writable again.
+    QProcess::execute(QStringLiteral("gpgconf"), {"--homedir", other, "--launch", "gpg-agent"});
+    checks = 0;
+    const auto partial = importPrivateKeyring(bytes, snapshot(m_ring), other, [&] {
+        if (++checks == 3)
+            QFile::setPermissions(otherKeys, readOnly);
+        return true;
+    }, &added);
+    QFile::setPermissions(otherKeys, writable);
+    QCOMPARE(partial, PgpKeyringImportStatus::ImportFailed);
+    QVERIFY(!GnupgFixture::fingerprintsIn(other).isEmpty());
+    QCOMPARE(added.size(), 1);
 }
 
 void OpenPgpKeyringTest::aFailedRemovalCanBeRepeated()

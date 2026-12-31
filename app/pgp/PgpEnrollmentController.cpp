@@ -427,8 +427,8 @@ bool PgpEnrollmentController::canRemoveAccountKey()
 
 void PgpEnrollmentController::removeKeysImportedLater(const std::optional<std::pair<QString, QString>>& account)
 {
-    if (m_state == Importing && account == std::pair(m_subscriberId, m_serverBaseText))
-        *m_lateKeysGo = true;
+    // The latest answer counts: a refused ticked replacement, then an unticked unpair, keeps them.
+    *m_lateKeysGo = m_state == Importing && account == std::pair(m_subscriberId, m_serverBaseText);
 }
 
 void PgpEnrollmentController::removeLateKeys(const QString& subscriberId, const QString& serverBase,
@@ -453,8 +453,7 @@ bool PgpEnrollmentController::unpairing(bool removeKey)
     // On the disk before the pairing goes: the app can stop in between.
     if (!removeKey || !m_askedAbout
         || m_settingsStore.requestPgpKeyRemoval(m_askedAbout->first, m_askedAbout->second)) {
-        if (removeKey)
-            removeKeysImportedLater(m_askedAbout);
+        removeKeysImportedLater(removeKey ? m_askedAbout : std::nullopt);
         return true;
     }
     setKeyRemovalStatus(i18n("The pairing was not removed: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
