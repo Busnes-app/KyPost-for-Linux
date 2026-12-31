@@ -85,6 +85,8 @@ add_library(kypostcore STATIC
   security/CredentialCipher.h
   db/DatabaseEncryptionMigration.cpp
   db/ProfileDatabase.cpp
+  pgp/AppKeyFolder.cpp
+  pgp/AppKeyFolder.h
   pgp/GoPgpBackend.cpp
   pgp/GpgmeInit.cpp
   pgp/GpgmeInit.h
@@ -115,6 +117,7 @@ add_library(kypostcore STATIC
   stores/CursorStore.cpp
   stores/CursorStore.h
   stores/SecureStore.h
+  stores/StoreGate.h
   stores/SecureStoreFile.cpp
   stores/SecureStoreFile.h
   stores/ContactPhotoCache.cpp

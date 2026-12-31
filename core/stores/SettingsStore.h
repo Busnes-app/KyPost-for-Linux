@@ -60,6 +60,19 @@ public:
     [[nodiscard]] bool setAppLockOffered();
     void clearAppLockOffered(); // a full wipe makes this a new install again
 
+    QString filePath() const { return m_settings.fileName(); }
+
+    // A full wipe began and no account was paired since. Outlives the relaunch
+    // that follows a wipe, so the pairing page can say what is gone.
+    bool deviceErased() const;
+    // Every part of that wipe reported success. Apart from deviceErased(), because without
+    // this one the next launch has to run the whole wipe again.
+    bool eraseFinished() const;
+    // setDeviceErased() takes eraseFinished() back, for a new wipe as for a new account.
+    // False when the file could not be written; the old values then stay.
+    bool setDeviceErased(bool erased);
+    bool setEraseFinished();
+
     // The account whose cached mail and contacts outlived "Remove pairing"
     // (which keeps the cache). The pairing store is empty after that, so this
     // is what tells the next pairing whether it is the same account:
@@ -104,5 +117,11 @@ public:
     void setKeywordOrder(const QStringList& keywords);
 
 private:
+    bool saveErased(bool erased, bool finished);
+
+    void put(const QString& key, const QVariant& value);
+    // Whether what was put is on the disk; false during a full wipe, which refuses it.
+    bool flush();
+
     QSettings m_settings;
 };

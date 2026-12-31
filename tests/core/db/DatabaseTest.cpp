@@ -15,6 +15,7 @@ class DatabaseTest : public QObject
 private slots:
     void opensInMemoryAndAppliesSchema();
     void holdsAccountDataSeesAnyCachedRow();
+    void refusesWritesAgainAfterItsOwnErasing();
     void openIsIdempotentOnRealFile();
     void refusesAnOutOfRangeSchemaVersion_data();
     void refusesAnOutOfRangeSchemaVersion();
@@ -42,6 +43,26 @@ void DatabaseTest::holdsAccountDataSeesAnyCachedRow()
 
     Database closed;
     QVERIFY2(closed.holdsAccountData(), "a database it cannot read must not look empty");
+}
+
+// During a full wipe: the erasing gets through, a write after it doesn't.
+void DatabaseTest::refusesWritesAgainAfterItsOwnErasing()
+{
+    Database db;
+    QVERIFY(db.open(QStringLiteral(":memory:")));
+    const auto insert = [&db](const char* uid) {
+        return QSqlQuery(db.handle()).exec(QStringLiteral("INSERT INTO contacts (uid) VALUES ('%1')").arg(QLatin1String(uid)));
+    };
+    QVERIFY(insert("before"));
+
+    db.refuseWrites();
+    QVERIFY(!insert("during"));
+    QVERIFY(db.wipeAllTables());
+    QVERIFY(!insert("after"));
+    QVERIFY(!db.holdsAccountData());
+
+    db.refuseWrites(false);
+    QVERIFY(insert("next"));
 }
 
 void DatabaseTest::opensInMemoryAndAppliesSchema()

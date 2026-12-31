@@ -14,7 +14,7 @@ namespace {
 class UnremovableSecureStore : public SecureStore
 {
 public:
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         m_values.insert(key, value);
         return true;
@@ -40,7 +40,7 @@ class UnreachableSecureStore : public SecureStore
 {
 public:
     ReadResult read(const QString&) const override { return ReadResult{ ReadStatus::Failed, QString() }; }
-    bool set(const QString&, const QString&) override { return false; }
+    bool write(const QString&, const QString&) override { return false; }
     std::optional<QString> get(const QString&) const override { return std::nullopt; }
     bool remove(const QString&) override { return false; }
     bool contains(const QString&) const override { return false; }
@@ -67,7 +67,7 @@ public:
             return ReadResult{ ReadStatus::Absent, QString() };
         return ReadResult{ ReadStatus::Found, *it };
     }
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         m_values.insert(key, value);
         return true;

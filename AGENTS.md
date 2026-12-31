@@ -27,7 +27,7 @@ tests/      — QtTest, stubbed HttpClient; ctest-driven. tests/qml/ is the QML 
 packaging/  — brand/ (ky-ui brand config, read by CMake into KY_BRAND_*), flatpak/ (manifest, desktop/metainfo/notifyrc templates, icons), dbus/ (session D-Bus activation .service), click/ (empty .gitkeep placeholder — the Ubuntu Touch app does not exist yet, there is no Clickable manifest)
 fuzz/       — libFuzzer targets (-DKYPOST_FUZZ=ON, clang only) and their seed corpora; CI's `fuzz` job runs them on every non-draft PR
 po/         — gettext catalogs
-scripts/    — build-sqlcipher.sh, verify-guards.sh, verify-version.sh, release-notes.py, verify-pgp-against-relay.sh
+scripts/    — build-sqlcipher.sh, check-flatpak-keyring.sh, verify-guards.sh, verify-version.sh, release-notes.py, verify-pgp-against-relay.sh
 docs/       — local tooling/setup notes (see docs/SETUP.md); docs/PARITY.md is the authoritative Android-parity matrix; docs/THREADING.md records the async-controller constraints; docs/STRONG-CRYPTO.md is the key-strength profile (§6k); docs/ASSURANCE-CASE.md is the security argument (a change that moves a trust boundary or a cited path updates it in the same PR); docs/VERIFYING-RELEASES.md is the user-facing signature check (its commands and outputs are from a dated run against a real release); docs/KYCALENDAR-RSVP.md is the owned copy of the KyCalendar RSVP wire contract
 ```
 

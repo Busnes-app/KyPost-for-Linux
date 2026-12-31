@@ -19,6 +19,7 @@
 #include "stores/CursorStore.h"
 #include "stores/SecureStoreFile.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include "../../core/net/FakeRelayServer.h"
 #include "../../core/pgp/GnupgFixture.h"
@@ -1397,6 +1398,9 @@ void MailDecryptionTest::decryptedAttachmentsStayLocalAndRequireTheCurrentToken(
     QVERIFY(output.isValid());
     const QUrl target = QUrl::fromLocalFile(output.filePath(QStringLiteral("saved.bin")));
     QVERIFY(!h.controller->saveDecryptedAttachment(QStringLiteral("wrong"), 0, target));
+    StoreGate::close(); // a full wipe is running
+    QVERIFY(!h.controller->saveDecryptedAttachment(token, 0, target));
+    StoreGate::open();
     QVERIFY(!QFile::exists(target.toLocalFile()));
     QVERIFY(h.controller->saveDecryptedAttachment(token, 0, target));
     QFile saved(target.toLocalFile());

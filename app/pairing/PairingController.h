@@ -2,6 +2,7 @@
 
 #include "domain/DeviceRegistrationService.h"
 #include "domain/DevicePairing.h"
+#include "domain/TrackedWipe.h"
 
 #include <QDateTime>
 #include <QObject>
@@ -56,6 +57,8 @@ class PairingController : public QObject
     // Meaningful when pairingState == "failed", and in "idle" right after an
     // approval wait ended without approval (the reason it returned to the start).
     Q_PROPERTY(QString pairingError READ pairingError NOTIFY pairingStateChanged)
+    // A full wipe ran and nothing was paired since: the page says what is gone.
+    Q_PROPERTY(bool deviceErased READ deviceErased NOTIFY pairingStateChanged)
     // Origin ("scheme://host[:port]") of the server a not-yet-confirmed
     // pairFromDeepLink()/pairFromPastedLink() call wants to pair with --
     // meaningful only when pairingState == "confirm". Lets the confirmation UI
@@ -185,6 +188,7 @@ public:
     State state() const;
     QString pairingState() const; // stateToString(state()) -- for existing QML bindings
     QString pairingError() const;
+    bool deviceErased() const;
     QString pendingPairOrigin() const;
     bool pendingPairInsecure() const;
     bool pendingPairRepins() const;
@@ -321,6 +325,13 @@ public slots:
     // KDBusService::activateRequested relay by construction.
     void setAppLocked(bool locked);
 
+    // Host-set at startup with the outcome of the retry of an unfinished wipe.
+    // While one is owed, nothing is paired: the next launch would erase the new
+    // pairing too. The refusal names what is left, so that it can be removed by
+    // hand if the retry keeps failing. `dataDir` and `keyFolder` are where.
+    void setWipeRecovery(const TrackedWipe::RecoveryOutcome& recovery, const QString& dataDir,
+                         const QString& keyFolder);
+
     // Called by main.cpp with the outcome of every background
     // reregisterIfPaired() -- true only for RegistrationOutcome::
     // Unauthorized, which is the expired-pairing-token case. Cleared by any
@@ -376,6 +387,7 @@ private:
     void applyApprovalStatus(quint64 generation, const PairingStatusResult& status);
     // Ends the wait without pairing: wipes the pending credential, then sets
     // the state. The one exit for cancel, 410, expiry and a refused poll.
+    bool droppedByWipe();
     void endApproval(State state, const QString& error = QString());
 
     // forceNotify: emit pairingStateChanged() even when (state, error) is
@@ -384,6 +396,7 @@ private:
     // property bindings only re-evaluate on the declared NOTIFY signal, not
     // on every call to this setter. See pairFromDeepLink()'s call site.
     void setPairingState(State state, const QString& error = QString(), bool forceNotify = false);
+    bool refusedByUnfinishedWipe();
 
     DeviceRegistrationService& m_service;
     PairingStore& m_pairingStore;
@@ -461,4 +474,5 @@ private:
     bool m_reregistrationRejected = false;
     bool m_certificateMismatch = false;
     bool m_appLocked = false;
+    QString m_unfinishedWipe; // what is left of it; empty: none is owed
 };

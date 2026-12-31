@@ -179,10 +179,30 @@ Item {
 
         Text {
             Layout.fillWidth: true
-            // Warn before the wipe rather than after. The threshold is the
-            // policy's, not a number duplicated here.
-            visible: !root.lockedOut && AppLock.failedAttempts >= 5
-            text: i18n("Warning: after 10 failed attempts, all local data is erased.")
+            objectName: "eraseWarning"
+            // Warn before the wipe rather than after, from half the chosen
+            // threshold on. 0 is "never".
+            visible: !root.lockedOut && AppLock.wipeAfterAttempts > 0
+                && AppLock.failedAttempts * 2 >= AppLock.wipeAfterAttempts
+            textFormat: Text.PlainText
+            text: i18np("Warning: after %1 failed attempt, all data %2 keeps on this computer is erased, including the mail keys. Keys in your own GnuPG keyring stay. You then have to set up your mail key here again from another copy.",
+                        "Warning: after %1 failed attempts, all data %2 keeps on this computer is erased, including the mail keys. Keys in your own GnuPG keyring stay. You then have to set up your mail key here again from another copy.",
+                        AppLock.wipeAfterAttempts, brandName)
+            color: Theme.danger
+            font.family: Theme.fontUi
+            font.pixelSize: Theme.fontSender
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+        }
+
+        // The lock goes last in an erase, so somebody may stand here because one is not
+        // finished. The banner that says so is under this page.
+        Text {
+            Layout.fillWidth: true
+            objectName: "eraseUnfinished"
+            visible: AppLock.wipeIncomplete
+            textFormat: Text.PlainText
+            text: i18n("%1 has not finished erasing this device. Check that the system's secret store is running and that there is free disk space, then close %1 and start it again to finish.", brandName)
             color: Theme.danger
             font.family: Theme.fontUi
             font.pixelSize: Theme.fontSender

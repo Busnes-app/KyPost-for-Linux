@@ -24,6 +24,7 @@ class FakeAppLock : public QObject
     Q_PROPERTY(bool credentialsUnavailable MEMBER m_credentialsUnavailable NOTIFY lockedChanged)
     Q_PROPERTY(int remainingLockoutSeconds MEMBER m_remainingLockoutSeconds NOTIFY lockedChanged)
     Q_PROPERTY(int failedAttempts MEMBER m_failedAttempts NOTIFY lockedChanged)
+    Q_PROPERTY(int wipeAfterAttempts MEMBER m_wipeAfterAttempts NOTIFY lockedChanged)
     Q_PROPERTY(int minimumPinLength MEMBER m_minimumPinLength CONSTANT)
     Q_PROPERTY(bool storeUnavailable MEMBER m_storeUnavailable NOTIFY lockedChanged)
     Q_PROPERTY(bool wipeIncomplete MEMBER m_wipeIncomplete NOTIFY lockedChanged)
@@ -56,6 +57,7 @@ private:
     bool m_credentialsUnavailable = false;
     int m_remainingLockoutSeconds = 0;
     int m_failedAttempts = 0;
+    int m_wipeAfterAttempts = 10;
     int m_minimumPinLength = 6;
     bool m_storeUnavailable = false;
     bool m_wipeIncomplete = false;
@@ -75,6 +77,7 @@ class FakePairing : public QObject
     // The pairing page's state machine, for tst_PairingApproval.
     Q_PROPERTY(QString pairingState MEMBER m_pairingState NOTIFY changed)
     Q_PROPERTY(QString pairingError MEMBER m_pairingError NOTIFY changed)
+    Q_PROPERTY(bool deviceErased MEMBER m_deviceErased NOTIFY changed)
     Q_PROPERTY(QString approvalCode MEMBER m_approvalCode NOTIFY changed)
     Q_PROPERTY(QString approvalServer MEMBER m_approvalServer NOTIFY changed)
     Q_PROPERTY(int cancelApprovalCount MEMBER m_cancelApprovalCount NOTIFY changed)
@@ -118,6 +121,7 @@ private:
     QString m_observedFingerprint = QStringLiteral("CC:DD");
     QString m_pairingState = QStringLiteral("idle");
     QString m_pairingError;
+    bool m_deviceErased = false;
     QString m_approvalCode;
     QString m_approvalServer;
     int m_cancelApprovalCount = 0;

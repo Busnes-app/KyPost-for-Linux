@@ -39,12 +39,15 @@ public:
     bool arm();
 
     // Call only after a wipe that reported itself complete. False means the
-    // marker is still there, which costs a redundant wipe on the next launch
-    // -- harmless, and the safe direction to fail in.
+    // marker is still there, which costs a redundant wipe on the next launch.
+    // Harmless only while nothing new is on the device, so TrackedWipe keeps a
+    // session that goes on closed until it is gone.
     bool disarm();
 
     // True when a wipe was started and never reported completing.
     bool isArmed() const;
+
+    QString path() const { return m_markerPath; }
 
 private:
     QString m_markerPath;

@@ -100,6 +100,7 @@ kypost_add_test(PairingStoreSealTest core/domain/PairingStoreSealTest.cpp)
 # main() until they were extracted into core/domain/LocalDataWipe.
 kypost_add_test(LocalDataWipeTest core/domain/LocalDataWipeTest.cpp)
 kypost_add_test(TrackedWipeTest core/domain/TrackedWipeTest.cpp)
+target_compile_definitions(TrackedWipeTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
 kypost_add_test(WipeTripwireTest core/security/WipeTripwireTest.cpp)
 kypost_add_test(PgpMessageStateTest core/domain/PgpMessageStateTest.cpp)
 kypost_add_test(PgpComposeStateTest core/domain/PgpComposeStateTest.cpp)
@@ -387,6 +388,14 @@ kypost_add_app_test(PairingControllerTest
     ${CMAKE_SOURCE_DIR}/app/pairing/PairingController.cpp
   LIBS KF6::I18n
 )
+target_compile_definitions(PairingControllerTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
+
+kypost_add_app_test(PgpEnrollmentStartTest
+  SOURCES
+    app/pgp/PgpEnrollmentStartTest.cpp
+    ${CMAKE_SOURCE_DIR}/app/pgp/PgpEnrollmentController.cpp
+  LIBS KF6::I18n
+)
 
 # PgpQrController (PGP QR key exchange) lives in app/pgp/, not kypostcore --
 # same app/ test pattern as PairingControllerTest above.
@@ -609,6 +618,7 @@ if(EXISTS "/.flatpak-info")
     "QTWEBENGINE_DISABLE_SANDBOX=1")
 endif()
 
+kypost_add_test(AppKeyFolderTest core/pgp/AppKeyFolderTest.cpp)
 kypost_add_test(GoPgpBackendTest core/pgp/GoPgpBackendTest.cpp)
 target_compile_definitions(GoPgpBackendTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
 add_test(NAME GoCryptoTests COMMAND ${KYPOST_GO} test -count=1 ./...)

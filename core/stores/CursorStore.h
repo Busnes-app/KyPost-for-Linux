@@ -74,5 +74,7 @@ private:
     // cursor move, which happens once per sync cycle, not per row.
     bool flush();
 
+    bool put(const QString& key, const QVariant& value);
+
     QSettings m_settings;
 };

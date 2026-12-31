@@ -964,7 +964,7 @@ Item {
                     }
 
                     Explain {
-                        text: i18n("A PIN is required every time %1 starts, and whenever the window is hidden or minimised. After 10 failed attempts all local data is erased.", brandName)
+                        text: i18n("A PIN is required every time %1 starts, and whenever the window is hidden or minimised.", brandName)
                     }
 
                     // Says plainly what the PIN does not do.
@@ -1005,7 +1005,7 @@ Item {
                     }
 
                     Explain {
-                        text: i18n("Mail, contacts and folders are held in memory only and are gone when %1 closes. Turning this on erases what is already stored and restarts the app. Attachments open in a temporary location instead of being saved to Downloads.", brandName)
+                        text: i18n("Mail, contacts and folders are held in memory only and are gone when %1 closes. Turning this on erases what is already stored and restarts the app. In the Flatpak that includes keys in the app's own GnuPG folder, now and each time it closes; other mail keys stay. Attachments open in a temporary location instead of being saved to Downloads.", brandName)
                     }
                 }
 
@@ -1116,7 +1116,7 @@ Item {
                     Explain {
                         text: AppLock.wipeAfterAttempts === 0
                             ? i18n("%1 will not erase itself, however many attempts fail. Repeated failures are still slowed down and eventually refused until you restart the app. Anyone who takes this computer can keep guessing.", brandName)
-                            : i18n("Cached mail, contacts and this device's pairing are erased after this many consecutive failed attempts. Your mail on the server is not affected.")
+                            : i18n("Cached mail, contacts, this device's pairing and the mail keys %1 keeps itself are erased after this many consecutive failed attempts. Keys in your own GnuPG keyring stay, and your mail on the server is not affected. To read encrypted mail here afterwards, you have to set up your mail key again from another copy, such as webmail.", brandName)
                     }
                 }
 
@@ -1437,6 +1437,7 @@ Item {
         anchors.fill: parent
         z: 900
         title: i18n("Remove this device's pairing?")
+        message: i18n("Your mail keys stay on this computer.")
         acceptText: i18n("Remove pairing")
         checkText: i18n("Also remove this device's contacts")
         onAccepted: {

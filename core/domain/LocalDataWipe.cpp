@@ -4,10 +4,13 @@
 #include "db/ProfileDatabase.h"
 #include "db/SecurityWipe.h"
 #include "domain/PairingStore.h"
+#include "pgp/AppKeyFolder.h"
+#include "pgp/GoPgpBackend.h"
 #include "security/AppLockStore.h"
 #include "security/DatabaseKeyStore.h"
 #include "stores/CursorStore.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -17,7 +20,7 @@ LocalDataWipe::LocalDataWipe(Database& database, DatabaseKeyStore& databaseKeySt
                               PairingStore& pairingStore, AppLockStore& appLockStore,
                               SettingsStore& settingsStore, CursorStore& cursorStore,
                               const QString& dataDir, const QString& currentDatabasePath,
-                              const QStringList& legacyDatabasePaths)
+                              const QStringList& legacyDatabasePaths, const QString& appKeyFolder)
     : m_database(database)
     , m_databaseKeyStore(databaseKeyStore)
     , m_pairingStore(pairingStore)
@@ -27,6 +30,7 @@ LocalDataWipe::LocalDataWipe(Database& database, DatabaseKeyStore& databaseKeySt
     , m_dataDir(dataDir)
     , m_currentDatabasePath(currentDatabasePath)
     , m_legacyDatabasePaths(legacyDatabasePaths)
+    , m_appKeyFolder(appKeyFolder)
 {
 }
 
@@ -136,39 +140,97 @@ bool LocalDataWipe::databaseIsLiveOnDisk() const
 
 LocalDataWipeResult LocalDataWipe::wipeEverything()
 {
+    // First of all. Every step below may run an event loop, and what arrives in one -- the answer
+    // to a registration, a sync, an import, a click -- would be stored in a place that was cleared
+    // already. TrackedWipe opens it again; otherwise only a new start of the app does.
+    StoreGate::close();
+    m_database.refuseWrites();
     // Asked BEFORE the file is unlinked -- see databaseIsLiveOnDisk().
-    const bool reopenAfterwards = databaseIsLiveOnDisk();
+    m_reopenAfterwards = databaseIsLiveOnDisk();
+
+    // Before the first deletion, like WipeTripwire's marker. Three records in different places,
+    // because any of them may fail: the disk is full, or the secret store doesn't answer.
+    const bool inSettings = m_settingsStore.setDeviceErased(true);
+    // Waits for an import that is running.
+    const bool inSecretStore = beginGoPgpErase();
+    // Before the first removal, or a write that is still under way comes back after it.
+    const bool secretWritesEnded = m_pairingStore.waitForSecretWrites();
 
     LocalDataWipeResult result = wipeCaches(/*removeCurrentDatabase=*/true);
+    result.secretWritesEnded = secretWritesEnded;
+    result.recorded = inSettings || inSecretStore;
 
     // Every result checked and aggregated, because all of these genuinely
     // fail: SecureStore writes fail on any machine with no reachable Secret
     // Service. A silently-failed removal here means the device secret
     // survives a wipe the app has already told the user it performed.
     result.pairingCleared = m_pairingStore.clear();
-    result.lockCleared = m_appLockStore.clear();
+    const bool folderCleared = clearAppKeyFolder(m_appKeyFolder);
+    result.mailKeysCleared = folderCleared;
+    result.mailKeysCleared = clearGoPgpKeys({}, result.complete()) && folderCleared;
+    // The lock LAST, and only when nothing else is left. A wipe that stops anywhere, even one
+    // that no record tells of, then leaves the PIN in front of the rest; the count of wrong
+    // PINs goes with the lock, so the next wrong one wipes again.
+    //
+    // Without a lock (a wipe because the previous account's data would not go) the records and
+    // AppRelauncher start it again. If none of them could be saved: a pairing that is left
+    // still names its account, and one that is gone leaves "nobody known", so the next pairing
+    // purges the mail and contacts that are left before it is stored
+    // (PairingController::capturePreviousAccount). Mail keys are not part of that purge.
+    result.lockCleared = result.complete() && m_appLockStore.clear();
 
     // Not part of the result: this is a preference, not a secret, and a
     // failure to reset it leaks nothing.
     m_settingsStore.setDeliveryMode(QString());
     m_settingsStore.clearAppLockOffered();
-
-    // A replacement profile on the same path, so the session that called
-    // this is not left writing through a connection whose file no longer has
-    // a name. See the header for what that costs the one caller --
-    // TrackedWipe::recoverIfInterrupted() -- that does not relaunch.
-    //
-    // openProfileDatabase() rather than Database::open(): whether the key
-    // was erased a moment ago depends on whether the file actually went, so
-    // this has to mint a new one or reuse the surviving one, and every
-    // decision about how a profile may be opened already lives there.
-    if (reopenAfterwards)
-        result.databaseReopenedAs = openProfileDatabase(m_database, m_databaseKeyStore, m_currentDatabasePath);
+    if (result.complete()) // every part, not only the keys
+        m_settingsStore.setEraseFinished(); // failing costs one more wipe of an erased device
 
     return result;
 }
 
+std::optional<ProfileDatabaseMode> LocalDataWipe::reopenDatabase()
+{
+    if (!m_reopenAfterwards) {
+        m_database.refuseWrites(false); // still the session's own, in memory
+        return std::nullopt;
+    }
+    // Something is left, so this session stores nothing.
+    if (StoreGate::closed())
+        return ProfileDatabaseMode::FailedToOpen;
+    // openProfileDatabase() rather than Database::open(): whether the key
+    // was erased a moment ago depends on whether the file actually went, so
+    // this has to mint a new one or reuse the surviving one, and every
+    // decision about how a profile may be opened already lives there.
+    return openProfileDatabase(m_database, m_databaseKeyStore, m_currentDatabasePath);
+}
+
+bool LocalDataWipe::eraseUnfinished() const
+{
+    return m_settingsStore.deviceErased() && !m_settingsStore.eraseFinished();
+}
+
+QString LocalDataWipe::settingsPath() const
+{
+    return m_settingsStore.filePath();
+}
+
+bool LocalDataWipe::clearLateKeys()
+{
+    if (!m_settingsStore.deviceErased())
+        return true;
+    const bool storeCleared = clearGoPgpKeys();
+    return clearAppKeyFolder(m_appKeyFolder) && storeCleared;
+}
+
 LocalDataWipeResult LocalDataWipe::wipeOnDiskDataOnly()
 {
-    return wipeCaches(/*removeCurrentDatabase=*/true);
+    LocalDataWipeResult result = wipeCaches(/*removeCurrentDatabase=*/true);
+    // Files on this disk, unlike the keys in the secret store, which stay. No import may
+    // follow: this session ends now, unless the erase failed.
+    MailKeyGate gate;
+    result.mailKeysCleared = clearAppKeyFolder(m_appKeyFolder);
+    if (result.complete())
+        gate.refuseKeys();
+    return result;
 }

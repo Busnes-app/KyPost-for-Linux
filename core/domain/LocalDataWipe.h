@@ -39,10 +39,21 @@ struct LocalDataWipeResult
     bool syncCursorsCleared = true;
     bool pairingCleared = true;
     bool lockCleared = true;
+    // The mail keys this app keeps: in the secret store (v6 and ML-KEM) and, in the
+    // Flatpak, in its own GnuPG folder (pgp/AppKeyFolder.h). Keys in the user's
+    // GnuPG keyring are theirs and are never part of a wipe.
+    bool mailKeysCleared = true;
+    // False: an entry of the secret store was still being written, after its caller had
+    // given up on it, and may be back.
+    bool secretWritesEnded = true;
+
+    // False: neither the settings nor the secret store could note that the wipe began.
+    // Not part of complete(), like TrackedWipe::Outcome::tripwireArmed.
+    bool recorded = true;
 
     // How the replacement profile was opened after the wipe unlinked the
-    // live database, or nullopt when this wipe had no database to reopen
-    // (see LocalDataWipe::wipeEverything). FailedToOpen means the caller has
+    // live database, or nullopt when nothing was reopened: only
+    // TrackedWipe::recoverIfInterrupted() does (LocalDataWipe::reopenDatabase). FailedToOpen means the caller has
     // no database at all and must not go on using the old connection.
     //
     // Deliberately NOT part of complete(): that answers "is everything
@@ -53,7 +64,8 @@ struct LocalDataWipeResult
     bool complete() const
     {
         return tablesWiped && currentDatabaseRemoved && databaseKeyCleared && legacyDatabasesRemoved
-            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared;
+            && photoCacheCleared && syncCursorsCleared && pairingCleared && lockCleared && mailKeysCleared
+            && secretWritesEnded;
     }
 };
 
@@ -70,10 +82,10 @@ public:
     LocalDataWipe(Database& database, DatabaseKeyStore& databaseKeyStore, PairingStore& pairingStore,
                   AppLockStore& appLockStore, SettingsStore& settingsStore, CursorStore& cursorStore,
                   const QString& dataDir, const QString& currentDatabasePath,
-                  const QStringList& legacyDatabasePaths);
+                  const QStringList& legacyDatabasePaths, const QString& appKeyFolder = {});
 
     // The wipe-after-ten-failed-PIN-attempts path: local caches, the pairing
-    // credential, AND the lock itself. The lock goes too on purpose --
+    // credential, the mail keys this app keeps, AND the lock itself. The lock goes too on purpose --
     // leaving a PIN behind is a hint that there was an account here.
     //
     // The database file goes with them. It used to be kept, emptied, for the
@@ -82,27 +94,42 @@ public:
     // can only treat as fatal. Which is exactly why the key is erased only
     // once the file is confirmed gone: see wipeCaches().
     //
-    // A REPLACEMENT profile is then opened on the same path, reported in
-    // `databaseReopenedAs`, and this is not a nicety. Two of the three
-    // callers relaunch immediately, but TrackedWipe::recoverIfInterrupted()
-    // -- which finishes an interrupted wipe at startup -- returns into a
-    // full normal session. Without the reopen that session is left holding a
-    // connection whose file has no name: writes through it either fail
-    // outright or land in an inode no later launch can reach. The user
+    // From the start of this on, no store takes anything (StoreGate): not the answer to a
+    // registration that is under way, not a sync, not an import. Two of the three callers relaunch,
+    // which ends it. TrackedWipe::recoverIfInterrupted() goes on: it opens the gate when everything
+    // is gone, and then calls reopenDatabase().
+    LocalDataWipeResult wipeEverything();
+
+    // A replacement for the database file that wipeEverything() unlinked, for the session that goes
+    // on. Without it that session is left holding a connection whose file has no name: writes
+    // through it either fail outright or land in an inode no later launch can reach. The user
     // re-pairs (the wipe cleared the pairing, so they are shown that screen)
     // and syncs, while cursors.ini -- erased by this wipe and repopulated by
     // that same sync -- tells the next launch it is already up to date, so
     // the mail is permanently absent locally with nothing left to force a
     // resync.
     //
-    // Skipped when this session was never on that file (":memory:", under
+    // nullopt when this session was never on that file (":memory:", under
     // Hostile Location Protection or an unprotected data directory):
     // creating it there is the one thing those modes exist to prevent.
-    LocalDataWipeResult wipeEverything();
+    // FailedToOpen while the wipe is unfinished: nothing goes on the disk then.
+    std::optional<ProfileDatabaseMode> reopenDatabase();
+
+    // wipeEverything() began and never had every part succeed, as the settings tell it.
+    // The whole wipe is owed then, whatever single parts are gone.
+    bool eraseUnfinished() const;
+    QString settingsPath() const; // where that is saved
+
+    // Mail keys that are there although this device was erased: something else than this
+    // process put them back.
+    // Looks at the secret store's own lists and at the app's GnuPG folder. Run at the start
+    // after a wipe, until an account is paired; false when something stays.
+    [[nodiscard]] bool clearLateKeys();
 
     // Hostile Location Protection being switched ON. Erases what is already
     // on disk (the mode would otherwise "protect" a machine still holding
-    // every cached message) but keeps the pairing and the lock: the user is
+    // every cached message; in a Flatpak also the keys in the app's own GnuPG
+    // folder) but keeps the pairing and the lock: the user is
     // not being wiped, they are changing where their mail lives. The
     // database key is not kept -- leaving it behind would mean any recovered
     // copy of the file it just unlinked is still readable. Unless the unlink
@@ -162,4 +189,6 @@ private:
     QString m_dataDir;
     QString m_currentDatabasePath;
     QStringList m_legacyDatabasePaths;
+    QString m_appKeyFolder;
+    bool m_reopenAfterwards = false; // the database that wipeEverything() unlinked was in use
 };

@@ -1,11 +1,16 @@
 #include "MailPgpHarness.h"
 
+#include "pgp/AppKeyFolder.h"
 #include "pgp/OpenPgpDecryptor.h"
 #include "pgp/OpenPgpEncryptor.h"
 #include "pgp/OpenPgpKeyImporter.h"
 
 #include "../../core/pgp/GnupgFixture.h"
 
+#include "../../core/pgp/AppKeyFolderPath.h"
+
+#include <QDir>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -70,6 +75,7 @@ private slots:
     void theRelayOnlyEverSeesCiphertext();
     void theRecipientCanOpenWhatTheRelayRelayed();
     void aRecipientWithNoUsableKeyStopsTheSendAndIsNamed();
+    void anOpenKeyFolderStopsTheSendAndSaysWhy();
     void aKeyTheRelaySaysIsUnusableIsNotUsedEvenThoughItLooksFine();
     void unsafeDiscoveryTierNeverSends_data();
     void unsafeDiscoveryTierNeverSends();
@@ -212,6 +218,30 @@ void MailEncryptedSendTest::aRecipientWithNoUsableKeyStopsTheSendAndIsNamed()
              "the user is not told which recipient has no key");
     QVERIFY2(sendRequestBodyOf(fake.receivedRequests()).isEmpty(),
              "a send request was made for a message that cannot be encrypted");
+}
+
+// In the Flatpak a recipient's key goes into the app's own folder.
+void MailEncryptedSendTest::anOpenKeyFolderStopsTheSendAndSaysWhy()
+{
+    FakeRelayServer fake(httpResponse(200, "OK", R"({"ok":true})"));
+    fake.setResponseForPath("/api/pgp/bootstrap", bootstrapResponse(QStringLiteral("me@example.com")));
+    fake.setResponseForPath("/api/pgp/recipients/resolve",
+                             resolveResponse(QStringLiteral("you@example.com"), m_recipientKey, m_recipientFingerprint));
+    QTemporaryDir dir;
+    const QString folder = appKeyFolderIn(dir.path());
+    QVERIFY(QDir().mkpath(QFileInfo(folder).path()) && QFile::link(dir.path(), folder));
+    useAppKeyFolder(folder, folder);
+    const auto uninstall = qScopeGuard([] { useAppKeyFolder({}); });
+
+    DecryptHarness harness;
+    QVERIFY(harness.build(fake));
+    QSignalSpy completed(harness.controller.get(), &MailController::sendCompleted);
+    harness.controller->sendClientEncrypted(QStringLiteral("you@example.com"), QString(), QString(),
+                                             QStringLiteral("Subject"), QString::fromUtf8(kSecret), {});
+    QTRY_VERIFY_WITH_TIMEOUT(completed.count() == 1, 30000);
+    QVERIFY(!completed.at(0).at(1).toBool());
+    QVERIFY2(harness.controller->lastError().contains(folder), qPrintable(harness.controller->lastError()));
+    QVERIFY(sendRequestBodyOf(fake.receivedRequests()).isEmpty());
 }
 
 // The `usable` flag is the relay's verdict on a key it CAN produce -- revoked,

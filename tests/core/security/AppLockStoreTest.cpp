@@ -201,7 +201,7 @@ void AppLockStoreTest::aFailedRecordWriteLeavesThePreviousPinWorking()
     {
     public:
         bool refuseRecordWrites = false;
-        bool set(const QString& key, const QString& value) override
+        bool write(const QString& key, const QString& value) override
         {
             if (refuseRecordWrites && key == QStringLiteral("applock.pinRecord"))
                 return false;
@@ -300,7 +300,7 @@ public:
     QString refuseSetOf;
     QString refuseRemoveOf;
 
-    bool set(const QString& key, const QString& value) override
+    bool write(const QString& key, const QString& value) override
     {
         if (key == refuseSetOf)
             return false;

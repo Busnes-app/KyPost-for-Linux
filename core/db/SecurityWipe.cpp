@@ -1,5 +1,7 @@
 #include "db/SecurityWipe.h"
 
+#include "pgp/AppKeyFolder.h"
+
 #include "db/DatabaseEncryptionMigration.h"
 #include "db/ProfileDatabase.h"
 
@@ -93,7 +95,7 @@ bool clearCacheDirectory(const QString& cacheDir)
 }
 
 bool eraseOnDiskProfile(const QString& databasePath, const QStringList& legacyDatabasePaths,
-                        const QString& cacheDir)
+                        const QString& cacheDir, const QString& keyFolder)
 {
     // Every call made, then aggregated -- deliberately not short-circuited.
     // Stopping at the first failure would leave the rest of the profile on
@@ -101,7 +103,8 @@ bool eraseOnDiskProfile(const QString& databasePath, const QStringList& legacyDa
     bool erased = removeDatabaseFiles(databasePath);
     for (const QString& legacyPath : legacyDatabasePaths)
         erased = removeDatabaseFiles(legacyPath) && erased;
-    return clearCacheDirectory(cacheDir) && erased;
+    erased = clearCacheDirectory(cacheDir) && erased;
+    return clearAppKeyFolder(keyFolder) && erased;
 }
 
 } // namespace SecurityWipe

@@ -1,5 +1,7 @@
 #include "pairing/PairingController.h"
 
+#include "pgp/AppKeyFolder.h"
+
 #include "domain/DeviceApproval.h"
 #include "domain/DeviceRegistrationService.h"
 #include "domain/DevicePairing.h"
@@ -9,6 +11,7 @@
 #include "net/CertificatePinSink.h"
 #include "net/HttpClient.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 
 #include <KLocalizedString>
 
@@ -247,6 +250,11 @@ PairingController::PairingController(DeviceRegistrationService& service, Pairing
     connect(&m_approvalTimer, &QTimer::timeout, this, &PairingController::pollApproval);
 }
 
+bool PairingController::deviceErased() const
+{
+    return m_settingsStore.deviceErased();
+}
+
 bool PairingController::isPaired() const
 {
     return m_isPaired;
@@ -374,6 +382,60 @@ void PairingController::setAppLocked(bool locked)
     pollApproval();
 }
 
+void PairingController::setWipeRecovery(const TrackedWipe::RecoveryOutcome& recovery, const QString& dataDir,
+                                        const QString& keyFolder)
+{
+    m_unfinishedWipe.clear();
+    if (!recovery.wasInterrupted || recovery.nowErased)
+        return;
+    const LocalDataWipeResult& left = recovery.result;
+    QStringList lines;
+    if (!left.tablesWiped || !left.currentDatabaseRemoved || !left.legacyDatabasesRemoved
+        || !left.photoCacheCleared || !left.syncCursorsCleared)
+        lines += i18n("Folder %1: cached mail and contacts", dataDir);
+    QStringList secrets;
+    if (!left.pairingCleared)
+        secrets += i18n("the pairing");
+    // The lock goes last on purpose. Named only when it is the only thing left: whoever
+    // removed it by hand before would open what it still protects.
+    LocalDataWipeResult others = left;
+    others.lockCleared = true;
+    if (!left.lockCleared && others.complete())
+        secrets += i18n("the PIN");
+    if (!left.databaseKeyCleared)
+        secrets += i18n("the database key");
+    if (!left.mailKeysCleared)
+        secrets += i18n("mail keys");
+    if (!left.secretWritesEnded)
+        secrets += i18n("an entry that was still being written");
+    if (!secrets.isEmpty()) // the service name main() gives SecureStoreKeychain
+        lines += i18n("Secret store, entries of com.kysecurity.mail: %1", secrets.join(QStringLiteral(", ")));
+    if (!left.mailKeysCleared && !keyFolder.isEmpty())
+        lines += appKeyFolderIsTheApps(keyFolder)
+            ? i18n("Folder %1: mail keys", keyFolder)
+            : i18n("Folder %1: it is reached through a link or a mount, is your own GnuPG folder, is not the one GnuPG "
+                   "uses, or another folder is mounted in it, so what is behind that was not deleted. Do not delete it by hand; put a normal folder in "
+                   "its place, with no link or mount in its path and nothing mounted in it. If you gave the app access to your whole home folder (--filesystem=home), "
+                   "take that back.", keyFolder);
+    if (!recovery.recordLeft.isEmpty())
+        lines += i18n("File %1: the note that this device is to be erased. Everything else is gone.", recovery.recordLeft);
+    m_unfinishedWipe = lines.join(QLatin1Char('\n'));
+}
+
+bool PairingController::refusedByUnfinishedWipe()
+{
+    if (m_unfinishedWipe.isEmpty())
+        return false;
+    m_pendingPair.reset();
+    setPairingState(State::Failed,
+                    i18n("%1 has not finished erasing this device, so it can't be paired yet. Check that the "
+                         "system's secret store is running and unlocked, then close %1 and start it again to finish. "
+                         "If this message comes back, remove by hand what is left, then start %1 again:\n%2",
+                         QStringLiteral(KY_BRAND_NAME), m_unfinishedWipe),
+                    /*forceNotify=*/true);
+    return true;
+}
+
 QString PairingController::deliveryMode() const
 {
     return m_settingsStore.deliveryMode();
@@ -438,6 +500,9 @@ bool PairingController::pairFromDeepLink(const QUrl& url)
         setPairingState(State::Failed, i18n("Unlock %1 first, then open the pairing link again.", QStringLiteral(KY_BRAND_NAME)));
         return false;
     }
+
+    if (refusedByUnfinishedWipe())
+        return false;
 
     const std::optional<ParsedPairingLink> parsed = parseNativePairLink(url);
     if (!parsed.has_value()) {
@@ -613,6 +678,8 @@ void PairingController::applyApprovalStatus(quint64 generation, const PairingSta
     // Cancelled, or another wait began, while this poll was out.
     if (!m_approval || generation != m_approvalGeneration)
         return;
+    if (droppedByWipe())
+        return;
     // Locked: no next poll until unlock (setAppLocked resumes), and an
     // approval waits for it too. A final refusal still ends the wait.
     if (m_appLocked && (status.status == PairingStatusResult::Status::Pending
@@ -676,6 +743,17 @@ void PairingController::applyApprovalStatus(quint64 generation, const PairingSta
     applyRegistrationResult(applied);
     if (applied.outcome == RegistrationOutcome::Success && approval->fromLink)
         emit pairedFromLink();
+}
+
+// For the answer to a request that was out when a full wipe began. Nothing may come of it, not even
+// the purge of another account's data, which would begin a second wipe inside the first. The app
+// starts again after the wipe.
+bool PairingController::droppedByWipe()
+{
+    if (!StoreGate::closed())
+        return false;
+    endApproval(State::Idle);
+    return true;
 }
 
 void PairingController::endApproval(State state, const QString& error)
@@ -919,7 +997,7 @@ void PairingController::reconnectToServer()
     // boundary (AGENTS.md 6d).
     if (m_appLocked)
         return;
-    if (m_inNetworkCall || m_approval)
+    if (m_inNetworkCall || m_approval || refusedByUnfinishedWipe())
         return;
 
     const std::optional<DevicePairing> pairing = m_pairingStore.load();
@@ -985,6 +1063,8 @@ void PairingController::reconnectToServer()
         },
         [this, params, attempt = std::move(attempt)](const NativeRegistrationResult& result) mutable {
             m_inNetworkCall = false;
+            if (droppedByWipe())
+                return;
             if (result.outcome == RegistrationOutcome::PendingApproval) {
                 beginAwaitingApproval(params, std::move(attempt), result, /*fromLink=*/false);
                 return;
@@ -1049,6 +1129,18 @@ void PairingController::pairFromParsedParams(PairingParams params)
         applyRegistrationResult(out);
         return;
     }
+    // Before the request: while this is set, a launch deletes this device's mail keys, and
+    // after pairing those are the new account's.
+    if (!m_settingsStore.setDeviceErased(false)) {
+        NativeRegistrationResult out;
+        out.outcome = RegistrationOutcome::Failure;
+        out.detail = i18n("Nothing was paired: %1 could not save its settings, and without that the next start would "
+                          "delete the new account's mail keys. Check that the disk is not full and that you may write "
+                          "to %2, then pair again.",
+                          QStringLiteral(KY_BRAND_NAME), m_settingsStore.filePath());
+        applyRegistrationResult(out);
+        return;
+    }
     capturePreviousAccount(previous.pairing);
 
     // Phase 1 on this thread: the guards, the sealing-key snapshot and the
@@ -1077,6 +1169,8 @@ void PairingController::pairFromParsedParams(PairingParams params)
         },
         [this, params, attempt = std::move(attempt)](const NativeRegistrationResult& result) mutable {
             m_inNetworkCall = false;
+            if (droppedByWipe())
+                return;
             if (result.outcome == RegistrationOutcome::PendingApproval) {
                 beginAwaitingApproval(params, std::move(attempt), result, /*fromLink=*/true);
                 return;

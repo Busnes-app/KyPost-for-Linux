@@ -6,6 +6,7 @@
 #include "domain/FolderRepository.h"
 #include "domain/MailRepository.h"
 #include "stores/SettingsStore.h"
+#include "stores/StoreGate.h"
 #include "domain/PairingStore.h"
 #include "models/KeywordSettings.h"
 #include "models/StandardFolder.h"
@@ -18,6 +19,7 @@
 #include "net/PgpResolveClient.h"
 #include "net/PgpSendClient.h"
 #include "pgp/PgpSendPlanner.h"
+#include "pgp/KeyFolderText.h"
 #include "pgp/EncryptedMessageReader.h"
 #include "pgp/OpenPgpEncryptor.h"
 #include "pgp/OpenPgpKeyImporter.h"
@@ -1785,7 +1787,7 @@ QString MailController::dedupedFilePath(const QString& directory, const QString&
 // equivalent and closes it by construction.
 bool MailController::openForExclusiveWrite(QFile& file, const QString& path)
 {
-    if (path.isEmpty())
+    if (path.isEmpty() || StoreGate::closed()) // a download that arrives during a full wipe
         return false;
     file.setFileName(path);
     return file.open(QIODevice::WriteOnly | QIODevice::NewOnly);
@@ -2385,6 +2387,10 @@ MailController::ClientEncryptedOutcome runClientEncryptedSend(
         // Into the user's own keyring, so gpg owns the record -- AGENTS.md 4b.
         const PgpImportResult imported =
             importPublicKey(key.publicKey.toUtf8(), key.fingerprint, QString());
+        if (imported.status == PgpImportStatus::KeyFolderOpen) {
+            outcome.failure = Failure::KeyFolderOpen; // no key can be added, whoever's
+            return outcome;
+        }
         if (imported.status != PgpImportStatus::Imported
             && imported.status != PgpImportStatus::Unchanged) {
             // A key whose fingerprint disagrees with what the relay claimed
@@ -2646,6 +2652,9 @@ void MailController::finishClientEncryptedSend(quint64 token, const ClientEncryp
         setLastError(i18n("GnuPG is not available on this computer, so this message cannot be "
                            "encrypted here."));
         break;
+    case Failure::KeyFolderOpen:
+        setLastError(keyFolderOpenText());
+        break;
     case Failure::TooLarge:
         // Names the real constraint rather than "too big": this request
         // carries one copy of the message per recipient who gets their own
@@ -2723,6 +2732,8 @@ QPair<QByteArray, QByteArray> MailController::protectedImage(const QUrl& url) co
 
 bool MailController::saveDecryptedAttachment(const QString& token, int index, const QUrl& destination)
 {
+    if (StoreGate::closed()) // a full wipe is running
+        return false;
     if (!decryptedStillOurs() || token != m_decryptedToken || index < 0 || index >= m_decryptedAttachments.size())
         return false;
     if (m_settingsStore.hostileLocationProtectionEnabled()) { // protected file export

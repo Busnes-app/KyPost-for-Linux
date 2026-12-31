@@ -1,6 +1,9 @@
 #include "platform/SecureStoreKeychain.h"
 
+#include "stores/StoreGate.h"
+
 #include <QElapsedTimer>
+#include <QScopeGuard>
 #include <QTimer>
 #include <QTest>
 #include <QUuid>
@@ -31,10 +34,14 @@ private slots:
     void everyCallReturnsEvenWhenTheStoreCannotBeConsulted();
     void readsFallBackToTheLegacyServiceAndCopyForward();
     void removeClearsTheLegacyServiceToo();
+    void aRemovalDuringALegacyReadIsNotUndone_data();
+    void aRemovalDuringALegacyReadIsNotUndone();
+    void nothingIsWrittenDuringAWipe();
     void aFailedLegacyRemovalDoesNotSilenceTheNextKey();
     void anAbsentLegacyServiceIsNotReportedAsFailure();
     void theCallingThreadIsReleasedByTheTimeoutNotByDBus();
     void theCallingThreadKeepsProcessingEventsWhileAJobRuns();
+    void aWriteItsCallerGaveUpOnIsWaitedFor();
 
 private:
     // Writes `value` under `service`, or QSKIPs if no Secret Service backend
@@ -210,6 +217,69 @@ void SecureStoreKeychainTest::removeClearsTheLegacyServiceToo()
     QVERIFY(!store.contains(QStringLiteral("sub")));
 }
 
+void SecureStoreKeychainTest::aRemovalDuringALegacyReadIsNotUndone_data()
+{
+    QTest::addColumn<bool>("wipe");
+    QTest::newRow("remove") << false;
+    QTest::newRow("wipe") << true;
+}
+
+// read() waits in an event loop, and a removal can run inside it. The value it then holds is
+// gone from both services, and copying it forward would bring it back. When exactly the
+// legacy read is under way is not visible from here, so the removal comes at every moment.
+void SecureStoreKeychainTest::aRemovalDuringALegacyReadIsNotUndone()
+{
+    QFETCH(bool, wipe);
+    const QString key = QStringLiteral("sub");
+    int during = 0;
+    for (int ms = 0; ms < 16; ++ms) {
+        seedOrSkip(m_legacyService, key, QStringLiteral("legacy-subscriber"));
+        SecureStoreKeychain store(m_service, kTestTimeoutMs, m_legacyService);
+        SecureStoreKeychain current(m_service, kTestTimeoutMs);
+        bool removed = false;
+        QTimer removal;
+        removal.setSingleShot(true);
+        removal.setTimerType(Qt::PreciseTimer);
+        // A wipe announces itself through waitForWrites(), long before it removes this key.
+        QObject::connect(&removal, &QTimer::timeout, &removal, [&] {
+            removed = wipe ? store.waitForWrites() && !current.contains(key) : store.remove(key);
+        });
+        removal.start(ms);
+        const SecureStore::ReadResult result = store.read(key);
+        if (!removed) { // the read was faster
+            removal.stop();
+            QVERIFY(store.remove(key));
+            continue;
+        }
+        ++during;
+        QVERIFY2(!current.contains(key), qPrintable(QStringLiteral("back after %1 ms").arg(ms)));
+        QVERIFY(!wipe || result.status == SecureStore::ReadStatus::Absent); // and not the old value
+        QVERIFY(store.remove(key));
+    }
+    QVERIFY(during > 0);
+}
+
+// A full wipe is running: what is read is still answered, but nothing is written.
+void SecureStoreKeychainTest::nothingIsWrittenDuringAWipe()
+{
+    const QString key = QStringLiteral("sub");
+    seedOrSkip(m_legacyService, key, QStringLiteral("legacy-subscriber"));
+    SecureStoreKeychain store(m_service, kTestTimeoutMs, m_legacyService);
+    SecureStoreKeychain current(m_service, kTestTimeoutMs);
+    {
+        StoreGate::close();
+        const auto open = qScopeGuard([] { StoreGate::open(); });
+        QCOMPARE(store.read(key).value, QStringLiteral("legacy-subscriber"));
+        QVERIFY(!current.contains(key));
+        QVERIFY(!store.set(key, QStringLiteral("new")));
+        QVERIFY(!store.setBytes(key, "new"));
+        QVERIFY(!current.contains(key));
+    }
+    QCOMPARE(store.read(key).value, QStringLiteral("legacy-subscriber"));
+    QVERIFY(current.contains(key));
+    QVERIFY(store.remove(key));
+}
+
 // The ten-failed-PIN wipe is eleven remove() calls over ONE store, and it used
 // to skip the legacy service for keys 2..N as soon as key 1's legacy delete
 // failed -- reporting a clean wipe while com.urlxl.mail still held the pairing
@@ -320,6 +390,30 @@ void SecureStoreKeychainTest::theCallingThreadKeepsProcessingEventsWhileAJobRuns
              qPrintable(QStringLiteral("the calling thread processed no events during a %1 ms "
                                         "keychain call -- a startup window could not paint")
                             .arg(blockedFor)));
+}
+
+// A wipe asks this before it removes anything: the write goes on after its caller timed out.
+void SecureStoreKeychainTest::aWriteItsCallerGaveUpOnIsWaitedFor()
+{
+    SecureStoreKeychain hasty(m_service, /*timeoutMs=*/0);
+    SecureStoreKeychain patient(m_service, kTestTimeoutMs);
+    if (!patient.waitForWrites())
+        QSKIP("this Secret Service never reports back");
+    bool seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) {
+        QVERIFY(!hasty.set(QStringLiteral("sub"), QStringLiteral("late")));
+        seen = !hasty.waitForWrites();
+    }
+    QVERIFY(seen);
+    QVERIFY(patient.waitForWrites());
+    // Both kinds of write count.
+    seen = false;
+    for (int i = 0; i < 100 && !seen; ++i) {
+        QVERIFY(!hasty.setBytes(QStringLiteral("sub"), "late"));
+        seen = !hasty.waitForWrites();
+    }
+    QVERIFY(seen);
+    QVERIFY(patient.waitForWrites());
 }
 
 QTEST_GUILESS_MAIN(SecureStoreKeychainTest)

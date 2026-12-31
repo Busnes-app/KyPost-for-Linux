@@ -82,7 +82,7 @@ public:
         }
         return m_file.read(key);
     }
-    bool set(const QString& key, const QString& value) override { return m_file.set(key, value); }
+    bool write(const QString& key, const QString& value) override { return m_file.set(key, value); }
     std::optional<QString> get(const QString& key) const override { return m_file.get(key); }
     bool remove(const QString& key) override { return m_file.remove(key); }
     bool contains(const QString& key) const override { return m_file.contains(key); }

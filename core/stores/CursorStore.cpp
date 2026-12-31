@@ -1,5 +1,7 @@
 #include "stores/CursorStore.h"
 
+#include "stores/StoreGate.h"
+
 #include <QUrl>
 
 namespace {
@@ -41,8 +43,7 @@ QString CursorStore::mailCursor(const QString& subscriberId, const QString& fold
 
 bool CursorStore::setMailCursor(const QString& subscriberId, const QString& folder, const QString& cursor)
 {
-    m_settings.setValue(mailCursorKey(subscriberId, folder), cursor);
-    return flush();
+    return put(mailCursorKey(subscriberId, folder), cursor) && flush();
 }
 
 QString CursorStore::contactBaseCursor() const
@@ -52,8 +53,7 @@ QString CursorStore::contactBaseCursor() const
 
 bool CursorStore::setContactBaseCursor(const QString& cursor)
 {
-    m_settings.setValue(kContactBaseCursorKey, cursor);
-    return flush();
+    return put(kContactBaseCursorKey, cursor) && flush();
 }
 
 qint64 CursorStore::notificationCursor() const
@@ -63,8 +63,16 @@ qint64 CursorStore::notificationCursor() const
 
 bool CursorStore::setNotificationCursor(qint64 cursor)
 {
-    m_settings.setValue(kNotificationCursorKey, cursor);
-    return flush();
+    return put(kNotificationCursorKey, cursor) && flush();
+}
+
+// Every value goes through here. Removing is possible during a full wipe, this is not.
+bool CursorStore::put(const QString& key, const QVariant& value)
+{
+    if (StoreGate::closed())
+        return false;
+    m_settings.setValue(key, value);
+    return true;
 }
 
 bool CursorStore::wipeAll()
@@ -81,9 +89,8 @@ bool CursorStore::contactCarryPending() const
 bool CursorStore::setContactCarryPending(bool pending)
 {
     if (pending)
-        m_settings.setValue(QStringLiteral("contacts/carryPending"), true);
-    else
-        m_settings.remove(QStringLiteral("contacts/carryPending"));
+        return put(QStringLiteral("contacts/carryPending"), true) && flush();
+    m_settings.remove(QStringLiteral("contacts/carryPending"));
     return flush();
 }
 
@@ -95,9 +102,8 @@ bool CursorStore::advancedPastTheDiskCache() const
 bool CursorStore::setAdvancedPastTheDiskCache(bool advanced)
 {
     if (advanced)
-        m_settings.setValue(QStringLiteral("cursors/inMemorySession"), true);
-    else
-        m_settings.remove(QStringLiteral("cursors/inMemorySession"));
+        return put(QStringLiteral("cursors/inMemorySession"), true) && flush();
+    m_settings.remove(QStringLiteral("cursors/inMemorySession"));
     return flush();
 }
 
@@ -109,9 +115,8 @@ bool CursorStore::diskCacheIsAnotherAccounts() const
 bool CursorStore::setDiskCacheIsAnotherAccounts(bool another)
 {
     if (another)
-        m_settings.setValue(QStringLiteral("cache/diskIsAnotherAccounts"), true);
-    else
-        m_settings.remove(QStringLiteral("cache/diskIsAnotherAccounts"));
+        return put(QStringLiteral("cache/diskIsAnotherAccounts"), true) && flush();
+    m_settings.remove(QStringLiteral("cache/diskIsAnotherAccounts"));
     return flush();
 }
 

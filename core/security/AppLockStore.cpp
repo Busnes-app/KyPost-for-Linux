@@ -283,24 +283,24 @@ bool AppLockStore::clear()
 {
     // Clear the enabled flag first: if a later remove() fails, the app is
     // unlocked-but-with-stale-material rather than locked-with-no-PIN.
-    bool ok = m_secureStore.set(kLockEnabled, QStringLiteral("0"));
+    bool ok = m_secureStore.reset(kLockEnabled, QStringLiteral("0"));
     ok = m_secureStore.remove(kPinSalt) && ok;
     ok = m_secureStore.remove(kPinHash) && ok;
     ok = m_secureStore.remove(kPinRecord) && ok;
-    ok = m_secureStore.set(kFailedAttempts, QStringLiteral("0")) && ok;
-    ok = m_secureStore.set(kLockoutUntil, QStringLiteral("0")) && ok;
-    ok = m_secureStore.set(kCredentialGate, QStringLiteral("0")) && ok;
+    ok = m_secureStore.reset(kFailedAttempts, QStringLiteral("0")) && ok;
+    ok = m_secureStore.reset(kLockoutUntil, QStringLiteral("0")) && ok;
+    ok = m_secureStore.reset(kCredentialGate, QStringLiteral("0")) && ok;
     // Back to the default, not left as the user had it. clear() runs when the
     // lock is switched off and on the wipe path, and in both cases the next
     // person to set up a lock here is starting fresh -- a "never erase"
     // choice must not survive silently into their setup. Written explicitly
     // rather than removed so an absent-key removal cannot report a failure
-    // this function would have to explain.
-    ok = m_secureStore.set(kWipeAfterAttempts,
+    // this function would have to explain; reset() removes it in a full wipe.
+    ok = m_secureStore.reset(kWipeAfterAttempts,
                             QString::number(LockoutPolicy::kDefaultWipeThreshold)) && ok;
     // Same reasoning: a grace period the previous owner chose must not carry
     // into the next setup on this machine.
-    ok = m_secureStore.set(kBackgroundGrace,
+    ok = m_secureStore.reset(kBackgroundGrace,
                             QString::number(LockoutPolicy::kDefaultBackgroundGraceSeconds)) && ok;
     return ok;
 }

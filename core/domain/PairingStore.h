@@ -56,6 +56,9 @@ public:
 
     LoadResult loadChecked() const;
 
+    // SecureStore::waitForWrites(), for a wipe.
+    bool waitForSecretWrites();
+
     // nullopt when never paired -- specifically, when "sub" is absent.
     // Other fields default to empty QString if individually missing
     // (defensive; save() always writes all eight keys together so this

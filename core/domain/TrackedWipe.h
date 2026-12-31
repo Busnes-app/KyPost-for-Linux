@@ -22,8 +22,8 @@ public:
         LocalDataWipeResult result;
         // False when the marker could not be written. The wipe still ran --
         // erasing what we can beats erasing nothing because the bookkeeping
-        // failed -- but an interruption from that point would not have been
-        // detectable, and the caller is expected to say so out loud rather
+        // failed -- but an interruption from that point may not be
+        // detectable (see recoverIfInterrupted), and the caller is expected to say so out loud rather
         // than let it pass as a clean run.
         bool tripwireArmed = true;
         // False when the wipe completed but the marker could not be removed.
@@ -51,7 +51,9 @@ public:
     struct RecoveryOutcome
     {
         bool wasInterrupted = false;  // a marker was found
-        bool nowErased = false;       // the retry (if any) reported complete
+        // The retry (if any) reported complete, and nothing is left that starts it again.
+        bool nowErased = false;
+        QString recordLeft; // the file that still says so, when only that could not be changed
         // The retry's per-step detail, default-constructed when there was no
         // retry. Carried because this caller -- unlike the two that relaunch
         // -- goes on to run a full session, and it has to know how
@@ -59,7 +61,10 @@ public:
         // (`databaseReopenedAs`) before anything writes to it.
         LocalDataWipeResult result;
     };
-    RecoveryOutcome recoverIfInterrupted();
+    // `owed`: the process before this one says so (AppRelauncher). Together with the secret
+    // store's own list and LocalDataWipe::eraseUnfinished() it stands in for a marker that
+    // could not be written.
+    RecoveryOutcome recoverIfInterrupted(bool owed = false);
 
 private:
     WipeTripwire& m_tripwire;
