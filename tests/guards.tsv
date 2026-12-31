@@ -783,6 +783,7 @@ app/pgp/PgpEnrollmentController.cpp	            if (!fingerprints.contains(key.f
 app/pgp/PgpEnrollmentController.cpp	    if (!m_settingsStore.setPgpKeyRemovalRequests(requests)) {	    if (false) {	PgpEnrollmentControllerTest:aRequestThatCannotBeSavedRemovesNothing
 core/stores/SettingsStore.cpp	    return file.status() == QSettings::NoError;	    return true;	PgpEnrollmentControllerTest:aRequestThatCannotBeSavedRemovesNothing
 core/stores/SettingsStore.cpp	    if (StoreGate::closed()) // the wipe removes the keys, and nothing may name the account	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
+core/stores/SettingsStore.cpp	    if (StoreGate::closed()) // as setPgpKeyRemovalRequests(): nothing may name the account	    if (false)	TrackedWipeTest:noStoreTakesAnythingFromTheWipeToTheNextStart
 core/pgp/OpenPgpKeyImporter.cpp	        if (!shared(*it)) {	        if (true) {	OpenPgpKeyringTest:removalKeepsAPrivateKeyAnotherCertificateUses
 core/pgp/OpenPgpKeyImporter.cpp	        goingFingerprints.remove(it->fingerprint);	        (void)0;	OpenPgpKeyringTest:aKeyThatStaysKeepsWhatItSharesWithAnEarlierOne
 core/pgp/OpenPgpKeyImporter.cpp	            goingFingerprints.insert(key.fingerprint);	            for (const auto& other : keys) goingFingerprints.insert(other.fingerprint);	OpenPgpKeyringTest:removalKeepsAPrivateKeyAnotherCertificateUses

@@ -222,6 +222,8 @@ QStringList storesThatTake(WipeFixture& f, const ContactPhotoCache& photos)
     tried("cache owner", settings.setUnpairedCacheOwner(QStringLiteral("sub-late"), QStringLiteral("srv")));
     tried("key generation", settings.setPgpMaterialGeneration(QStringLiteral("sub-late"), QStringLiteral("srv"), 1));
     tried("key removal", settings.requestPgpKeyRemoval(QStringLiteral("sub-late"), QStringLiteral("srv")));
+    tried("added keys", settings.recordAddedPgpKeys(QStringLiteral("sub-late"), QStringLiteral("srv"),
+                                                    { { QStringLiteral("EE"), { QStringLiteral("FF") } } }));
     settings.setThemeId(fresh);
     tried("theme", settings.themeId() == fresh);
     const bool tray = settings.trayIconEnabled();
@@ -965,7 +967,7 @@ void TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart()
     const ContactPhotoCache photos(photoFolder);
     // Before the wipe all of them take something, or the rest of this proves nothing.
     const QStringList all = storesThatTake(f, photos);
-    QCOMPARE(all.size(), 32);
+    QCOMPARE(all.size(), 33);
     QVERIFY(f.appLockStore->setPin(QStringLiteral("123456")));
     QVERIFY(QFile::remove(f.dataDir.filePath(QStringLiteral("another.db"))));
     QVERIFY(store.remove(QStringLiteral("late"))); // no entry of the app's

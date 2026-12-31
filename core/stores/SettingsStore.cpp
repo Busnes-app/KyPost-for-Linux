@@ -253,6 +253,8 @@ QList<AddedPgpKey> SettingsStore::addedPgpKeys(const QString& subscriberId, cons
 bool SettingsStore::recordAddedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl,
                                        const QList<AddedPgpKey>& keys)
 {
+    if (StoreGate::closed()) // as setPgpKeyRemovalRequests(): nothing may name the account
+        return false;
     const QStringList entries = addedPgpKeysToText(addedPgpKeys(subscriberId, serverBaseUrl) + keys);
     m_settings.setValue(kAddedKeysSubscriberKey, subscriberId);
     m_settings.setValue(kAddedKeysServerKey, serverBaseUrl);
