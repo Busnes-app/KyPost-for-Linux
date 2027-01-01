@@ -162,6 +162,8 @@ private slots:
     void anImportFinishedForAReplacedAccountIsNotRecorded();
     void anImportFinishedWhileUnpairingIsRemovedToo();
     void aLateKeyThatCannotBeSavedGoesAtOnce();
+    void theKeysAreRecordedBeforeTheServerIsTold();
+    void aKeyThatCannotBeRecordedAgainKeepsItsRequest();
     void aStoredKeyStaysWithItsAccountUntilItIsRemoved();
     void aStoredKeyThatCannotBeRemovedCanBeRetried();
     void replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired();
@@ -607,6 +609,50 @@ void PgpEnrollmentControllerTest::aLateKeyThatCannotBeSavedGoesAtOnce()
     QTRY_VERIFY_WITH_TIMEOUT(unpaired, 20000);
     QTRY_VERIFY_WITH_TIMEOUT(inGnupg().isEmpty(), 20000);
     QTRY_VERIFY_WITH_TIMEOUT(device.controller.canRetryKeyRemoval(), 20000);
+}
+
+// The app can stop while the server is told: the imported key must already be on the disk.
+void PgpEnrollmentControllerTest::theKeysAreRecordedBeforeTheServerIsTold()
+{
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    device.relay.holdNextForPath("/enrollment-state");
+    enroll(device, /*complete=*/false);
+    QTRY_VERIFY_WITH_TIMEOUT(device.relay.hasHeldResponse() && !inGnupg().isEmpty(), 20000);
+    QCOMPARE(device.controller.state(), int(PgpEnrollmentController::Importing));
+    QVERIFY(NextLaunch(device).controller.canRemoveAccountKey());
+    QVERIFY(device.relay.releaseHeldResponse(httpResponse(200, "OK", "{}")));
+    QTRY_VERIFY2_WITH_TIMEOUT(device.controller.state() == int(PgpEnrollmentController::Enrolled),
+                              qPrintable(device.controller.status()), 20000);
+}
+
+// A request for the paired account that can't be turned back into a record stays, and
+// nothing of that account is removed.
+void PgpEnrollmentControllerTest::aKeyThatCannotBeRecordedAgainKeepsItsRequest()
+{
+    if (::geteuid() == 0)
+        QSKIP("running as root: directory permissions do not apply");
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    enroll(device);
+    QVERIFY(device.settings.requestPgpKeyRemoval(QStringLiteral("sub-1"), device.server())); // as if the app stopped halfway through an unpair
+    const QString config = device.dir.filePath(QStringLiteral("config"));
+    const auto restore = qScopeGuard([&] { QFile::setPermissions(config, kWritable); });
+    QVERIFY(QFile::setPermissions(config, kReadOnly));
+    device.controller.retryKeyRemoval();
+    const QString unsaved = device.controller.keyRemovalStatus();
+    QVERIFY2(unsaved.contains(QStringLiteral("could not be saved")), qPrintable(unsaved));
+    bool idle = false;
+    device.executor.run(&device.controller, [](HttpClient&) { return true; }, [&idle](bool) { idle = true; });
+    QTRY_VERIFY(idle);
+    QCOMPARE(inGnupg(), QStringList{m_fingerprint});
+    QVERIFY(!device.settings.pgpKeyRemovalRequests().isEmpty());
+
+    QVERIFY(QFile::setPermissions(config, kWritable));
+    device.controller.retryKeyRemoval();
+    QVERIFY(device.settings.pgpKeyRemovalRequests().isEmpty());
+    QVERIFY(NextLaunch(device).controller.canRemoveAccountKey());
+    QCOMPARE(inGnupg(), QStringList{m_fingerprint});
 }
 
 void PgpEnrollmentControllerTest::aStoredKeyStaysWithItsAccountUntilItIsRemoved()

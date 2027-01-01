@@ -58,7 +58,6 @@ struct ImportResult
 {
     PgpKeyringImportStatus imported = PgpKeyringImportStatus::EngineUnavailable;
     QList<AddedPgpKey> added;
-    bool enrollmentStateReported = false;
 };
 
 bool importSucceeded(PgpKeyringImportStatus status)
@@ -227,24 +226,17 @@ void PgpEnrollmentController::poll()
             setState(Importing, i18n("Saving the OpenPGP keys securely…"));
             m_executor.run(
                 this,
-                [key = std::move(privateKey), version, ring, expected, cancelled = m_importCancelled,
-                 url = m_serverBaseUrl, auth = m_auth,
-                 account = goPgpAccount(m_subscriberId, m_serverBaseText)](HttpClient& http) mutable {
+                [key = std::move(privateKey), version, expected, cancelled = m_importCancelled,
+                 account = goPgpAccount(m_subscriberId, m_serverBaseText)](HttpClient&) mutable {
                     const GoPgpAccountScope scope(account);
                     ImportResult importResult;
                     importResult.imported = importDeviceDelivery(version, key, expected, {},
                                                                  [cancelled] { return !cancelled->load(); }, &importResult.added);
                     key.clear();
-                    if (importSucceeded(importResult.imported)) {
-                        const PgpDeviceEnrollmentClient client(http);
-                        importResult.enrollmentStateReported =
-                            (ring ? client.acknowledgeKeyring(url, auth, version, expected)
-                                  : client.reportState(url, auth, true)).status
-                            == DeviceEnrollmentCallStatus::Ok;
-                    }
-                    return importResult;
+                    return importResult; // recorded before the server is told (below): the app can stop
                 },
-                [this, attempt = m_attempt, ring, generation = expected.materialGeneration, identity = m_identity,
+                [this, attempt = m_attempt, ring, version, expected, url = m_serverBaseUrl, auth = m_auth,
+                 generation = expected.materialGeneration, identity = m_identity,
                  subscriberId = m_subscriberId, serverBase = m_serverBaseText,
                  lateKeysGo = m_lateKeysGo](const ImportResult& importResult) {
                     // Also after a failed or cancelled import, which may have
@@ -283,10 +275,26 @@ void PgpEnrollmentController::poll()
                         // send that does not assert this (requireCurrentGeneration).
                         if (ring && !m_settingsStore.setPgpMaterialGeneration(m_subscriberId, m_serverBaseText, generation))
                             qWarning("PgpEnrollmentController: could not record the enrolled key generation");
-                        setState(Enrolled, importResult.enrollmentStateReported
-                            ? i18n("This device can now read encrypted mail with your OpenPGP keys.")
-                            : i18n("The key was imported, but %1 could not update the device status on the server.", QStringLiteral(KY_BRAND_NAME)));
-                        emit enrolled();
+                        m_executor.run(
+                            this,
+                            [ring, version, expected, url, auth](HttpClient& http) {
+                                const PgpDeviceEnrollmentClient client(http);
+                                return (ring ? client.acknowledgeKeyring(url, auth, version, expected)
+                                             : client.reportState(url, auth, true)).status
+                                    == DeviceEnrollmentCallStatus::Ok;
+                            },
+                            [this, attempt](bool reported) {
+                                if (attempt != m_attempt)
+                                    return;
+                                if (!m_pairingStore.stillCurrent(m_identity)) {
+                                    cancel();
+                                    return;
+                                }
+                                setState(Enrolled, reported
+                                    ? i18n("This device can now read encrypted mail with your OpenPGP keys.")
+                                    : i18n("The key was imported, but %1 could not update the device status on the server.", QStringLiteral(KY_BRAND_NAME)));
+                                emit enrolled();
+                            });
                     } else {
                         finishWithFailure(importFailureText(importResult.imported));
                     }
@@ -354,7 +362,7 @@ bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
     const std::optional<DevicePairing>& pairing = loaded.pairing;
     if (!pairing.has_value())
         return true;
-    bool changed = false, gone = false;
+    bool changed = false, gone = false, unrecorded = false;
     QList<SettingsStore::PgpKeyRemovalRequest> kept;
     for (SettingsStore::PgpKeyRemovalRequest request : m_settingsStore.pgpKeyRemovalRequests()) {
         if (request.subscriberId == pairing->subscriberId && request.serverBaseUrl == pairing->serverBaseUrl) {
@@ -368,8 +376,13 @@ bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
                 }
             }
             // The pairing stayed after unpairing() saved this: the keys are the account's again.
-            if (!removed && !request.keys.isEmpty())
-                (void)m_settingsStore.recordAddedPgpKeys(request.subscriberId, request.serverBaseUrl, request.keys);
+            // Unrecorded, the request stays: it is the only thing that still names the keys.
+            if (!removed && !request.keys.isEmpty()
+                && !m_settingsStore.recordAddedPgpKeys(request.subscriberId, request.serverBaseUrl, request.keys)) {
+                unrecorded = true;
+                kept.append(request);
+                continue;
+            }
             gone |= removed;
             changed = true;
             continue;
@@ -388,8 +401,8 @@ bool PgpEnrollmentController::keepKeysInUse(const QStringList& fingerprints)
         kept.append(request);
     }
     if (!changed)
-        return true;
-    const bool saved = m_settingsStore.setPgpKeyRemovalRequests(kept);
+        return !unrecorded;
+    const bool saved = m_settingsStore.setPgpKeyRemovalRequests(kept) && !unrecorded;
     if (gone)
         setKeyRemovalStatus(i18n("The mail key was removed from this computer before the account was paired again. Enroll this device again to read encrypted mail."));
     else if (kept.isEmpty())
@@ -518,6 +531,15 @@ void PgpEnrollmentController::retryKeyRemoval()
         return;
     }
     (void)keepKeysInUse();
+    // Only when keepKeysInUse() could not record them again: the paired account's keys never go.
+    const std::optional<DevicePairing> pairing = m_pairingStore.load();
+    const auto requested = m_settingsStore.pgpKeyRemovalRequests();
+    if (pairing && std::ranges::any_of(requested, [&](const SettingsStore::PgpKeyRemovalRequest& request) {
+            return request.subscriberId == pairing->subscriberId && request.serverBaseUrl == pairing->serverBaseUrl;
+        })) {
+        setKeyRemovalStatus(i18n("The mail key was not removed: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
+        return;
+    }
     if (!canRetryKeyRemoval())
         return;
     const auto requests = m_settingsStore.pgpKeyRemovalRequests();
