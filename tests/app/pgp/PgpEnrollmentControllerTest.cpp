@@ -448,6 +448,17 @@ void PgpEnrollmentControllerTest::keysThatCannotBeRecordedAreTakenOutAgain()
                               qPrintable(device.controller.status()), 20000);
     QVERIFY(device.controller.state() != int(PgpEnrollmentController::Enrolled));
     QVERIFY(inGnupg().isEmpty()); // gone before the enrollment said it ended
+    QVERIFY(device.settings.addedPgpKeys(QStringLiteral("sub-1"), device.server()).isEmpty());
+
+    // Nothing names the key afterwards: the user's own import of it is never offered.
+    QVERIFY(QFile::setPermissions(config, kWritable));
+    QCOMPARE(importPrivateKey(SecureBytes(m_donor->exportSecretKeys({m_fingerprint})), m_fingerprint, m_home->path()).status,
+             PgpImportStatus::Imported);
+    QVERIFY(!device.controller.canRemoveAccountKey());
+    QVERIFY(!NextLaunch(device).controller.canRemoveAccountKey());
+    // And once the folder is writable, recording works again without a restart.
+    QVERIFY(device.settings.recordAddedPgpKeys(QStringLiteral("sub-1"), device.server(), {{m_fingerprint, {}}}));
+    QVERIFY(NextLaunch(device).controller.canRemoveAccountKey());
 }
 
 void PgpEnrollmentControllerTest::aKeyTheNextAccountEnrolledIsNoLongerRemoved()

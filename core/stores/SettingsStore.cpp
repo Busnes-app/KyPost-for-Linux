@@ -5,6 +5,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <array>
+#include <optional>
+
 namespace {
 constexpr auto kThemeIdKey = "appearance/themeId";
 constexpr auto kPreferredModeKey = "interface/preferredMode";
@@ -256,11 +259,24 @@ bool SettingsStore::recordAddedPgpKeys(const QString& subscriberId, const QStrin
     if (StoreGate::closed()) // as setPgpKeyRemovalRequests(): nothing may name the account
         return false;
     const QStringList entries = addedPgpKeysToText(addedPgpKeys(subscriberId, serverBaseUrl) + keys);
-    m_settings.setValue(kAddedKeysSubscriberKey, subscriberId);
-    m_settings.setValue(kAddedKeysServerKey, serverBaseUrl);
-    m_settings.setValue(kAddedKeysKey, entries);
-    m_settings.sync();
-    return m_settings.status() == QSettings::NoError;
+    // Its own object, as in saveErased(): a retry must be able to succeed.
+    QSettings file(m_settings.fileName(), m_settings.format());
+    const std::array<const char*, 3> names{kAddedKeysSubscriberKey, kAddedKeysServerKey, kAddedKeysKey};
+    std::array<std::optional<QVariant>, 3> before;
+    for (std::size_t i = 0; i < names.size(); ++i)
+        if (file.contains(names[i]))
+            before[i] = file.value(names[i]);
+    file.setValue(kAddedKeysSubscriberKey, subscriberId);
+    file.setValue(kAddedKeysServerKey, serverBaseUrl);
+    file.setValue(kAddedKeysKey, entries);
+    file.sync();
+    if (file.status() == QSettings::NoError)
+        return true;
+    // Unsaved, it must not name the keys later: the copy in memory goes back to the earlier record.
+    for (std::size_t i = 0; i < names.size(); ++i)
+        before[i] ? file.setValue(names[i], *before[i]) : file.remove(names[i]);
+    file.sync();
+    return false;
 }
 
 void SettingsStore::forgetAddedPgpKeys()
