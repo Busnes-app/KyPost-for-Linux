@@ -32,6 +32,7 @@ Kirigami.ApplicationWindow {
     // Read by tests: these popups paint above the lock overlay.
     readonly property bool foldersOpen: folderDrawer.opened
     readonly property bool pairingConfirmOpen: pairingConfirmPopup.opened
+    readonly property Item pairingConfirmContent: pairingConfirmPopup.contentItem
     readonly property bool folderActionsOpen: folderActionsMenu.opened
     readonly property bool scheduledOpen: scheduledSheet.opened
     readonly property bool pgpMyQrCodeOpen: pgpMyQrCodeSheet.opened
@@ -549,6 +550,40 @@ Kirigami.ApplicationWindow {
                 font.pixelSize: Theme.fontDate
                 wrapMode: Text.WordWrap
             }
+            // The unpair question, because this unpairs the account it replaces.
+            CheckBox {
+                id: replacedKeyCheck
+                objectName: "replacedKeyCheck"
+                Layout.fillWidth: true
+                visible: false
+                text: staysInGnupg ? i18n("Also remove the previous account's mail key from %1", brandName)
+                                   : i18n("Also remove the previous account's mail key from this computer")
+                property bool staysInGnupg: false
+            }
+            Text {
+                Layout.fillWidth: true
+                objectName: "replacedKeyNote"
+                visible: replacedKeyCheck.visible || replacedKeyCheck.staysInGnupg
+                textFormat: Text.PlainText
+                text: replacedKeyCheck.staysInGnupg
+                    ? i18n("The previous account's mail key stays in GnuPG on this computer: %1 uses the computer's GnuPG agent, so it can't tell whether your own keys need the same private key. To remove it, delete it in GnuPG yourself, for example with Kleopatra or gpg --delete-secret-keys.", brandName)
+                    : i18n("Other programs may use this key, and mail encrypted with it can't be read here afterwards. If you don't tick this, the key stays on this computer.")
+                color: Theme.ink
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontDate
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                id: replacedKeyError
+                Layout.fillWidth: true
+                objectName: "replacedKeyError"
+                visible: text !== ""
+                textFormat: Text.PlainText
+                color: Theme.danger
+                font.family: Theme.fontUi
+                font.pixelSize: Theme.fontDate
+                wrapMode: Text.WordWrap
+            }
             Text {
                 Layout.fillWidth: true
                 text: i18n("Only confirm this if you expected it. Once paired, this server can deliver mail notifications to this device.")
@@ -567,7 +602,15 @@ Kirigami.ApplicationWindow {
                 }
                 PrimaryButton {
                     text: i18n("Pair")
-                    onClicked: Pairing.confirmPendingPair()
+                    objectName: "confirmPairButton"
+                    onClicked: {
+                        replacedKeyError.text = ""
+                        if (!PgpEnrollment.replacing(replacedKeyCheck.visible && replacedKeyCheck.checked)) {
+                            replacedKeyError.text = PgpEnrollment.keyRemovalStatus
+                            return
+                        }
+                        Pairing.confirmPendingPair()
+                    }
                 }
             }
         }
@@ -586,6 +629,13 @@ Kirigami.ApplicationWindow {
                 // forever.
                 root.raise()
                 root.requestActivate()
+                // Also emitted while the popup is up: a tick stays then.
+                if (!pairingConfirmPopup.opened) {
+                    replacedKeyCheck.checked = false
+                    replacedKeyError.text = ""
+                }
+                replacedKeyCheck.visible = Pairing.pendingPairReplacesAccount && PgpEnrollment.canRemoveAccountKey()
+                replacedKeyCheck.staysInGnupg = Pairing.pendingPairReplacesAccount && PgpEnrollment.accountKeyStaysInGnupg()
                 pairingConfirmPopup.open()
             } else if (Pairing.pairingState === "approval") {
                 // A deep-link pairing was confirmed in the popup above, so

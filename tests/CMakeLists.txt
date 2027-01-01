@@ -390,6 +390,15 @@ kypost_add_app_test(PairingControllerTest
 )
 target_compile_definitions(PairingControllerTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
 
+# Enrollment's record of the keys it added, and unpair's removal of them.
+kypost_add_app_test(PgpEnrollmentControllerTest
+  SOURCES
+    app/pgp/PgpEnrollmentControllerTest.cpp
+    ${CMAKE_SOURCE_DIR}/app/pgp/PgpEnrollmentController.cpp
+  LIBS KF6::I18n
+)
+target_compile_definitions(PgpEnrollmentControllerTest PRIVATE KYPOST_GO_TESTDATA="${CMAKE_SOURCE_DIR}/core/pgp/gobridge/testdata")
+
 kypost_add_app_test(PgpEnrollmentStartTest
   SOURCES
     app/pgp/PgpEnrollmentStartTest.cpp

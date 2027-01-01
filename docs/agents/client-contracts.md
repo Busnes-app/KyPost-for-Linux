@@ -362,7 +362,7 @@ has its own content-addressed entry; a public index retains historical revisions
 NetworkExecutor is its single writer. Import checks the entire ring and authenticated
 snapshot before writes and verifies each durable write by reading it back. Failed
 or cancelled import never acknowledges enrollment. Existing keys stay on failed
-imports and unpair. The full wipe (`LocalDataWipe::wipeEverything()`) deletes every
+imports, and on unpair unless the user asks to remove them (below). The full wipe (`LocalDataWipe::wipeEverything()`) deletes every
 Go-managed key through `clearGoPgpKeys()`; keys in the user's GnuPG keyring are theirs
 and stay. The Secret Service cannot be listed, so `storeGoPgpKey()` names each entry in
 a `written` list before it writes it, and the wipe removes the entries first and the
@@ -384,7 +384,9 @@ a session after an unfinished recovery keeps its mail in memory and saves no set
 A new store asks `StoreGate::closed()` before it writes and gets a line in
 `TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart`. A `SecureStore` backend
 implements `write()`, which `set()` guards; what the wipe itself must note uses
-`setWipeMark()`, a value that goes back to its default `reset()`. Every statement on the
+`setWipeMark()`, a value that goes back to its default `reset()`. Of the settings only those
+named in `SettingsStore::forgetAllButPreferences()` stay: how the app looks and behaves, and
+the wipe's own notes. Nothing that names the account, its server or its keywords goes there. Every statement on the
 database goes through `Database::refuseWrites()` (`PRAGMA query_only`). A controller drops
 the answer to a request that was out, as `PairingController::droppedByWipe()` does: a
 refused write alone would end in a second purge or a wrong message. **A write whose caller timed
@@ -401,6 +403,47 @@ reported success. Until then each launch runs the whole wipe again: that the mai
 are gone says nothing about the database. Go revisions
 are append-only and merge certificate bindings/revocations at the read boundary;
 a per-key removal UI is not implemented.
+
+**Go-managed keys are filed per account** (owner decision 2026-12-22), because an
+unpaired account's keys may stay. `GoPgpAccountScope` names the account for the worker
+task that needs its keys; without one, reads are refused and nothing is stored. A new
+worker task that decrypts, verifies, signs or imports with an empty `home` needs that
+scope. Entries from before are given once, at start-up, to the account paired then
+(`fileUnfiledGoPgpKeys()`), or to nobody.
+
+**Unpairing may remove the account's mail key** (owner decision 2026-12-22), off by
+default. Confirming a link for another account asks the same question. Rules that must
+hold:
+- For GnuPG, offer it only for keys enrollment recorded as added (`AddedPgpKey`, in
+  `SettingsStore`): GnuPG had neither the public key nor any of its secret keys.
+  Ask the agent as well as the keyring, because a Flatpak's keyring starts empty
+  while the host's agent does not. No record means it is the user's own key.
+- One account's record at a time. Unpairing with the key kept drops the record,
+  so the key in GnuPG counts as the user's own from then on.
+- For Go-managed keys, offer it when the account has a private one. Kept, it stays
+  filed under that account and works again when the account is paired again.
+- Delete from GnuPG by exact fingerprint and keygrip, secret keys before the public
+  key. A key that gained another secret subkey or moved to a card stays, and so does
+  one that shares a keygrip with a certificate that is not being removed
+  (`keygripUsers()`). Only the app's keyring can be asked, so nothing is deleted from
+  GnuPG unless the agent is the app's own (`gnupgAgentIsTheApps()`): outside a Flatpak,
+  or one that gpg started in the sandbox for the app's folder. A host agent, mounted in
+  by `--socket=gpg-agent`, can hold a private key that a certificate in the host's
+  keyring uses, which the app can't see; when in doubt it counts as the host's.
+  Removal then returns `KeptInAgent`, Settings doesn't offer the GnuPG key (only a
+  Go-managed one) and says how to delete it with GnuPG.
+- `DELETE_KEY --force` only: without it the agent asks through pinentry and
+  blocks the network worker.
+- Unpair completes first. When another account replaces this one, removal is asked
+  for once that account is paired.
+- The request (`SettingsStore::pgpKeyRemovalRequests()`) is on the disk before
+  anything is deleted and stays until the deletion has worked, also while another
+  account is paired: a failure is shown, survives a restart and can be repeated. It is
+  kept apart from the added-key record, which the next account takes over. When it
+  can't be saved, nothing is deleted and the app says so.
+- What is paired is never deleted: pairing the same account again drops its request,
+  and an enrollment takes its own fingerprints off every request before it imports
+  (`keepKeysInUse()`).
 
 **In the Flatpak, `~/.gnupg` is the app's own folder** (`--persist=.gnupg`), not the
 user's keyring. With an agent on the computer, new secret keys go to that agent and the
@@ -439,8 +482,9 @@ the computer gets one, until a wipe or the user removes them.
   mail goes on. `PrivatePath` stays as it is, because its callers follow links.
 - **What erases it:** the full wipe, Hostile Location Protection when it is switched on,
   and in that mode every start and exit. A key that stays makes each of them report
-  failure. Unpairing keeps the keys. An import that is running is waited for, and from
-  the start of the wipe none is taken. The first starts after a wipe look again, here and at the
+  failure. Unpairing removes only what enrollment added, and only when asked. An import
+  that is running is waited for, and from the start of the wipe none is taken. The first
+  starts after a wipe look again, here and at the
   secret store's lists, until an account is paired. So `setDeviceErased(false)` must be
   saved before a pairing request goes out: a flag that stays would delete the new keys.
 - Only files are deleted and no agent is stopped: a running agent can't store a key

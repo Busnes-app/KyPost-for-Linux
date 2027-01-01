@@ -65,6 +65,7 @@ public:
     // caller a PairingStore: the store caches and the credential gate mutates
     // it, so it stays behind one owner (docs/THREADING.md).
     PairingIdentity currentIdentity() const;
+    QString keyAccount() const; // for GoPgpAccountScope around fetchTokenWith()
     bool stillCurrent(const PairingIdentity& identity) const;
 
 private:

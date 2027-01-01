@@ -20,6 +20,7 @@ private slots:
     void pushDeliveryFieldsRoundTrip();
     void keywordVisibleDefaultsTrueUntilExplicitlyToggled();
     void keywordOrderRoundTrips();
+    void addedPgpKeysBelongToOneAccount();
     void aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFailed();
     void theErasedFlagStaysUntilItsRemovalIsSaved();
 
@@ -135,6 +136,61 @@ void SettingsStoreTest::aHostileLocationFlagThatCannotReachTheDiskIsReportedAsFa
     // within a process, so a second store would answer from the same unwritten
     // copy and prove nothing about the next launch.
     QVERIFY2(QDir(blocked).isEmpty(), "something was written where the settings file could not go");
+}
+
+void SettingsStoreTest::addedPgpKeysBelongToOneAccount()
+{
+    QTemporaryDir dir;
+    const QString path = tempFilePath(dir, QStringLiteral("settings.ini"));
+    SettingsStore store(path);
+    const QString one = QStringLiteral("one"), two = QStringLiteral("two"), server = QStringLiteral("https://a.example");
+    QVERIFY(store.recordAddedPgpKeys(one, server, {{QStringLiteral("AA"), {QStringLiteral("11"), QStringLiteral("22")}}}));
+    QVERIFY(store.recordAddedPgpKeys(one, server, {{QStringLiteral("BB"), {QStringLiteral("33")}}}));
+
+    SettingsStore reloaded(path);
+    const auto keys = reloaded.addedPgpKeys(one, server);
+    QCOMPARE(keys.size(), 2);
+    QCOMPARE(keys[0].fingerprint, QStringLiteral("AA"));
+    QCOMPARE(keys[0].keygrips, QStringList({QStringLiteral("11"), QStringLiteral("22")}));
+    QCOMPARE(keys[1].fingerprint, QStringLiteral("BB"));
+    QVERIFY(reloaded.addedPgpKeys(two, server).isEmpty());
+    QVERIFY(reloaded.addedPgpKeys(one, QStringLiteral("https://b.example")).isEmpty());
+    QVERIFY(reloaded.pgpKeyRemovalRequests().isEmpty()); // only once unpair asks
+    QVERIFY(reloaded.requestPgpKeyRemoval(one, server));
+    QVERIFY(reloaded.addedPgpKeys(one, server).isEmpty());
+    // For an account with nothing recorded, the other one's keys are not named,
+    // and the other one's request stays.
+    QVERIFY(reloaded.requestPgpKeyRemoval(two, server));
+    // What is on the disk, not the copy in memory a second store would share.
+    const QString copy = tempFilePath(dir, QStringLiteral("copy.ini"));
+    QVERIFY(QFile::copy(path, copy));
+    const auto requests = SettingsStore(copy).pgpKeyRemovalRequests();
+    QCOMPARE(requests.size(), 2);
+    QCOMPARE(requests[0].subscriberId, one);
+    QCOMPARE(requests[0].serverBaseUrl, server);
+    QCOMPARE(requests[0].keys.size(), 2);
+    QCOMPARE(requests[0].keys[0].keygrips, QStringList({QStringLiteral("11"), QStringLiteral("22")}));
+    QCOMPARE(requests[1].subscriberId, two);
+    QVERIFY(requests[1].keys.isEmpty());
+    reloaded.forgetAddedPgpKeys();
+    QCOMPARE(reloaded.pgpKeyRemovalRequests().size(), 2);
+    QVERIFY(reloaded.setPgpKeyRemovalRequests({}));
+    QVERIFY(reloaded.pgpKeyRemovalRequests().isEmpty());
+    QVERIFY(reloaded.recordAddedPgpKeys(one, server, {{QStringLiteral("AA"), {QStringLiteral("11")}}}));
+
+    QVERIFY(reloaded.recordAddedPgpKeys(two, server, {{QStringLiteral("CC"), {QStringLiteral("44")}}}));
+    QVERIFY(reloaded.addedPgpKeys(one, server).isEmpty());
+    QCOMPARE(reloaded.addedPgpKeys(two, server).size(), 1);
+    QVERIFY(!reloaded.addedPgpKeys(two, server)[0].keepCertificate);
+
+    // A certificate that was there before is named as such.
+    QVERIFY(reloaded.recordAddedPgpKeys(two, server, {{QStringLiteral("DD"), {QStringLiteral("55")}, true}}));
+    const QString kept = tempFilePath(dir, QStringLiteral("kept.ini"));
+    QVERIFY(QFile::copy(path, kept));
+    const auto keys2 = SettingsStore(kept).addedPgpKeys(two, server);
+    QCOMPARE(keys2.size(), 2);
+    QVERIFY(keys2[1].keepCertificate);
+    QCOMPARE(keys2[1].keygrips, QStringList{QStringLiteral("55")});
 }
 
 // Pairing goes on only once this flag is off, and a retry after a failure must be able to

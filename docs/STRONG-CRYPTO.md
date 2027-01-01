@@ -59,7 +59,7 @@ The X-Wing seed exists only in process memory for one ceremony and is cleared on
 success, failure or cancel. It is never written to disk or the Secret Service, and
 the Linux client has no TPM path, so there is no hardware store to refuse a fallback from.
 
-Modern private keys live as binary OS Secret Service entries. A public-key refresh
+Modern private keys live as binary OS Secret Service entries, filed per account. A public-key refresh
 cannot erase the private copy or retired subkeys. Enrollment requires a complete
 validated v1/v2 ring, a durable read-back and a current server snapshot before success
 is reported. Keep the OS keyring when moving or updating the profile. An unavailable

@@ -25,6 +25,7 @@
 #include <QHash>
 #include <QJsonObject>
 #include <QScopeGuard>
+#include <QSettings>
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
@@ -119,6 +120,7 @@ bool storeTestMailKey()
     if (!file.open(QIODevice::ReadOnly))
         return false;
     const QByteArray key = file.readAll();
+    const GoPgpAccountScope scope(goPgpAccount(QStringLiteral("sub-1"), QStringLiteral("https://a.example")));
     return storeGoPgpKey(key, goKeyInfo(key).value(QStringLiteral("fingerprint")).toString());
 }
 
@@ -219,6 +221,9 @@ QStringList storesThatTake(WipeFixture& f, const ContactPhotoCache& photos)
     tried("lock offer", settings.setAppLockOffered());
     tried("cache owner", settings.setUnpairedCacheOwner(QStringLiteral("sub-late"), QStringLiteral("srv")));
     tried("key generation", settings.setPgpMaterialGeneration(QStringLiteral("sub-late"), QStringLiteral("srv"), 1));
+    tried("key removal", settings.requestPgpKeyRemoval(QStringLiteral("sub-late"), QStringLiteral("srv")));
+    tried("added keys", settings.recordAddedPgpKeys(QStringLiteral("sub-late"), QStringLiteral("srv"),
+                                                    { { QStringLiteral("EE"), { QStringLiteral("FF") } } }));
     settings.setThemeId(fresh);
     tried("theme", settings.themeId() == fresh);
     const bool tray = settings.trayIconEnabled();
@@ -284,6 +289,7 @@ private slots:
     void nothingNewIsTakenWhileARecordStays_data();
     void nothingNewIsTakenWhileARecordStays();
     void noStoreTakesAnythingFromTheWipeToTheNextStart();
+    void onlyPreferencesStayInTheSettingsFile();
     void aRecoveredSessionInMemoryCanWriteAgain();
 };
 
@@ -457,6 +463,8 @@ void TrackedWipeTest::aMailKeyThatStaysIsDeletedOnTheNextLaunch()
     auto& store = static_cast<UnremovableSecureStore&>(*f.secureStore);
     setGoPgpSecretStore(&store);
     const auto uninstall = qScopeGuard([] { setGoPgpSecretStore(nullptr); });
+
+    const GoPgpAccountScope scope(goPgpAccount(QStringLiteral("sub-1"), QStringLiteral("https://a.example")));
 
     QFile file(QStringLiteral(KYPOST_GO_TESTDATA "/openpgp-v6/v6-pqc.sec.asc")); // public test key
     QVERIFY(file.open(QIODevice::ReadOnly));
@@ -632,6 +640,7 @@ void TrackedWipeTest::replacingAnAccountKeepsTheMailKeys()
     QVERIFY(f.wipe->wipeCachedAccountData().tablesWiped);
     QVERIFY(f.wipe->wipeOnDiskDataOnly().tablesWiped);
     QCOMPARE(store.blobs.size(), 1);
+    const GoPgpAccountScope scope(goPgpAccount(QStringLiteral("sub-1"), QStringLiteral("https://a.example")));
     QVERIFY(!loadGoPgpKeys().isEmpty());
 }
 
@@ -958,7 +967,7 @@ void TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart()
     const ContactPhotoCache photos(photoFolder);
     // Before the wipe all of them take something, or the rest of this proves nothing.
     const QStringList all = storesThatTake(f, photos);
-    QCOMPARE(all.size(), 31);
+    QCOMPARE(all.size(), 33);
     QVERIFY(f.appLockStore->setPin(QStringLiteral("123456")));
     QVERIFY(QFile::remove(f.dataDir.filePath(QStringLiteral("another.db"))));
     QVERIFY(store.remove(QStringLiteral("late"))); // no entry of the app's
@@ -1005,6 +1014,30 @@ void TrackedWipeTest::noStoreTakesAnythingFromTheWipeToTheNextStart()
     recovery = tracked.recoverIfInterrupted();
     QVERIFY(recovery.nowErased);
     QCOMPARE(storesThatTake(f, ContactPhotoCache(photoFolder)), all);
+}
+
+// Everything a full wipe may leave in the settings file. A new setting that isn't here has to go.
+void TrackedWipeTest::onlyPreferencesStayInTheSettingsFile()
+{
+    WipeFixture f;
+    QVERIFY(f.build(/*secureStoreRefusesRemovals=*/false));
+    storesThatTake(f, ContactPhotoCache(QString())); // sets every setting
+    QVERIFY(f.settingsStore->recordAddedPgpKeys(QStringLiteral("sub-late"), QStringLiteral("srv"),
+                                                { { QStringLiteral("AA"), { QStringLiteral("BB") } } }));
+    QVERIFY(f.settingsStore->requestPgpKeyRemoval(QStringLiteral("sub-late"), QStringLiteral("srv")));
+    QVERIFY(f.settingsStore->recordAddedPgpKeys(QStringLiteral("sub-late"), QStringLiteral("srv"),
+                                                { { QStringLiteral("CC"), { QStringLiteral("DD") } } }));
+    WipeTripwire tripwire(f.dataDir.filePath(QStringLiteral("wipe-pending")));
+    QVERIFY(TrackedWipe(tripwire, *f.wipe).wipeEverything().erased());
+
+    const QString path = f.settingsStore->filePath();
+    f.settingsStore.reset(); // writes what it still holds
+    QStringList left = QSettings(path, QSettings::IniFormat).allKeys();
+    left.sort();
+    QCOMPARE(left, (QStringList{ QStringLiteral("appearance/themeId"), QStringLiteral("general/minimizeToTrayOnClose"),
+                                QStringLiteral("general/trayIconEnabled"), QStringLiteral("interface/preferredMode"),
+                                QStringLiteral("security/deviceErased"), QStringLiteral("security/eraseFinished"),
+                                QStringLiteral("security/hostileLocationProtection") }));
 }
 
 // Under Hostile Location Protection the database is in memory, and nothing is opened in its place.

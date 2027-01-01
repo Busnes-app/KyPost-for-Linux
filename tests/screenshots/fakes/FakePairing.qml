@@ -6,6 +6,7 @@ QtObject {
     property string pendingPairOrigin: "https://relay.kypost-demo.local"
     property bool pendingPairInsecure: false
     property bool pendingPairRepins: false
+    property bool pendingPairReplacesAccount: false
     property string pairingError: ""
     property bool deviceErased: false
     property string deviceId: "linux-7f3a2c"
@@ -29,6 +30,7 @@ QtObject {
     function pairFromDeepLink() {}
     function pairFromPastedLink() {}
     function reset() {}
-    function removePairing() {}
+    property bool removalRefused: false
+    function removePairing() { if (!removalRefused) isPaired = false }
     function reconnectToServer() {}
 }

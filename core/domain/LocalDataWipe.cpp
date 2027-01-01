@@ -167,7 +167,7 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     result.pairingCleared = m_pairingStore.clear();
     const bool folderCleared = clearAppKeyFolder(m_appKeyFolder);
     result.mailKeysCleared = folderCleared;
-    result.mailKeysCleared = clearGoPgpKeys({}, result.complete()) && folderCleared;
+    result.mailKeysCleared = clearGoPgpKeys(result.complete()) && folderCleared;
     // The lock LAST, and only when nothing else is left. A wipe that stops anywhere, even one
     // that no record tells of, then leaves the PIN in front of the rest; the count of wrong
     // PINs goes with the lock, so the next wrong one wipes again.
@@ -179,10 +179,9 @@ LocalDataWipeResult LocalDataWipe::wipeEverything()
     // (PairingController::capturePreviousAccount). Mail keys are not part of that purge.
     result.lockCleared = result.complete() && m_appLockStore.clear();
 
-    // Not part of the result: this is a preference, not a secret, and a
-    // failure to reset it leaks nothing.
-    m_settingsStore.setDeliveryMode(QString());
-    m_settingsStore.clearAppLockOffered();
+    // Not part of the result: no secret is among them. The keys that enrollment added to GnuPG stay,
+    // only the note of which they are goes.
+    m_settingsStore.forgetAllButPreferences();
     if (result.complete()) // every part, not only the keys
         m_settingsStore.setEraseFinished(); // failing costs one more wipe of an erased device
 

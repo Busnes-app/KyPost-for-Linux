@@ -128,6 +128,8 @@ void LocalDataWipeTest::wipeEverythingClearsCachesPairingAndLock()
     QVERIFY(pairingStore.save(pairing));
     QVERIFY(appLockStore.setPin(QStringLiteral("419273")));
     QVERIFY(settingsStore.setAppLockOffered());
+    QVERIFY(settingsStore.recordAddedPgpKeys(QStringLiteral("sub-added"), QStringLiteral("https://mail.example"),
+                                              { { QStringLiteral("AA"), { QStringLiteral("BB") } } }));
 
     // A contact photo on disk, which is cached mail-adjacent content.
     QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("contact-photos"))));
@@ -154,7 +156,9 @@ void LocalDataWipeTest::wipeEverythingClearsCachesPairingAndLock()
     // In the file, not only in memory: the app relaunches right after this.
     QFile settings(dir.filePath(QStringLiteral("settings.ini")));
     QVERIFY(settings.open(QIODevice::ReadOnly));
-    QVERIFY(settings.readAll().contains("deviceErased=true"));
+    const QByteArray saved = settings.readAll();
+    QVERIFY(saved.contains("deviceErased=true"));
+    QVERIFY2(!saved.contains("sub-added") && !saved.contains("addedKeys"), saved.constData());
     QVERIFY(!QFile::exists(dir.filePath(QStringLiteral("contact-photos/abc.jpg"))));
 }
 

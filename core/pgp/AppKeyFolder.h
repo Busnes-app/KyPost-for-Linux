@@ -33,6 +33,13 @@ void useFlatpakData(const QString& folder);
 // Nothing outside a proven folder is ever deleted or changed.
 bool appKeyFolderIsTheApps(const QString& folder);
 
+// Whether the gpg-agent listening on `socket` with process id `pid` (its GETINFO pid) is the one
+// gpg started in this sandbox for the app's folder. True outside a Flatpak. False when its socket
+// or a folder above it below $XDG_RUNTIME_DIR is mounted in, as --socket=gpg-agent shows the
+// computer's agent; when `pid` is not a gpg-agent of this user here, started for gpg's folder;
+// and when anything can't be told.
+[[nodiscard]] bool agentIsTheApps(const QByteArray& socket, qint64 pid);
+
 // Makes the directory 0700; false when it is not this user's or stays open. Here for its test.
 [[nodiscard]] bool closeToOthers(int fd);
 

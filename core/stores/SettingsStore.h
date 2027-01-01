@@ -1,5 +1,8 @@
 #pragma once
 
+#include "pgp/AddedPgpKey.h"
+
+#include <QList>
 #include <QSettings>
 #include <QString>
 #include <QStringList>
@@ -58,7 +61,9 @@ public:
     // reports failure, so an offer that was not recorded is not shown.
     bool appLockOffered() const;
     [[nodiscard]] bool setAppLockOffered();
-    void clearAppLockOffered(); // a full wipe makes this a new install again
+    // For a full wipe, which makes this a new install again: only how the app looks and behaves and
+    // the wipe's own notes stay. Nothing that names the account, its server or its keywords.
+    void forgetAllButPreferences();
 
     QString filePath() const { return m_settings.fileName(); }
 
@@ -88,6 +93,31 @@ public:
     std::optional<qint64> pgpMaterialGeneration(const QString& subscriberId, const QString& serverBaseUrl) const;
     [[nodiscard]] bool setPgpMaterialGeneration(const QString& subscriberId, const QString& serverBaseUrl,
                                                 qint64 generation);
+
+    // The private keys enrollment added to GnuPG for {subscriberId,
+    // serverBaseUrl}: what unpair may offer to remove. One account at a time;
+    // recording for another account forgets the previous one's, which then
+    // count as the user's own. Fingerprints and keygrips, no secret.
+    QList<AddedPgpKey> addedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl) const;
+    [[nodiscard]] bool recordAddedPgpKeys(const QString& subscriberId, const QString& serverBaseUrl,
+                                          const QList<AddedPgpKey>& keys);
+    void forgetAddedPgpKeys();
+    // Accounts whose mail keys are to be removed and aren't yet. Kept apart from
+    // the record above, which the next account takes over, and until the removal
+    // has worked, so that it can be tried again after a restart. `keys` are the
+    // recorded ones, empty when the account had none in GnuPG.
+    struct PgpKeyRemovalRequest
+    {
+        QString subscriberId;
+        QString serverBaseUrl;
+        QList<AddedPgpKey> keys;
+    };
+    QList<PgpKeyRemovalRequest> pgpKeyRemovalRequests() const;
+    // Both: false when it isn't on the disk. Nothing may be removed then; the
+    // requests are still held here, so saving them again can succeed.
+    [[nodiscard]] bool setPgpKeyRemovalRequests(const QList<PgpKeyRemovalRequest>& requests);
+    // Moves what is recorded for that account into a request.
+    [[nodiscard]] bool requestPgpKeyRemoval(const QString& subscriberId, const QString& serverBaseUrl);
 
     // pushServerBaseUrl (the embedded ntfy subscriber's server, default
     // https://ntfy.sh) lived here until 2026-07-26. It went away with that

@@ -5,6 +5,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTest>
@@ -120,6 +121,7 @@ private slots:
     void keysOnlyGoIntoAFolderNobodyElseCanRead();
     void everyFileGoesAndNothingOutside();
     void aFileThatStaysIsReported();
+    void onlyAnAgentStartedForTheFolderIsTheApps();
 };
 
 // The folder is named by the path only the app has. `~/.gnupg` may be the user's own,
@@ -651,6 +653,62 @@ void AppKeyFolderTest::aFileThatStaysIsReported()
     QVERIFY(QFileInfo::exists(secrets + QStringLiteral("/A.key")));
     QVERIFY(clearAppKeyFolder(folder));
     QVERIFY(!QFileInfo::exists(secrets + QStringLiteral("/A.key")));
+}
+
+// Stands in for one that gpg started here: a process called gpg-agent, told the folder.
+void AppKeyFolderTest::onlyAnAgentStartedForTheFolderIsTheApps()
+{
+    QTemporaryDir home, runtime, tools;
+    const QString folder = makeAppKeyFolder(home.path());
+    QFile::setPermissions(folder, kOwner);
+    const QString other = home.filePath(QStringLiteral("other"));
+    QVERIFY(QDir().mkpath(other));
+    const QString agentProgram = tools.filePath(QStringLiteral("gpg-agent"));
+    QVERIFY(QFile::copy(QStringLiteral("/bin/sh"), agentProgram));
+    const QByteArray oldRuntime = qgetenv("XDG_RUNTIME_DIR");
+    qputenv("XDG_RUNTIME_DIR", QFile::encodeName(runtime.path()));
+    QList<QProcess*> agents;
+    const auto done = qScopeGuard([&] {
+        qputenv("XDG_RUNTIME_DIR", oldRuntime);
+        for (QProcess* agent : agents) {
+            agent->kill();
+            agent->waitForFinished();
+            delete agent;
+        }
+    });
+    const auto start = [&](const QString& gnupg) -> qint64 {
+        auto* agent = new QProcess;
+        agents.append(agent);
+        // Not the last command, or the shell would turn into sleep.
+        agent->start(agentProgram, {QStringLiteral("-c"), QStringLiteral("sleep 60; :"), QStringLiteral("--homedir"), gnupg});
+        return agent->waitForStarted() ? agent->processId() : 0;
+    };
+    const qint64 ours = start(folder), theirs = start(other);
+    QVERIFY(ours > 0 && theirs > 0);
+    const QByteArray socket = QFile::encodeName(runtime.path()) + "/gnupg/S.gpg-agent";
+
+    useAppKeyFolder(folder, folder);
+    QVERIFY(gnupgMayTakeKeys());
+    QVERIFY(agentIsTheApps(socket, ours));
+    QVERIFY(!agentIsTheApps(socket, theirs));                 // another folder
+    QVERIFY(!agentIsTheApps(socket, QCoreApplication::applicationPid())); // not an agent
+    QVERIFY(!agentIsTheApps(socket, 0));
+    QVERIFY(!agentIsTheApps({}, ours));
+    QVERIFY(!agentIsTheApps(QFile::encodeName(home.filePath(QStringLiteral("S.gpg-agent"))), ours)); // outside
+    qunsetenv("XDG_RUNTIME_DIR");
+    QVERIFY(!agentIsTheApps(socket, ours));
+    qputenv("XDG_RUNTIME_DIR", QFile::encodeName(runtime.path()));
+
+    // What Flatpak does with the computer's agent: it mounts the socket in.
+    const int seen = withMounts({{ QString(), runtime.filePath(QStringLiteral("gnupg")) }}, [&] {
+        useAppKeyFolder(folder, folder);
+        return agentIsTheApps(socket, ours) ? 1 : 0;
+    });
+    if (seen != kNoNamespace)
+        QCOMPARE(seen, 0);
+
+    useAppKeyFolder({});
+    QVERIFY(agentIsTheApps({}, 0)); // no Flatpak: GnuPG is the user's own anyway
 }
 
 QTEST_GUILESS_MAIN(AppKeyFolderTest)
