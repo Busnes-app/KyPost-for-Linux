@@ -102,6 +102,7 @@ private:
     QString m_keyRemovalStatus;
     bool m_removingKey = false;
     bool m_removeAgain = false; // asked for while another removal ran
+    bool m_removeUnsaved = false; // late keys whose removal request could not be saved
     // Held by a running removal. Pairing an account again takes it, so a removal
     // either has not begun and is called off, or has ended and its keys are gone.
     struct RemovalGate

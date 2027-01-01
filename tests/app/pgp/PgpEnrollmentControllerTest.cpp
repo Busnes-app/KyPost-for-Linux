@@ -161,6 +161,7 @@ private slots:
     void aKeyInUseIsNotRemoved();
     void anImportFinishedForAReplacedAccountIsNotRecorded();
     void anImportFinishedWhileUnpairingIsRemovedToo();
+    void aLateKeyThatCannotBeSavedGoesAtOnce();
     void aStoredKeyStaysWithItsAccountUntilItIsRemoved();
     void aStoredKeyThatCannotBeRemovedCanBeRetried();
     void replacingAnAccountRemovesItsKeyOnlyWhenTickedAndPaired();
@@ -581,6 +582,31 @@ void PgpEnrollmentControllerTest::anImportFinishedWhileUnpairingIsRemovedToo()
     QTRY_VERIFY_WITH_TIMEOUT(inGnupg().isEmpty(), 20000);
     QTRY_VERIFY_WITH_TIMEOUT(device.controller.canRetryKeyRemoval(), 20000);
     QVERIFY(device.settings.addedPgpKeys(QStringLiteral("sub-1"), device.server()).isEmpty());
+}
+
+void PgpEnrollmentControllerTest::aLateKeyThatCannotBeSavedGoesAtOnce()
+{
+    if (::geteuid() == 0)
+        QSKIP("running as root: directory permissions do not apply");
+    Device device;
+    QVERIFY(device.pair(QStringLiteral("sub-1")));
+    // As above: a made-up earlier key, whose removal waits for Try again.
+    QVERIFY(device.settings.recordAddedPgpKeys(QStringLiteral("sub-1"), device.server(),
+                                               { { QStringLiteral("0000000000000000000000000000000000000000"), {} } }));
+    const QString config = device.dir.filePath(QStringLiteral("config"));
+    const auto restore = qScopeGuard([&] { QFile::setPermissions(config, kWritable); });
+    bool unpaired = false;
+    connect(&device.controller, &PgpEnrollmentController::changed, this, [&] {
+        if (device.controller.state() == PgpEnrollmentController::Importing && !std::exchange(unpaired, true))
+            QMetaObject::invokeMethod(&device.controller, [&] {
+                QVERIFY(device.unpair(/*removeKey=*/true));
+                QVERIFY(QFile::setPermissions(config, kReadOnly)); // the late key's request can't be saved
+            }, Qt::QueuedConnection);
+    });
+    enroll(device, /*complete=*/false);
+    QTRY_VERIFY_WITH_TIMEOUT(unpaired, 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(inGnupg().isEmpty(), 20000);
+    QTRY_VERIFY_WITH_TIMEOUT(device.controller.canRetryKeyRemoval(), 20000);
 }
 
 void PgpEnrollmentControllerTest::aStoredKeyStaysWithItsAccountUntilItIsRemoved()

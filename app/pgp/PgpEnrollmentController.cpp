@@ -442,8 +442,8 @@ void PgpEnrollmentController::removeLateKeys(const QString& subscriberId, const 
         request->keys += added;
     else
         requests.append({subscriberId, serverBase, added});
-    // Not saved, retryKeyRemoval() tries that again and says so.
-    (void)m_settingsStore.setPgpKeyRemovalRequests(requests);
+    // Not saved, they go at once: a restart would forget them. The copy in memory still offers Try again.
+    m_removeUnsaved = !m_settingsStore.setPgpKeyRemovalRequests(requests);
     m_removeAgain = m_removingKey;
     retryKeyRemoval();
 }
@@ -521,8 +521,10 @@ void PgpEnrollmentController::retryKeyRemoval()
     if (!canRetryKeyRemoval())
         return;
     const auto requests = m_settingsStore.pgpKeyRemovalRequests();
-    // On the disk before anything is deleted: the app can stop at any moment.
-    if (!m_settingsStore.setPgpKeyRemovalRequests(requests)) {
+    // On the disk before anything is deleted: the app can stop at any moment. Late keys that
+    // could not be saved are the exception (removeLateKeys()).
+    const bool saved = m_settingsStore.setPgpKeyRemovalRequests(requests);
+    if (!std::exchange(m_removeUnsaved, false) && !saved) {
         setKeyRemovalStatus(i18n("The mail key was not removed: %1's settings could not be saved. Free some disk space and try again.", QStringLiteral(KY_BRAND_NAME)));
         return;
     }

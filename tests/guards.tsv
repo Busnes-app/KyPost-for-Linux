@@ -825,3 +825,4 @@ app/mail/MailController.cpp	    if (path.isEmpty() || StoreGate::closed()) // a 
 app/mail/MailController.cpp	    if (StoreGate::closed()) // a full wipe is running	    if (false)	MailDecryptionTest:decryptedAttachmentsStayLocalAndRequireTheCurrentToken
 app/platform/SecureStoreKeychain.cpp	    if (!StoreGate::closed() && !writeTo(m_service, key, legacy.value))	    if (!writeTo(m_service, key, legacy.value))	SecureStoreKeychainTest:nothingIsWrittenDuringAWipe
 core/stores/SettingsStore.cpp	        before[i] ? file.setValue(names[i], *before[i]) : file.remove(names[i]);	        (void)before[i];	PgpEnrollmentControllerTest:keysThatCannotBeRecordedAreTakenOutAgain
+app/pgp/PgpEnrollmentController.cpp	    m_removeUnsaved = !m_settingsStore.setPgpKeyRemovalRequests(requests);	    (void)m_settingsStore.setPgpKeyRemovalRequests(requests);	PgpEnrollmentControllerTest:aLateKeyThatCannotBeSavedGoesAtOnce
